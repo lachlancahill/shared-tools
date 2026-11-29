@@ -71,7 +71,6 @@ def _model_summary(model: ModelSpec) -> dict:
     }
 
 
-@chat_bp.route("/")
 def index():
     """
     The chat page, which reads no database (research/0035, 0076 D3).

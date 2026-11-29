@@ -10,6 +10,7 @@ import { el } from './dom.js';
 import { showCitationCheck } from './citations.js';
 import { createAnswer, createQuestion, markCitations, markStopped } from './message.js';
 import { highlightActive, refineName } from './sidebar.js';
+import { chatUrl } from './paths.js';
 import { NEW_CONVERSATION, state } from './state.js';
 import { addAnswer, addTurn, clearTurns, markLive, pin, readingPlace, returnToPlace } from './transcript.js';
 import {
@@ -39,8 +40,8 @@ export function projectIdFromUrl() {
 }
 
 export function setUrl(id, push = false) {
-  let url = id === NEW_CONVERSATION ? '/' : `/?c=${encodeURIComponent(id)}`;
-  if (id === NEW_CONVERSATION && state.project) url = `/?p=${encodeURIComponent(state.project.id)}`;
+  let url = id === NEW_CONVERSATION ? chatUrl() : chatUrl({ c: id });
+  if (id === NEW_CONVERSATION && state.project) url = chatUrl({ p: state.project.id });
   if (window.location.pathname + window.location.search === url) return;
   window.history[push ? 'pushState' : 'replaceState'](null, '', url);
 }

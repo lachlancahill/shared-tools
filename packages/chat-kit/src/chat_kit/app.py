@@ -234,6 +234,7 @@ def create_app(app_config: AppConfig) -> Flask:
     from chat_kit.routes.admin import admin_bp
     from chat_kit.routes.auth import auth_bp
     from chat_kit.routes.chat import chat_bp
+    from chat_kit.routes.chat import index as chat_index
     from chat_kit.routes.dashboards import dashboards_bp
     from chat_kit.routes.projects import projects_bp
     from chat_kit.routes.prompts import prompts_bp
@@ -244,6 +245,8 @@ def create_app(app_config: AppConfig) -> Flask:
     if app_config.iap_allows is None:
         app.register_blueprint(auth_bp)
     app.register_blueprint(chat_bp)
+    # At the app's own path (shared-tools 0012), so the app's home can keep `/`.
+    app.add_url_rule(app_config.chat_path, "chat.index", chat_index)
     app.register_blueprint(dashboards_bp)
     app.register_blueprint(projects_bp)
     app.register_blueprint(prompts_bp)

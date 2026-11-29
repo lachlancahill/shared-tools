@@ -50,6 +50,9 @@ answer with the app's own corpus in place of the kit's NZ-only check; `always_on
 groups every conversation has without a project; `pages=` puts the app's other pages in the
 sidebar. A family the app does not offer leaves its tool names free for the app's own.
 
+`chat_path=` puts the chat page somewhere other than `/` when the app's own home is there
+(shared-tools 0012); the kit's other routes (`/api/`, `/settings`, `/admin/`) stay at the root.
+
 **Sign-in** (shared-tools 0009). Passwords by default: the kit's login, signup and invitation
 code. An app behind IAP passes `iap_allows=`, a callable taking the lowercased address and
 saying whether it may come in (its allow-list or staff record): the user is IAP's

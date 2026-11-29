@@ -84,6 +84,9 @@ class AppConfig:
     # The app's pages that are not the chat, as (label, url, icon) in the sidebar
     # (0011 D3); icon is one of the kit's.
     pages: tuple[tuple[str, str, str], ...] = ()
+    # Where the chat page is (shared-tools 0012). `/` unless the app's own home is there:
+    # fitness's workout logger, the clinic app's dashboards. The API stays under /api/.
+    chat_path: str = "/"
 
 
 _current: AppConfig | None = None

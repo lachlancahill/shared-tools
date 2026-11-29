@@ -9,6 +9,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="csrf-token" content="{{ csrf_token }}">
+  {# Where the chat page is: `/` or the app's own path (shared-tools 0012). #}
+  <meta name="chat-path" content="{{ url_for('chat.index') }}">
   {# Where the scripts draw icons from: the hashed URL, which they cannot build. #}
   <meta name="icon-sprite" content="{{ url_for('static', filename='icons.svg') }}">
   <title>{{ title }}</title>

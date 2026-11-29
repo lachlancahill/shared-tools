@@ -11,6 +11,7 @@ import * as api from './api.js';
 import { renderFileTree, revealPaths } from './file-tree.js';
 import { describeBytes } from './format.js';
 import { createPanel } from './panel.js';
+import { chatUrl } from './paths.js';
 import { leaveDraft } from './storage.js';
 import { uploadFile } from './upload.js';
 
@@ -226,7 +227,7 @@ async function refreshChats() {
   el.chats.replaceChildren(
     ...items.map((chat) => {
       const link = document.createElement('a');
-      link.href = `/?c=${encodeURIComponent(chat.id)}`;
+      link.href = chatUrl({ c: chat.id });
       link.textContent = chat.name;
       return link;
     }),
@@ -240,7 +241,7 @@ el.composer.addEventListener('submit', (event) => {
   event.preventDefault();
   const text = el.message.value.trim();
   if (text) leaveDraft(PROJECT_ID, text);
-  window.location.href = `/?p=${encodeURIComponent(PROJECT_ID)}`;
+  window.location.href = chatUrl({ p: PROJECT_ID });
 });
 el.message.addEventListener('keydown', (event) => {
   if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
@@ -260,7 +261,7 @@ async function deleteProject() {
   el.remove.textContent = 'Deleting…';
   try {
     await api.deleteProject(PROJECT_ID, el.confirm.value.trim());
-    window.location.href = '/';
+    window.location.href = chatUrl();
   } catch (error) {
     console.error(error);
     showToast('Could not delete the project. Nothing you can see has gone; try again.');

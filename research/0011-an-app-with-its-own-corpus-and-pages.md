@@ -49,7 +49,12 @@ are checked against the kit's sprite at start.
 `web_search` and `fetch_url`, which call the web directly; the kit's call the sandbox
 (`fetch_url`, `browse`), which legal does not have. Now only the names of kit tools the
 app **offers** are refused. The app's tool is registered after the kit's, so dispatch finds
-it; the kit's is never sent, because its family is off.
+it; the kit's is never sent, because its family is off. The same holds for skills: a kit
+skill of a family that is off is left out of the registry, so legal's own `feedback` skill
+(its backlog) is the one found.
+
+The skill-tool validator also learned booleans and arrays of records (each record checked
+field by field), which legal's marking and drill tools take.
 
 ## How it works
 
