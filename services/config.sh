@@ -10,5 +10,6 @@ REGION="us-central1"
 BILLING_ACCOUNT="$(gcloud billing accounts list --filter=open=true --format='value(name.basename())' --limit=1)"
 AR_REPO="services"
 AR_HOST="${REGION}-docker.pkg.dev"
-# The monthly budget, in USD. Billing emails the account's admins at half and all of it.
-BUDGET_USD=20
+# The monthly budget, in the billing account's currency (NZD). Billing emails the
+# account's admins at half and all of it.
+BUDGET_AMOUNT="20NZD"
