@@ -59,8 +59,8 @@ def test_the_page_starts_without_password_controls(page, iap_base_url):
     page.goto(iap_base_url + "/")
     page.wait_for_function("() => !document.body.hasAttribute('data-navigating')")
     expect(page.locator("#account-name")).to_have_text(USER["username"])
-    page.locator("#account-button").click()
-    menu = page.locator("#account-menu")
+    page.locator(".kit-nav-account").click()
+    menu = page.locator("#kit-nav-menu")
     expect(menu.get_by_role("menuitem", name="Settings")).to_be_visible()
     expect(menu.get_by_role("menuitem", name="Log out")).to_have_count(0)
 

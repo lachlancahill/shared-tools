@@ -3,7 +3,7 @@
 @layer page {
   /* ------------------------------------------------------------------- frame */
 
-  .page-head { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 54px; padding: 8px 14px; padding-top: max(8px, env(safe-area-inset-top, 0px)); background: var(--page); border-bottom: 1px solid var(--line); }
+  .page-head { position: sticky; top: var(--kit-nav-height); z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 54px; padding: 8px 14px; background: var(--page); border-bottom: 1px solid var(--line); }
   .page-head h1 { margin: 0; min-width: 0; overflow: hidden; font-size: 19px; text-overflow: ellipsis; white-space: nowrap; }
   .page-nav { display: flex; flex-wrap: wrap; gap: 2px; margin-left: 14px; }
   .page-nav a { padding: 5px 12px; border-radius: 16px; color: var(--soft); text-decoration: none; }

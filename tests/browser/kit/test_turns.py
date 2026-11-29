@@ -341,7 +341,7 @@ def test_the_question_goes_to_the_top_and_a_short_answer_does_not_move_it(chat):
 def test_html_in_an_answer_cannot_pass_for_part_of_the_page(chat):
     """The page finds its own parts by class and id, and menus by attribute."""
     html = (
-        'Before <button popovertarget="account-menu" id="toast" data-model="x">x</button>'
+        'Before <button popovertarget="kit-nav-menu" id="toast" data-model="x">x</button>'
         '\n\n<div class="message-content file-card-open">inside</div>\n\nAfter'
     )
     chat.backend.conversation(messages=[user("Hi"), answer(html)])

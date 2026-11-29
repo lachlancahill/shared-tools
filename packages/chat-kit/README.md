@@ -51,8 +51,17 @@ answer, and the words wait in the composer.
 
 **An app with its own corpus and pages** (shared-tools 0011). `check_answers=` checks every
 answer with the app's own corpus in place of the kit's NZ-only check; `always_on=` names
-groups every conversation has without a project; `pages=` puts the app's other pages in the
-sidebar. A family the app does not offer leaves its tool names free for the app's own.
+groups every conversation has without a project. A family the app does not offer leaves its
+tool names free for the app's own.
+
+**One bar on every page** (shared-tools 0017). `nav=` is the app's tabs in order, the chat one
+of them: `(Tab("Today", "/"), Tab("Coach", "/coach"))`, or a callable of the viewer's id
+when tabs follow grants. `menu=` adds the app's own links (`MenuLink`) to the bar's menu,
+beside Settings, the theme, Admin and Log out. The kit's pages draw it themselves; an app's
+Jinja base template puts `{{ kit_nav_head() }}` in its `<head>` and `{{ kit_nav() }}` at the
+top of its `<body>`, and a Dash app calls `chat_kit.nav.head()` and `chat_kit.nav.bar(path,
+note=...)` from `interpolate_index`. `nav.chosen_theme()` is the theme a server-drawn page
+should draw in; the page hears `kit-theme` on the document when it changes.
 
 `chat_path=` puts the chat page somewhere other than `/` when the app's own home is there
 (shared-tools 0012); the kit's other routes (`/api/`, `/settings`, `/admin/`) stay at the root.

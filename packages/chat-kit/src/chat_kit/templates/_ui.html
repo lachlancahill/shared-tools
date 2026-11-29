@@ -31,6 +31,7 @@
   </script>
   <link rel="preload" as="font" type="font/woff2" crossorigin href="/static/fonts/chat-sans-regular-latin.woff2">
   <link rel="stylesheet" href="{{ url_for('static', filename='core.css') }}">
+  {% include 'kit_nav_head.html' %}
   {% if 'prose.css' in css %}
   {# A page that draws markdown draws it with chat-ui (research/0078). Its stylesheet
      goes in the layer core.css names for it, which takes an @import, and is here

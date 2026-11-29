@@ -199,19 +199,6 @@ def test_a_family_that_is_off_leaves_its_names_to_the_app(restore):
     assert [t.name for t in tools_for(False)].count("web_search") == 1
 
 
-def test_the_apps_pages_are_in_the_sidebar(restore):
-    page = ("Drills", "/drills", "list")
-    from chat_kit.app import create_app
-
-    shown = create_app(replace(TEST_CONFIG, pages=(page,)))
-    user = User({"id": "u1", "username": "sam", "password": "x"})
-    with patch("flask_login.utils._get_user", return_value=user):
-        html = shown.test_client().get("/").get_data(as_text=True)
-    assert 'href="/drills"' in html
-    with pytest.raises(ValueError):
-        config.configure(replace(TEST_CONFIG, pages=(("Drills", "/drills", "no-such-icon"),)))
-
-
 def test_the_apps_status_is_the_last_layer_and_is_the_users(restore):
     """Fitness's session in progress changes often: last, so only it loses the cache."""
     from chat_kit import prompt

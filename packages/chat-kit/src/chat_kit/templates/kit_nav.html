@@ -1,0 +1,47 @@
+{# The bar on every page (nav.bar, shared-tools 0017). A div, not a <nav> or <header>,
+   so an app's element rules cannot restyle it; nav.css styles it under .kit-nav. #}
+{% import '_ui.html' as ui with context %}
+{% set fixed = ('data-fixed-theme="' ~ app_config.theme ~ '"')|safe if app_config.theme %}
+<div class="kit-nav" role="navigation" aria-label="{{ app_config.name }}" {{ fixed }}>
+  <a class="kit-nav-brand" href="{{ home }}">{{ app_config.name }}</a>
+  <div class="kit-nav-tabs">
+    {%- for tab in tabs %}
+    <a href="{{ tab.href }}"{% if tab == current %} aria-current="page"{% endif %}>{{ tab.label }}</a>
+    {%- endfor %}
+  </div>
+  {% if note %}<span class="kit-nav-note">{{ note }}</span>{% endif %}
+  <button type="button" class="kit-nav-account" popovertarget="kit-nav-menu" aria-haspopup="menu" title="Menu" aria-label="Menu">
+    <span class="kit-nav-avatar" id="avatar" aria-hidden="true">{{ user.username[:1]|upper if user }}</span>
+  </button>
+</div>
+<div popover class="kit-nav-menu" id="kit-nav-menu" role="menu" aria-label="Menu" {{ fixed }}>
+  {% if signed_in %}
+  <div class="kit-nav-caption">
+    <span id="account-name">{{ user.username if user }}</span>
+    <span id="spend-detail">{% if user %}${{ '%.2f'|format(user.estimated_cost) }}{% if user.usage_cap %} of ${{ '%.2f'|format(user.usage_cap) }}{% endif %}{% endif %}</span>
+  </div>
+  {# Filled on the chat page, which knows the spend as it changes (sidebar.js). #}
+  <div id="usage-track" class="kit-nav-usage" hidden><div id="usage-bar"></div></div>
+  <div class="kit-nav-line"></div>
+  <a class="kit-nav-item" role="menuitem" href="{{ url_for('prompts.index') }}">{{ ui.icon('settings') }}<span>Settings</span></a>
+  {% endif %}
+  {% if not app_config.theme %}
+  <div class="kit-nav-segments" role="group" aria-label="Theme">
+    <button type="button" data-theme-choice="" aria-pressed="false">System</button>
+    <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+    <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+  </div>
+  {% endif %}
+  {% for link in app_config.menu if admin or not link.admins_only %}
+  <a class="kit-nav-item" role="menuitem" href="{{ link.href }}"{% if link.admins_only %} data-admin-only{% if admin == 'later' %} hidden{% endif %}{% endif %}>{{ ui.icon(link.icon) }}<span>{{ link.label }}</span></a>
+  {% endfor %}
+  {% if admin %}
+  <a class="kit-nav-item" role="menuitem" href="{{ url_for('admin.index') }}" data-admin-only{% if admin == 'later' %} hidden{% endif %}>{{ ui.icon('shield') }}<span>Admin</span></a>
+  {% endif %}
+  {% if signed_in and not app_config.iap_allows %}
+  <form method="post" action="{{ url_for('auth.logout') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button type="submit" class="kit-nav-item" role="menuitem">{{ ui.icon('log-out') }}<span>Log out</span></button>
+  </form>
+  {% endif %}
+</div>

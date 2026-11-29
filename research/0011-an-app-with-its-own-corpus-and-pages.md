@@ -2,7 +2,8 @@
 
 - Date: 2026-11-29
 - Status: accepted, built for legal's move (`HANDOVER.md` 2.1). Each item names the real
-  difference 0007 asks for before a setting is added.
+  difference 0007 asks for before a setting is added. **D3 superseded by 0017** (one bar on
+  every page, `AppConfig.nav`).
 
 ## Context
 
@@ -36,7 +37,7 @@ conversations get the kit's check with links to its plain-text source route.
 `tool_groups.enabled` is the one place it applies, so the tools, the skill index, the gate
 and the check all follow. An always-on group must be one the app offers.
 
-### D3 — The app's other pages
+### D3 — The app's other pages (superseded by 0017)
 
 `AppConfig.pages`: `(label, url, icon)` links in the sidebar under Search. Every app but chat
 has pages that are not the chat (fitness's logger, moving-house's budget, the clinic app's

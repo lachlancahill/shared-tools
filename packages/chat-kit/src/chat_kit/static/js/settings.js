@@ -8,7 +8,6 @@
  */
 
 import * as api from './api.js';
-import { drawTheme } from './theme.js';
 
 const el = {
   list: document.getElementById('prompt-list'),
@@ -152,5 +151,4 @@ document.addEventListener('keydown', (event) => {
   }
 });
 
-drawTheme();
 refreshList();

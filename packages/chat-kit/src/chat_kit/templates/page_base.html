@@ -7,9 +7,9 @@
 {% block head %}{% endblock %}
 </head>
 <body>
-{# Every page but the chat and sign-in: a way back, a title, and where else to go. #}
+{{ kit_nav() }}
+{# Every page but the chat and sign-in: the bar, a title, and where else to go here. #}
 <header class="page-head">
-  <a class="icon-button" href="{{ url_for('chat.index') }}" title="Back to chat" aria-label="Back to chat">{{ ui.icon('chevron-left') }}</a>
   <h1 id="page-title">{{ heading|default(title) }}</h1>
   {% block nav %}{% endblock %}
 </header>

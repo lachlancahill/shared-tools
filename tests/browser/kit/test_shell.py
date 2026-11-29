@@ -214,7 +214,7 @@ def test_a_file_opens_beside_the_chat_and_goes_back_to_the_list(chat):
 
 def test_a_chosen_theme_is_there_from_the_first_paint(chat):
     chat.open()
-    chat.page.locator("#account-button").click()
+    chat.page.locator(".kit-nav-account").click()
     chat.page.get_by_role("button", name="Dark").click()
     chat.page.reload(wait_until="commit")
     chat.page.wait_for_selector("body", state="attached")

@@ -41,6 +41,29 @@ DEFAULT_TOOLS = (WEB, IMAGES, DASHBOARDS, FEEDBACK)
 
 
 @dataclass(frozen=True)
+class Tab:
+    """One tab in the bar on every page (shared-tools 0017): the chat, or an app's page."""
+
+    label: str
+    href: str
+    # Other paths that are this tab's pages too, so it is marked there: fitness's
+    # exercise pages are Progress's.
+    also: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class MenuLink:
+    """An app's own link in the bar's menu (shared-tools 0017): legal's Feedback and Corpus."""
+
+    label: str
+    href: str
+    # One of the kit's icons, checked against its sprite at start.
+    icon: str
+    # Shown only to the kit's admin: legal's corpus tools.
+    admins_only: bool = False
+
+
+@dataclass(frozen=True)
 class AppConfig:
     # The app's name, in the page title and at the top of the sidebar.
     name: str
@@ -82,9 +105,13 @@ class AppConfig:
     # Tool groups every conversation has, without a project turning them on (0011 D2):
     # legal's student is NZ-qualified, so NZ law is always in reach. Each must be in `tools`.
     always_on: tuple[str, ...] = ()
-    # The app's pages that are not the chat, as (label, url, icon) in the sidebar
-    # (0011 D3); icon is one of the kit's.
-    pages: tuple[tuple[str, str, str], ...] = ()
+    # The tabs of the bar on every page, the chat one of them (shared-tools 0017), in
+    # order. A callable is asked with the viewer's id on each page, for tabs that follow
+    # grants (the clinic app's workspaces); it is given "" when nobody is signed in. Empty:
+    # the bar holds the app's name and its menu, which is all a chat-only app needs.
+    nav: tuple[Tab, ...] | Callable[[str], tuple[Tab, ...]] = ()
+    # The app's own links in the bar's menu, after Settings and before Admin.
+    menu: tuple[MenuLink, ...] = ()
     # Where the chat page is (shared-tools 0012). `/` unless the app's own home is there:
     # fitness's workout logger, the clinic app's dashboards. The API stays under /api/.
     chat_path: str = "/"
@@ -140,6 +167,9 @@ def configure(config: AppConfig) -> None:
         config.page_module and not (config.page_folder / config.page_module).is_file()
     ):
         raise ValueError("A page module needs its folder, and must be a file in it.")
+    tabbed = isinstance(config.nav, tuple) and config.nav
+    if tabbed and config.chat_path not in {tab.href for tab in config.nav}:
+        raise ValueError("The bar's tabs must include the chat, at `chat_path`.")
     if NZ_LAW in config.tools and not constants.NZ_LAW_URL:
         raise ValueError("The app offers nz-law, so it needs NZ_LAW_URL: the NZ law service.")
     global _current
@@ -185,7 +215,7 @@ def _check_icons(config: AppConfig) -> None:
     from chat_kit import constants
 
     sprite = (constants.PACKAGE_DIR / "static" / "icons.svg").read_text()
-    named = [icon for _, _, icon in config.pages]
+    named = [link.icon for link in config.menu]
     named += [spec.display.icon for spec in config.app_tools if spec.display is not None]
     missing = sorted({icon for icon in named if f'id="{icon}"' not in sprite})
     if missing:

@@ -123,8 +123,9 @@
     position: relative;
     display: grid;
     grid-template-columns: var(--sidebar-width) minmax(0, 1fr) auto;
-    height: 100vh;
-    height: 100dvh;
+    /* Under the bar on every page (nav.css). */
+    height: calc(100vh - var(--kit-nav-height));
+    height: calc(100dvh - var(--kit-nav-height));
   }
   [data-sidebar="hidden"] .layout { grid-template-columns: 0 minmax(0, 1fr) auto; }
   /* Only for a press of the button: while dragging, the edge is the pointer. */
@@ -141,7 +142,8 @@
   [data-sidebar="hidden"] .sidebar { visibility: hidden; border-right: 0; }
   /* As wide as it will be, so hiding slides it out instead of rewrapping it. */
   .sidebar-inner { display: flex; flex-direction: column; width: var(--sidebar-width); height: 100%; min-height: 0; }
-  .sidebar-top { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 6px 18px; font-size: 19px; font-weight: 700; }
+  /* The app's name is the bar's; this row only hides the sidebar. */
+  .sidebar-top { display: flex; justify-content: flex-end; padding: 6px 8px 0; }
   .sidebar-nav { padding: 2px 8px 6px; }
   .sidebar-scroll { flex: 1; min-height: 0; padding: 0 8px 12px; overflow-y: auto; scrollbar-gutter: stable; scrollbar-width: thin; }
   .sidebar-label { padding: 12px 10px 4px; color: var(--soft); font-size: 14px; }
@@ -188,13 +190,6 @@
   .project-chats { margin-left: 17px; padding-left: 5px; border-left: 1px solid var(--line); }
   .project-new-chat { display: block; width: 100%; min-height: 32px; padding: 0 10px; border-radius: var(--r-row); color: var(--accent); }
   .project-new-chat:hover { background: var(--hover); }
-
-  .account { display: flex; align-items: center; gap: 10px; width: calc(100% - 16px); margin: 4px 8px max(8px, env(safe-area-inset-bottom, 0px)); padding: 7px 10px; border-radius: 10px; }
-  .account:hover, .account[aria-expanded="true"] { background: var(--hover); }
-  .avatar { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--fill); color: var(--fill-ink); font-size: 14px; font-weight: 700; }
-  .account-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .account-spend { color: var(--soft); font-size: 14.5px; font-variant-numeric: tabular-nums; }
-  .account-spend.high { color: var(--warn); font-weight: 700; }
 
   /* A wide, invisible hit area with a thin line on hover, drag and focus. */
   .splitter { position: absolute; top: 0; bottom: 0; left: calc(var(--sidebar-width) - 6px); z-index: 6; width: 11px; cursor: col-resize; touch-action: none; }
@@ -433,7 +428,7 @@
     .layout.drawer-open .veil { display: block; position: fixed; inset: 0; z-index: 30; background: var(--veil); }
     .splitter { display: none; }
     .when-hidden { display: inline-grid; }
-    .main-header { padding-top: env(safe-area-inset-top, 0px); height: calc(52px + env(safe-area-inset-top, 0px)); }
+    .main-header { height: 52px; }
     .messages { scrollbar-gutter: auto; }
     .dock { padding-inline: max(10px, env(safe-area-inset-left, 0px)) max(10px, env(safe-area-inset-right, 0px)); }
     .chip { flex: none; padding: 0 12px; }

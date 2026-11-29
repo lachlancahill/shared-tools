@@ -1,0 +1,100 @@
+/* The bar on every page of every app (shared-tools 0017): `templates/kit_nav.html`.
+
+   Loaded on pages that are not the kit's (Dash, an app's own templates), so it depends on
+   nothing else of the kit's and names nothing outside `.kit-nav`: its tokens are the kit's
+   own values (core.css), held equal by tests/kit/test_nav.py, under names of its own so an
+   app's `--ink` is neither read nor overwritten. Unlayered, and every rule is a class, so
+   an app's element rules (`a`, `button`) lose to it. */
+
+@font-face { font-family: "Chat Sans"; font-weight: 400; font-display: swap; src: url("fonts/chat-sans-regular-latin.woff2") format("woff2"); unicode-range: U+0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212, U+2215, U+2248, U+2260, U+2264-2265; }
+@font-face { font-family: "Chat Sans"; font-weight: 700; font-display: swap; src: url("fonts/chat-sans-bold-latin.woff2") format("woff2"); unicode-range: U+0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212, U+2215, U+2248, U+2260, U+2264-2265; }
+
+.kit-nav, .kit-nav-menu {
+  color-scheme: light dark;
+  --kn-page: light-dark(#fdfdfe, #16181d);
+  --kn-raised: light-dark(#ffffff, #252930);
+  --kn-hover: light-dark(#e8ecf2, #2d323b);
+  --kn-line: light-dark(#dce1e9, #343a44);
+  --kn-ink: light-dark(#171b22, #e9ebef);
+  --kn-soft: light-dark(#565e6c, #9ea6b4);
+  --kn-accent: light-dark(#1d5be0, #7aa5ff);
+  --kn-warn: light-dark(#805300, #e3b04b);
+  --kn-fill: light-dark(#2f6df6, #4c86ff);
+  --kn-fill-ink: light-dark(#ffffff, #0d1016);
+  --kn-shadow: 0 1px 2px light-dark(rgb(20 28 44 / 0.05), rgb(0 0 0 / 0.3)),
+    0 8px 28px -8px light-dark(rgb(20 28 44 / 0.16), rgb(0 0 0 / 0.55));
+  --kn-ui: "Chat Sans", Carlito, Calibri, "Segoe UI", system-ui, sans-serif;
+  box-sizing: border-box;
+  color: var(--kn-ink);
+  font: 15.5px/1.35 var(--kn-ui);
+  -webkit-font-smoothing: antialiased;
+}
+/* The theme the page is in: chosen (`<html data-theme>`, nav.js) or the app's fixed one. */
+:root[data-theme="light"] :is(.kit-nav, .kit-nav-menu), [data-fixed-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] :is(.kit-nav, .kit-nav-menu), [data-fixed-theme="dark"] { color-scheme: dark; }
+:is(.kit-nav, .kit-nav-menu) *, :is(.kit-nav, .kit-nav-menu) *::before { box-sizing: border-box; }
+
+/* Above whatever the page puts at its top, and as tall on every app, so a page can size
+   itself under it with --kit-nav-height. */
+:root { --kit-nav-height: calc(48px + env(safe-area-inset-top, 0px)); }
+.kit-nav {
+  position: sticky; top: 0; z-index: 50;
+  display: flex; align-items: center; gap: 6px;
+  height: var(--kit-nav-height); margin: 0;
+  padding: env(safe-area-inset-top, 0px) max(10px, env(safe-area-inset-right, 0px)) 0 max(14px, env(safe-area-inset-left, 0px));
+  background: var(--kn-page); border-bottom: 1px solid var(--kn-line);
+}
+.kit-nav-brand { flex: none; margin-right: 8px; color: var(--kn-ink); font-size: 17px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+
+/* On a phone the tabs scroll sideways (0017 D3); nav.js opens them with the current in view. */
+.kit-nav-tabs { display: flex; flex: 1; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.kit-nav-tabs::-webkit-scrollbar { display: none; }
+.kit-nav-tabs a {
+  flex: none; padding: 6px 12px; border-radius: 16px;
+  color: var(--kn-soft); font-weight: 400; text-decoration: none; white-space: nowrap;
+}
+.kit-nav-tabs a:hover { background: var(--kn-hover); color: var(--kn-ink); }
+.kit-nav-tabs a[aria-current="page"] { background: var(--kn-hover); color: var(--kn-ink); font-weight: 700; }
+.kit-nav :focus-visible, .kit-nav-menu :focus-visible { outline: 2px solid var(--kn-accent); outline-offset: 2px; }
+
+.kit-nav-note { flex: none; color: var(--kn-soft); font-size: 13.5px; white-space: nowrap; }
+
+.kit-nav-account { flex: none; display: grid; place-items: center; width: 36px; height: 36px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.kit-nav-account:hover { background: var(--kn-hover); }
+.kit-nav-avatar { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--kn-hover); color: var(--kn-ink); font-size: 14px; font-weight: 700; }
+.kit-nav-avatar:empty::before { content: "\2630"; font-weight: 400; }
+
+/* A native popover: no script opens or closes it. Fixed under the account button, which
+   is always at the bar's right end. */
+.kit-nav-menu {
+  position: fixed; inset: auto; top: calc(var(--kit-nav-height) + 4px); right: max(8px, env(safe-area-inset-right, 0px));
+  width: min(280px, calc(100vw - 16px)); margin: 0; padding: 6px;
+  border: 1px solid var(--kn-line); border-radius: 14px;
+  background: var(--kn-raised); box-shadow: var(--kn-shadow);
+}
+.kit-nav-menu:not(:popover-open) { display: none; }
+.kit-nav-menu form { margin: 0; }
+.kit-nav-caption { display: flex; justify-content: space-between; gap: 10px; padding: 6px 10px; color: var(--kn-soft); font-size: 14px; }
+.kit-nav-caption span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kit-nav-usage { height: 4px; margin: 0 10px 6px; border-radius: 2px; background: var(--kn-hover); overflow: hidden; }
+.kit-nav-usage div { width: 0; height: 100%; background: var(--kn-fill); }
+.kit-nav-usage.high div { background: var(--kn-warn); }
+.kit-nav-line { height: 1px; margin: 4px 6px; background: var(--kn-line); }
+.kit-nav-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 38px; margin: 0; padding: 6px 10px;
+  border: 0; border-radius: 9px; background: none; color: var(--kn-ink); font: inherit; text-align: left; text-decoration: none; cursor: pointer;
+}
+.kit-nav-item:hover { background: var(--kn-hover); }
+.kit-nav-item[hidden] { display: none; }
+.kit-nav-item .icon { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.kit-nav-segments { display: flex; gap: 2px; margin: 4px 6px; padding: 3px; border-radius: 10px; background: var(--kn-hover); }
+.kit-nav-segments button { flex: 1; margin: 0; padding: 5px 0; border: 0; border-radius: 8px; background: none; color: var(--kn-soft); font: inherit; font-size: 14px; text-align: center; cursor: pointer; }
+.kit-nav-segments button[aria-pressed="true"] { background: var(--kn-raised); color: var(--kn-ink); font-weight: 700; box-shadow: var(--kn-shadow); }
+
+/* A phone: the tabs are where you are, so the name gives them its room. */
+@media (max-width: 560px) {
+  .kit-nav:has(.kit-nav-tabs a) .kit-nav-brand { display: none; }
+  .kit-nav { padding-left: max(6px, env(safe-area-inset-left, 0px)); }
+  /* Faded at both ends, so a tab cut by the edge reads as more to scroll to. */
+  .kit-nav-tabs { mask-image: linear-gradient(90deg, transparent, #000 12px, #000 calc(100% - 20px), transparent); }
+}

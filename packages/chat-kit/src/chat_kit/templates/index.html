@@ -9,21 +9,17 @@
   <script type="application/json" id="settings-data">{{ settings|tojson }}</script>
 </head>
 <body data-navigating>
+{{ kit_nav() }}
 <div class="layout" id="layout">
 
   <aside class="sidebar" id="sidebar" aria-label="Chats">
     <div class="sidebar-inner">
       <div class="sidebar-top">
-        <span>{{ app_config.name }}</span>
         <button type="button" class="icon-button" data-toggle-sidebar title="Hide sidebar" aria-label="Hide sidebar">{{ ui.icon('panel-left') }}</button>
       </div>
       <div class="sidebar-nav">
         <button id="new-chat-button" type="button" class="row">{{ ui.icon('square-pen') }}<span>New chat</span></button>
         <button id="search-button" type="button" class="row">{{ ui.icon('search') }}<span>Search</span></button>
-        {# The app's pages that are not the chat (AppConfig.pages, shared-tools 0011 D3). #}
-        {% for label, url, icon in app_config.pages %}
-        <a class="row" href="{{ url }}">{{ ui.icon(icon) }}<span>{{ label }}</span></a>
-        {% endfor %}
       </div>
       <div class="sidebar-scroll" id="sidebar-scroll">
         {# Projects sit above the chats (research/0052). Drawn only when the sandbox
@@ -43,11 +39,6 @@
           <div id="sidebar-sentinel" class="sidebar-sentinel" hidden>Loading older chats…</div>
         </nav>
       </div>
-      <button id="account-button" type="button" class="account" popovertarget="account-menu" aria-haspopup="menu">
-        <span class="avatar" id="avatar" aria-hidden="true"></span>
-        <span class="account-name" id="account-name">Account</span>
-        <span id="spend" class="account-spend"></span>
-      </button>
     </div>
   </aside>
   <div class="splitter" id="sidebar-splitter" role="separator" tabindex="0" aria-orientation="vertical"
@@ -134,28 +125,6 @@
     <div class="segments" id="effort-options" role="group" aria-labelledby="effort-label"></div>
   </div>
   <div id="model-options"></div>
-</div>
-
-<div popover class="menu" id="account-menu" role="menu" aria-label="Account">
-  <div class="menu-caption"><span>Spend</span><span id="spend-detail"></span></div>
-  <div id="usage-track" class="usage-track menu-bar" hidden><div id="usage-bar" class="usage-fill"></div></div>
-  {% if not app_config.theme %}
-  <div class="menu-caption"><span id="theme-label">Theme</span></div>
-  <div class="segments" id="theme-options" role="group" aria-labelledby="theme-label">
-    <button type="button" data-theme-choice="">System</button>
-    <button type="button" data-theme-choice="light">Light</button>
-    <button type="button" data-theme-choice="dark">Dark</button>
-  </div>
-  {% endif %}
-  <div class="menu-line"></div>
-  <a class="menu-item" role="menuitem" href="{{ url_for('prompts.index') }}">{{ ui.icon('settings') }}<span class="menu-text">Settings</span></a>
-  <a class="menu-item" role="menuitem" id="admin-link" href="{{ url_for('admin.index') }}" hidden>{{ ui.icon('shield') }}<span class="menu-text">Admin</span></a>
-  {% if not app_config.iap_allows %}
-  <form method="post" action="{{ url_for('auth.logout') }}">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <button type="submit" class="menu-item" role="menuitem">{{ ui.icon('log-out') }}<span class="menu-text">Log out</span></button>
-  </form>
-  {% endif %}
 </div>
 
 {# Filled each time it opens, for whichever row or answer asked (menu.js). #}

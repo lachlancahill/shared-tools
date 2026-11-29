@@ -13,7 +13,6 @@ import { chatMenu, createProject } from './sidebar.js';
 import { ENTER_MAKES_NEWLINE, IS_MAC, NEW_CONVERSATION, state } from './state.js';
 import { takeDraft } from './storage.js';
 import { start } from './startup.js';
-import { drawTheme } from './theme.js';
 import { abandonDeadStream, beginEdit, recoverConversation, stopTurn, submitComposer } from './turn.js';
 // The microphone wires itself, when the app offers dictation.
 import './voice.js';
@@ -144,7 +143,6 @@ const opening = new URLSearchParams(window.location.search);
 state.startSkills = opening.getAll('skill');
 if (opening.get('q')) setDraft(opening.get('q'));
 
-drawTheme();
 drawSettings();
 const opened = openConversation(conversationIdFromUrl(), { projectId: projectIdFromUrl() });
 start().then(async (started) => {

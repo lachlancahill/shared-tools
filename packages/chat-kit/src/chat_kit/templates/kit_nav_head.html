@@ -1,0 +1,4 @@
+{# The bar's stylesheet and script (nav.head, shared-tools 0017). The script is a module
+   without imports, so the chat page's own import of it is this same instance. #}
+<link rel="stylesheet" href="{{ url_for('static', filename='nav.css') }}">
+<script type="module" src="{{ url_for('static', filename='js/nav.js') }}"></script>

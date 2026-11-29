@@ -13,7 +13,7 @@ import { pageSettings } from './models.js';
 import { loadNames } from './search-names.js';
 import { closeDrawer } from './shell.js';
 import { NEW_CONVERSATION, state } from './state.js';
-import { currentTheme, setTheme, THEMES } from './theme.js';
+import { currentTheme, setTheme, THEMES } from './nav.js';
 import { showToast } from './ui.js';
 
 // Enough to find a chat by name; past this the search wants another word.

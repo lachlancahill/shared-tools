@@ -354,12 +354,15 @@ export async function createProject() {
 
 let usageCap = 0;
 
-/** The account row and its menu, once who this is has arrived. */
+/**
+ * The bar's menu, once who this is has arrived: this page reads no database, so the
+ * bar is drawn without them (nav.py).
+ */
 export function showAccount(user) {
   usageCap = user.usage_cap;
   el.avatar.textContent = user.username.slice(0, 1).toUpperCase();
   el.accountName.textContent = user.username;
-  el.adminLink.hidden = !user.is_admin;
+  for (const link of document.querySelectorAll('[data-admin-only]')) link.hidden = !user.is_admin;
   el.usageTrack.hidden = !usageCap;
   showSpend(user);
 }
@@ -367,9 +370,8 @@ export function showAccount(user) {
 /** What has been spent, in the warning colour near the cap. */
 export function showSpend({ total_cost: total, usage_percentage: percentage }) {
   const spent = `$${total.toFixed(2)}`;
-  el.spend.textContent = spent;
-  el.spend.classList.toggle('high', percentage >= 80);
   el.spendDetail.textContent = usageCap ? `${spent} of $${usageCap.toFixed(2)}` : spent;
+  el.usageTrack.classList.toggle('high', percentage >= 80);
   // Through the CSSOM: the CSP blocks a style attribute.
   el.usageBar.style.width = `${percentage}%`;
 }

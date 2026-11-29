@@ -230,6 +230,12 @@ def _install(app: Flask, app_config: AppConfig, *, hosted: bool) -> None:
             g.script_nonce = secrets.token_urlsafe(16)
         return {"script_nonce": g.script_nonce}
 
+    # The bar on every page (shared-tools 0017), for the kit's templates and the app's.
+    from chat_kit import nav
+
+    app.add_template_global(nav.bar, "kit_nav")
+    app.add_template_global(nav.head, "kit_nav_head")
+
     # The modules a page's entry script imports, for its import map and preloads.
     @app.template_global("page_modules")
     def modules_for(entry: str) -> tuple[tuple[str, ...], tuple[str, ...]]:
