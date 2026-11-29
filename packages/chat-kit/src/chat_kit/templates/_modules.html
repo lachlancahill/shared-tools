@@ -1,0 +1,20 @@
+{# The import map and preload hints for one entry module, read from its imports
+   (static_assets.page_modules). The map rewrites the modules' relative imports
+   to their hashed URLs; without it the browser fetches each one twice and the
+   preload is wasted. Without the hints it cannot discover the modules until the
+   entry has downloaded and parsed, a whole extra round trip that on a cold start
+   lands on an instance still booting (research/0010). #}
+{% macro module_tags(entry) %}
+  {% set loaded, lazy = page_modules(entry) %}
+  <script type="importmap" nonce="{{ script_nonce }}">
+  {"imports": {
+    {%- for path in loaded + lazy %}
+    {{ path|tojson }}: {{ hashed_url(path)|tojson }}{{ ',' if not loop.last }}
+    {%- endfor %}
+  }}
+  </script>
+  {% for path in loaded %}
+  <link rel="modulepreload" href="{{ hashed_url(path) }}">
+  {% endfor %}
+  <script type="module" src="{{ url_for('static', filename='js/' ~ entry) }}"></script>
+{% endmacro %}

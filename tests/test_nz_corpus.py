@@ -1,9 +1,10 @@
 """NZ-only and mixed-corpus checks using invented NZ text, not published judgments."""
 
 import pytest
-from conftest import NZ_CASE, OAKES
 from legal_core.nz import HIGH_COURT_RULES
 from legal_corpus import reader, search, verify
+
+from tests.conftest import NZ_CASE, OAKES
 
 
 def test_nz_can_be_the_primary_corpus_and_short_forms_keep_their_pinpoints(nz_corpus):

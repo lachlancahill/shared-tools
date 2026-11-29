@@ -1,7 +1,8 @@
 """The answer checker: every citation checked, and the context badges it adds."""
 
-from conftest import CODE, OAKES
 from legal_corpus import verify
+
+from tests.conftest import CODE, OAKES
 
 
 def _check(corpus, answer, read=()):

@@ -1,0 +1,13 @@
+{% extends "auth_base.html" %}
+{% set title = 'Log in' %}
+{% block heading %}Log in{% endblock %}
+{% block fields %}
+  <label for="username">Username</label>
+  <input class="field" id="username" name="username" autocomplete="username" required autofocus>
+  <label for="password">Password</label>
+  <input class="field" id="password" name="password" type="password" autocomplete="current-password" required>
+{% endblock %}
+{% block submit %}Log in{% endblock %}
+{% block footer %}
+  <p class="auth-alt"><a href="{{ url_for('auth.signup') }}">Create an account</a></p>
+{% endblock %}

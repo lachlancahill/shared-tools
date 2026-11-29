@@ -1,0 +1,36 @@
+[project]
+name = "chat-kit"
+version = "0.1.0"
+description = "A whole chat app as a Flask factory: page, turn loop, providers, conversations, uploads, projects (research/0007)."
+requires-python = ">=3.13"
+dependencies = [
+    "flask>=3.1.1",
+    "flask-login>=0.6.3",
+    "google-cloud-firestore>=2.20.2",
+    "google-cloud-storage>=3.13.1",
+    "openai>=1.99",
+    "anthropic>=0.69.0",
+    "httpx>=0.28.1",
+    # A user's uploaded PDF is read in-process (attachments.py); read_pdf renders pages
+    # serially with PDFium (pdf_pages.py, chat research/0068). Both imported lazily.
+    "pypdf>=6.14.2",
+    "pypdfium2>=5.0.0",
+    # Every attached image is decoded and re-encoded before a model or a browser sees it.
+    "pillow>=12.3.0",
+    "python-docx>=1.2.0",
+    "llm-catalogue",
+    "chatgpt-plan",
+    # The two opt-in tool groups (tool_groups.py). Imported only on first use, but
+    # installed with the kit: an app offers both, and a group's package missing at use
+    # would fail a turn rather than the build.
+    "legal-core",
+    "legal-corpus",
+    "photo-ocr",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/chat_kit"]

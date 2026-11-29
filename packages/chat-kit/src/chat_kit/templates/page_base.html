@@ -1,0 +1,25 @@
+{% import '_ui.html' as ui with context %}
+{% from '_modules.html' import module_tags with context %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+{{ ui.head(title, ['pages.css'] + (styles|default([]))) }}
+{% block head %}{% endblock %}
+</head>
+<body>
+{# Every page but the chat and sign-in: a way back, a title, and where else to go. #}
+<header class="page-head">
+  <a class="icon-button" href="{{ url_for('chat.index') }}" title="Back to chat" aria-label="Back to chat">{{ ui.icon('chevron-left') }}</a>
+  <h1 id="page-title">{{ heading|default(title) }}</h1>
+  {% block nav %}{% endblock %}
+</header>
+<main class="page {{ page_class|default('') }}" {% block main_attributes %}{% endblock %}>
+  {% with messages = get_flashed_messages() %}
+    {% if messages %}<div class="flash" role="status">{{ messages|join(' ') }}</div>{% endif %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+{% block after %}{% endblock %}
+<div role="status" aria-live="polite"><div id="toast" class="toast" hidden></div></div>
+</body>
+</html>

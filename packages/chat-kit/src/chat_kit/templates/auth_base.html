@@ -1,0 +1,25 @@
+{% import '_ui.html' as ui with context %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+{{ ui.head(title|default(app_config.name), ['pages.css']) }}</head>
+<body class="auth-body">
+  <main class="auth-card card">
+    <h1>{% block heading %}{% endblock %}</h1>
+
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        <div class="flash">{{ messages|join(' ') }}</div>
+      {% endif %}
+    {% endwith %}
+
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      {% block fields %}{% endblock %}
+      <button type="submit" class="primary-button block auth-submit">{% block submit %}Submit{% endblock %}</button>
+    </form>
+
+    {% block footer %}{% endblock %}
+  </main>
+</body>
+</html>

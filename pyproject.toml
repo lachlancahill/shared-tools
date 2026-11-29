@@ -1,12 +1,13 @@
 [project]
 name = "shared-tools"
 version = "0.1.0"
-description = "Shared legal citation parsers, a read-only legal corpus reader, a photo reader, ChatGPT plan access and a chat transcript."
+description = "Shared legal citation parsers, a read-only legal corpus reader, a photo reader, ChatGPT plan access, and the chat kit every chat app is built on."
 requires-python = ">=3.13"
-dependencies = ["chat-ui", "chatgpt-plan", "legal-core", "legal-corpus", "photo-ocr"]
+dependencies = ["chat-kit", "chat-ui", "chatgpt-plan", "legal-core", "legal-corpus", "photo-ocr"]
 
 [tool.uv.workspace]
 members = [
+    "packages/chat-kit",
     "packages/chat-ui",
     "packages/chatgpt-plan",
     "packages/legal-core",
@@ -15,14 +16,23 @@ members = [
 ]
 
 [tool.uv.sources]
+chat-kit = { workspace = true }
 chat-ui = { workspace = true }
+llm-catalogue = { git = "https://github.com/lachlancahill/llm-catalogue", branch = "main" }
 chatgpt-plan = { workspace = true }
 legal-core = { workspace = true }
 legal-corpus = { workspace = true }
 photo-ocr = { workspace = true }
 
 [dependency-groups]
-dev = ["pytest>=8.3.0", "ruff>=0.12.2"]
+dev = [
+    "pytest>=8.3.0",
+    "ruff>=0.12.2",
+    # Locally, chat-kit reads secrets from Secret Manager; its tests set them all.
+    "google-cloud-secret-manager>=2.30.0",
+    # The chat kit's tests build PDFs.
+    "reportlab>=5.0.0",
+]
 browser = ["playwright>=1.65.2"]
 
 [tool.ruff]
@@ -31,6 +41,11 @@ target-version = "py313"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.isort]
+# The kit's code and tests came from the chat app, where it was first-party; keeping
+# its import groups as they were keeps the move's diff to the move.
+known-first-party = ["chat_kit"]
 
 [tool.ruff.lint.per-file-ignores]
 # Scripts run in the page, which read worse wrapped to Python's width.

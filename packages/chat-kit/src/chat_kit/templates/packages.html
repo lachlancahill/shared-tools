@@ -1,0 +1,52 @@
+{% extends "admin_base.html" %}
+{% set title = 'Packages' %}
+{% block content %}
+  <p class="lead">
+    {{ packages|length }} librar{{ 'y' if packages|length == 1 else 'ies' }} installed
+    {{ total_installs }} time{{ '' if total_installs == 1 else 's' }} ·
+    ordered by how often
+  </p>
+
+  {% if not packages %}
+    <p class="note">
+      Nothing installed yet. This fills in as models install what they need inside the
+      code environment — read it when deciding what to bake into the sandbox image, so
+      that choice rests on counts rather than on a guess about what they will reach for.
+    </p>
+  {% else %}
+    <p class="note">
+      <strong>Asked for</strong> counts the commands that named the library; the
+      difference against <strong>installed</strong> is how often it arrived as somebody
+      else's dependency. Both matter — a library nobody names but everything pulls in is
+      downloaded just as often — but only the first says what the environment is missing.
+      Baking one in means adding it to <code>services/sandbox/pyproject.toml</code>.
+    </p>
+
+    <div class="table-scroll card">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Library</th>
+            <th class="numeric">Asked for</th>
+            <th class="numeric">Installed</th>
+            <th>Version</th>
+            <th>First seen</th>
+            <th>Last seen</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for package in packages %}
+            <tr>
+              <td><code>{{ package.name }}</code></td>
+              <td class="numeric">{{ package.direct_count }}</td>
+              <td class="numeric">{{ package.count }}</td>
+              <td class="muted">{{ package.last_version or '—' }}</td>
+              <td class="muted">{{ package.first_seen.strftime('%Y-%m-%d') if package.first_seen else '—' }}</td>
+              <td class="muted">{{ package.last_seen.strftime('%Y-%m-%d') if package.last_seen else '—' }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+{% endblock %}

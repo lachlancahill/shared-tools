@@ -1,0 +1,95 @@
+/* The right panel: a list of files, one file, or an answer's sources (panel.js).
+   Beside the conversation on a wide screen, over the page on a narrower one or
+   when expanded, and always over it on the project page. */
+
+@layer page {
+  .panel {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: var(--panel-width);
+    min-width: 0;
+    min-height: 0;
+    border-left: 1px solid var(--line);
+    background: var(--page);
+    contain: layout style paint;
+  }
+  .panel .splitter { left: 0; }
+  .panel-head { display: flex; align-items: center; gap: 2px; flex: none; height: 50px; padding: 0 8px 0 8px; border-bottom: 1px solid var(--line); }
+  .panel-title { flex: 1; min-width: 0; padding-left: 8px; line-height: 1.25; }
+  .panel-title b, .panel-title small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .panel-title small { color: var(--soft); font-size: 14px; }
+  .panel-head .link-button { padding: 0 8px; font-size: 15px; }
+  .panel-body { flex: 1; min-height: 0; overflow: auto; padding: 18px 22px; overscroll-behavior: contain; }
+  .panel[data-view="list"] .panel-body, .panel[data-view="sources"] .panel-body { padding: 8px; }
+
+  .panel.expanded {
+    position: fixed;
+    inset: 24px;
+    z-index: 45;
+    width: auto;
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    /* The page behind dims without a backdrop element: the spread covers it. */
+    box-shadow: 0 0 0 100vmax var(--veil);
+    contain: style;
+    overflow: hidden;
+  }
+  .panel.expanded .splitter { display: none; }
+
+  .file-notice { margin: 0; color: var(--soft); }
+  .file-text { margin: 0; font-size: 13.5px; line-height: 1.55; white-space: pre; tab-size: 4; }
+  .file-image { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+  .file-markdown { max-width: 760px; font-size: 17px; }
+  .file-table-wrap .file-notice { margin-top: 12px; }
+  .file-table { border-collapse: collapse; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+  .file-table :is(th, td) { max-width: 420px; padding: 5px 12px 5px 0; overflow: hidden; border-bottom: 1px solid var(--line); text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+  /* The header row stays in view while the rows scroll under it. */
+  .file-table th { position: sticky; top: -18px; background: var(--page); color: var(--soft); }
+
+  /* A workspace's files as a folder tree (file-tree.js). Each level indents under
+     a guide line. The chevron and a file's matching spacer are the same width, so
+     a file's name lines up with its sibling folders' names. */
+  .file-tree:empty::after { content: attr(data-empty); display: block; padding: 8px 10px; color: var(--soft); }
+  .tree-row { display: flex; align-items: center; gap: 6px; min-height: 34px; padding: 2px 8px; border-radius: var(--r-row); }
+  .tree-row:hover { background: var(--hover); }
+  .tree-row::before { content: ""; flex: none; width: 7px; height: 7px; margin: 0 3.5px; }
+  .tree-name { flex: 1; min-width: 0; overflow: hidden; color: inherit; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+  .tree-size { flex: none; color: var(--soft); font-size: 14px; font-variant-numeric: tabular-nums; }
+  summary.tree-row { cursor: pointer; list-style: none; user-select: none; }
+  summary.tree-row::-webkit-details-marker { display: none; }
+  summary.tree-row::before { border-right: 1.5px solid var(--soft); border-bottom: 1.5px solid var(--soft); transform: rotate(-45deg); transition: transform var(--t-state); }
+  .tree-folder[open] > summary.tree-row::before { transform: rotate(45deg); }
+  summary.tree-row:focus-visible { outline-offset: -2px; }
+  .tree-children { margin-left: 14px; padding-left: 6px; border-left: 1px solid var(--line); }
+  .tree-file .icon-button { width: 28px; height: 28px; opacity: 0; }
+  .tree-file .icon-button .icon { width: 16px; height: 16px; }
+  .tree-file:hover .icon-button, .tree-file .icon-button:focus-visible { opacity: 1; }
+  .file-tree.deletable summary.tree-row::after { content: ""; flex: none; width: 28px; }
+
+  @media (hover: none) { .tree-file .icon-button { opacity: 1; } }
+  @media (pointer: coarse) {
+    .tree-row { min-height: 44px; }
+    .tree-file .icon-button { width: 44px; height: 44px; }
+    .file-tree.deletable summary.tree-row::after { width: 44px; }
+  }
+
+  /* Below this the conversation beside a file would be a sliver. */
+  @media (max-width: 1100px) {
+    .panel, .panel.expanded {
+      position: fixed;
+      inset: 24px;
+      z-index: 45;
+      width: auto;
+      border: 1px solid var(--line);
+      border-radius: var(--r-card);
+      box-shadow: 0 0 0 100vmax var(--veil);
+      contain: style;
+      overflow: hidden;
+    }
+    .panel .splitter, .panel-expand { display: none; }
+  }
+  @media (max-width: 800px) {
+    .panel, .panel.expanded { inset: 0; padding-top: env(safe-area-inset-top, 0px); border: 0; border-radius: 0; }
+  }
+}

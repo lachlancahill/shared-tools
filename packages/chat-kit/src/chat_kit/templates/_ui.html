@@ -1,0 +1,44 @@
+{# The pieces every template shares (research/0075). #}
+
+{% macro icon(name) -%}
+<svg class="icon" aria-hidden="true"><use href="{{ url_for('static', filename='icons.svg') }}#{{ name }}"/></svg>
+{%- endmacro %}
+
+{# The head of every page. `css` is the page's own stylesheets beside core.css. #}
+{% macro head(title, css) %}
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  {# Where the scripts draw icons from: the hashed URL, which they cannot build. #}
+  <meta name="icon-sprite" content="{{ url_for('static', filename='icons.svg') }}">
+  <title>{{ title }}</title>
+  {# Before anything is drawn, so a chosen theme or sidebar width never jumps in.
+     Storage can throw (a private window, blocked site data); the page then opens
+     with its defaults. #}
+  <script nonce="{{ script_nonce }}">
+    try {
+      const root = document.documentElement;
+      const theme = localStorage.getItem('theme');
+      if (theme) root.dataset.theme = theme;
+      for (const side of ['sidebar', 'panel']) {
+        const width = Number(localStorage.getItem(`${side}-width`));
+        if (width) root.style.setProperty(`--${side}-width`, `${width}px`);
+      }
+      if (localStorage.getItem('sidebar-hidden')) root.dataset.sidebar = 'hidden';
+    } catch {}
+  </script>
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="/static/fonts/chat-sans-regular-latin.woff2">
+  <link rel="stylesheet" href="{{ url_for('static', filename='core.css') }}">
+  {% if 'prose.css' in css %}
+  {# A page that draws markdown draws it with chat-ui (research/0078). Its stylesheet
+     goes in the layer core.css names for it, which takes an @import, and is here
+     rather than in prose.css because only the page can give the URL its hash. So can
+     the sprite's, which the package's icons.js reads. #}
+  <style nonce="{{ script_nonce }}">@import url("{{ url_for('chat_ui', filename='chat-ui.css') }}") layer(chat-ui);</style>
+  <meta name="chat-ui-icons" content="{{ url_for('chat_ui', filename='icons.svg') }}">
+  {% endif %}
+  {% for name in css %}<link rel="stylesheet" href="{{ url_for('static', filename=name) }}">{% endfor %}
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='chat_icon.png') }}">
+  {# The app's name, which a script puts in the tab's title beside the chat's. #}
+  <meta name="application-name" content="{{ app_config.name }}">
+{% endmacro %}

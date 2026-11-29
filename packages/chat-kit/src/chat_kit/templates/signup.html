@@ -1,0 +1,17 @@
+{% extends "auth_base.html" %}
+{% set title = 'Sign up' %}
+{% block heading %}Create account{% endblock %}
+{% block fields %}
+  <label for="username">Username</label>
+  <input class="field" id="username" name="username" autocomplete="username" required autofocus>
+  <label for="password">Password</label>
+  <input class="field" id="password" name="password" type="password" autocomplete="new-password" required minlength="10">
+  <label for="secret_key">Invite code</label>
+  <input class="field" id="secret_key" name="secret_key" type="password" required>
+  <label for="usage_cap">Usage cap (USD)</label>
+  <input class="field" id="usage_cap" name="usage_cap" type="number" step="1" min="0" value="10" required>
+{% endblock %}
+{% block submit %}Create account{% endblock %}
+{% block footer %}
+  <p class="auth-alt"><a href="{{ url_for('auth.login') }}">Back to log in</a></p>
+{% endblock %}

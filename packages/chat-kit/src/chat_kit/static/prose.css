@@ -1,0 +1,29 @@
+/* Rendered markdown: answers, questions, thinking, and files in the panel. Drawn and
+   styled by chat-ui (research/0078), whose stylesheet the page imports into a layer
+   of its own (_ui.html). What is here is this app's. */
+
+@layer page {
+  /* The package's colours and type, as this app's. */
+  .chat-ui {
+    --cu-page: var(--page);
+    --cu-raised: var(--raised);
+    --cu-hover: var(--hover);
+    --cu-bubble: var(--bubble);
+    --cu-code: var(--code);
+    --cu-line: var(--line);
+    --cu-ink: var(--ink);
+    --cu-soft: var(--soft);
+    --cu-accent: var(--accent);
+    --cu-danger: var(--danger);
+    --cu-warn: var(--warn);
+    --cu-ok: var(--ok);
+    --cu-prose-size: 18px;
+    --cu-prose-line: 28px;
+    --cu-mono: var(--mono);
+    --cu-shadow: var(--shadow);
+  }
+
+  /* Tables a size smaller than the words around them, and their headings smaller still. */
+  .chat-ui .prose table { font-size: 16.5px; }
+  .chat-ui .prose th { font-size: 15.5px; }
+}

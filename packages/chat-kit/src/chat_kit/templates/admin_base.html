@@ -1,0 +1,8 @@
+{% extends "page_base.html" %}
+{% block nav %}
+<nav class="page-nav" aria-label="Admin">
+  {% for endpoint, label in [('admin.index', 'Users'), ('admin.usage_page', 'Usage'), ('admin.list_suggestions', 'Suggestions'), ('admin.list_packages', 'Packages')] %}
+  <a href="{{ url_for(endpoint) }}" {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+{% endblock %}

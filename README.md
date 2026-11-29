@@ -1,6 +1,11 @@
 # shared-tools
 
-Python libraries, with no web app:
+Python libraries, and the chat kit every chat app is built on:
+
+- **chat-kit**: a whole chat app as one Flask factory - page, turn loop, providers,
+  conversations, uploads, projects, sign-in, admin
+  ([research/0007](research/0007-chat-kit.md), [its README](packages/chat-kit/README.md)).
+  An app is its environment, an `AppConfig`, and its own tools.
 
 - **legal-core**: dependency-free citation parsing/resolution and decision-text parsing.
 - **legal-corpus**: read-only snapshot loading, keyword/vector search, graph queries,
@@ -10,7 +15,8 @@ Python libraries, with no web app:
   non-default agent tool. It is the only package that calls a model itself
   ([research/0004](research/0004-photo-ocr.md)).
 - **chat-ui**: a chat page's transcript, as static ES modules and one stylesheet
-  ([research/0006](research/0006-chat-ui.md)). Python 3.12+, no dependencies.
+  ([research/0006](research/0006-chat-ui.md)). **Frozen**: its modules are now chat-kit's
+  (`chat_kit/ui/`), and it is deleted once legal and fitness have moved to the kit.
 
 The legal libraries were extracted from the private legal-assistant project. The code is
 public; **no corpus, judgment PDFs, NZLII cache or credentials are included**.
@@ -26,7 +32,7 @@ uv run pytest
 uv run ruff check .
 uv run ruff format --check .
 uv run main.py  # import smoke check, no corpus load
-uv run --group browser pytest tests/browser  # chat-ui; BROWSER=webkit or firefox too
+uv run --group browser pytest tests/browser  # chat-kit's page; BROWSER=webkit or firefox too
 ```
 
 Read [`research/README.md`](research/README.md) before changing the boundary.

@@ -1,0 +1,117 @@
+{% extends "admin_base.html" %}
+{% set title = 'Suggestions' %}
+{% block content %}
+  <p class="lead">
+    {{ suggestions|length }} recorded · {{ open_count }} still open ·
+    ordered by how often the gap was hit
+  </p>
+
+  {# Something noticed outside a conversation goes on the same list, ranked
+     against what the models logged, rather than in a note somewhere else. #}
+  <details class="add-suggestion card">
+    <summary>Add a suggestion by hand</summary>
+    <form method="post" action="{{ url_for('admin.add_suggestion') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label for="suggestion-title">Title</label>
+      <input class="field" id="suggestion-title" name="title" maxlength="200" required
+             placeholder="A few words naming the gap">
+      <label for="suggestion-missing">What is missing</label>
+      <textarea class="field" id="suggestion-missing" name="missing" rows="3" required
+                placeholder="What could not be done, and what would have made it possible"></textarea>
+      <label for="suggestion-example">Example question <span class="muted">(optional)</span></label>
+      <input class="field" id="suggestion-example" name="example_question"
+             placeholder="A question that ran into it">
+      <button type="submit" class="primary-button">Record</button>
+    </form>
+  </details>
+
+  {% if not suggestions %}
+    <p class="note">
+      Nothing recorded yet. Models log these themselves when a question is limited by
+      their tools rather than by the question; anything you notice yourself can go in
+      above.
+    </p>
+  {% else %}
+    <ul class="suggestion-list">
+      {% for suggestion in suggestions %}
+        <li class="suggestion card status-{{ suggestion.status }}">
+          <div class="suggestion-head">
+            <span class="suggestion-count" title="Times raised">{{ suggestion.times_raised }}×</span>
+            <h2>{{ suggestion.title }}</h2>
+            <span class="suggestion-status">{{ suggestion.status }}</span>
+            <code class="suggestion-id">{{ suggestion.id }}</code>
+          </div>
+
+          {% if suggestion.missing %}
+            <p class="suggestion-missing">{{ suggestion.missing }}</p>
+          {% endif %}
+          {% if suggestion.status == 'declined' %}
+            <p class="suggestion-verdict">
+              <strong>Declined:</strong> {{ suggestion.verdict or 'no reason recorded - the model sees only that.' }}
+            </p>
+          {% endif %}
+
+          {% if suggestion.example_questions %}
+            <details class="suggestion-examples">
+              <summary>{{ suggestion.example_questions|length }} example question{{ '' if suggestion.example_questions|length == 1 else 's' }}</summary>
+              <ul>
+                {% for example in suggestion.example_questions %}
+                  <li>{{ example }}</li>
+                {% endfor %}
+              </ul>
+            </details>
+          {% endif %}
+
+          <div class="suggestion-actions">
+            <span class="muted">raised by {{ suggestion.raised_by|join(', ') or 'unknown' }}</span>
+            {# One form per status: a GET link would let any page mark something done. #}
+            {% for status in statuses %}
+              {% if status == 'declined' %}
+                {# The reason goes to the model in place of the description, so it is
+                   what stops the gap being raised again (research/0055). Offered on a
+                   declined row too, to change it; left empty, the old one stays. #}
+                <form method="post" class="decline-form"
+                      action="{{ url_for('admin.set_suggestion_status', suggestion_id=suggestion.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <input type="hidden" name="status" value="declined">
+                  <input class="field" name="verdict" maxlength="300" aria-label="Why it is declined"
+                         placeholder="Why not, in a sentence (the model sees this)">
+                  <button type="submit" class="link-button">{{ 'save reason' if suggestion.status == 'declined' else 'declined' }}</button>
+                </form>
+              {% elif status != suggestion.status %}
+                <form method="post"
+                      action="{{ url_for('admin.set_suggestion_status', suggestion_id=suggestion.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <input type="hidden" name="status" value="{{ status }}">
+                  <button type="submit" class="link-button">{{ status }}</button>
+                </form>
+              {% endif %}
+            {% endfor %}
+            <form method="post"
+                  action="{{ url_for('admin.delete_suggestion', suggestion_id=suggestion.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button type="submit" class="link-button danger">delete</button>
+            </form>
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+
+    {# The backstop for functional duplicates: two entries asking for the same thing in
+       different words, which no keyword check could have caught at write time. #}
+    <form class="merge-form" method="post" action="{{ url_for('admin.merge_suggestions') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label for="source-id">Merge</label>
+      <input class="field" id="source-id" name="source_id" placeholder="source id" required>
+      <label for="target-id">into</label>
+      <input class="field" id="target-id" name="target_id" placeholder="target id" required>
+      <button type="submit" class="link-button">Merge</button>
+    </form>
+  {% endif %}
+
+  <p class="note">
+    Models are told to search this list before adding to it, and to update an existing
+    entry rather than log a near-duplicate — but they judge that semantically and will
+    miss some, which is what the merge box is for.
+  </p>
+{% endblock %}

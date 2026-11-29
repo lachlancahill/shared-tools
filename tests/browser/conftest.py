@@ -1,5 +1,9 @@
 """
-chat-ui's modules in a real browser, on a page with nothing else on it.
+The transcript's modules in a real browser, on a page with nothing else on it.
+
+They were chat-ui's and are now chat-kit's (research/0007 D3), served from the kit's copy:
+the chat-ui package is frozen until its last consumer moves. The whole chat page's tests are
+in `kit/`, and share this file's one browser.
 
 Opt-in, because it needs Playwright and a browser:
 
@@ -10,13 +14,17 @@ Opt-in, because it needs Playwright and a browser:
 
 import mimetypes
 import os
+from pathlib import Path
 
 import pytest
 
 pytest.importorskip("playwright.sync_api", reason="uv run --group browser")
 
-import chat_ui  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
+
+# The modules served at /chat-ui/, from the kit's package folder. Not imported, so that
+# this file does not read the kit's environment before kit/conftest.py sets it.
+UI_DIR = Path(__file__).resolve().parents[2] / "packages/chat-kit/src/chat_kit/ui"
 
 ORIGIN = "http://chat.test"
 # The same policy a strict consumer sends, so a module that needs more fails here.
@@ -98,7 +106,7 @@ def page(browser):
         elif not path.startswith("/chat-ui/"):
             route.fulfill(status=404, body="")
         else:
-            file = chat_ui.STATIC_DIR / path.removeprefix("/chat-ui/")
+            file = UI_DIR / path.removeprefix("/chat-ui/")
             route.fulfill(body=file.read_bytes(), headers=headers)
 
     page.route(f"{ORIGIN}/**", serve)

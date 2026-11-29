@@ -1,0 +1,108 @@
+{% extends "page_base.html" %}
+{% set title = project.name ~ ' · Project' %}
+{% set heading = project.name %}
+{% set styles = ['prose.css', 'panel.css'] %}
+{% set page_class = 'project-page' %}
+{% block head %}
+{{ module_tags('project.js') }}
+{% endblock %}
+{# One project's home: start a chat in it, see its chats, and do what a person does
+   and the model does not - say what it is for, put files in and take them out, take
+   it away, delete it. See research/0052 and 0075 (D15). #}
+{% block main_attributes %}
+      data-project-id="{{ project.id }}"
+      data-max-upload-bytes="{{ max_upload_bytes }}"
+      data-max-total-upload-bytes="{{ max_total_upload_bytes }}"
+{% endblock %}
+{% block content %}
+<div class="project-layout">
+  <div class="project-column">
+    <form id="project-composer" class="project-composer">
+      <textarea id="project-message" rows="2" aria-label="Message" placeholder="Start a chat in {{ project.name }}"></textarea>
+      <div class="card-actions">
+        <a class="link-button" href="{{ url_for('chat.index', p=project.id) }}">New chat with files</a>
+        <button type="submit" class="send-round" title="Start the chat" aria-label="Start the chat">{{ ui.icon('arrow-up') }}</button>
+      </div>
+    </form>
+
+    <section aria-labelledby="chats-heading">
+      <h2 id="chats-heading">Chats</h2>
+      <div id="chat-list" class="link-list" data-empty="No chats yet."></div>
+    </section>
+
+    {# Hidden until the files list shows one: most projects will never have a
+       dashboard, and an empty section would ask what one is (research/0060). #}
+    <section id="dashboards" hidden aria-labelledby="dashboards-heading">
+      <h2 id="dashboards-heading">Dashboards</h2>
+      <div id="dashboard-list" class="link-list"></div>
+    </section>
+  </div>
+
+  <div class="project-column">
+    <section class="panel-card card" aria-labelledby="files-heading">
+      <div class="card-head">
+        <h2 id="files-heading">Files</h2>
+        <button type="button" id="files-tidy" class="link-button"
+                title="Remove empty files and Python caches">Tidy up</button>
+        <label class="link-button upload">Upload<input id="file-input" type="file" multiple class="sr-only"></label>
+      </div>
+      <div id="file-list" class="file-tree" data-empty="No files yet. Upload your spreadsheets and documents here, or attach them in a chat."></div>
+      <p class="note">
+        Uploads go in <code>uploads/</code>. Everything else is the assistant's working:
+        cleaned data, analyses, and <code>{{ notes_file }}</code>, its own notes on what
+        the project holds, which each new chat reads first.
+      </p>
+    </section>
+
+    <section class="panel-card card" aria-labelledby="instructions-heading">
+      <h2 id="instructions-heading">Instructions</h2>
+      <p class="note">
+        What this project is for, in your own words. Every new chat in it is given them;
+        one already under way keeps what it was told when it started.
+      </p>
+      <textarea id="project-instructions" class="field" rows="8" maxlength="{{ max_instructions }}" aria-labelledby="instructions-heading"
+                placeholder="For example: I run a small bakery and want to know which products actually make money. Treat the monthly sales sheets as the source of truth and flag any month that looks incomplete...">{{ project.instructions }}</textarea>
+      <div class="card-actions">
+        <button type="button" id="instructions-save" class="primary-button">Save instructions</button>
+      </div>
+    </section>
+
+    {% if available_tool_groups %}
+    <section class="panel-card card" aria-labelledby="tools-heading">
+      <h2 id="tools-heading">Research tools</h2>
+      {% for name, label, help in available_tool_groups %}
+      <label class="check"><input type="checkbox" data-tool-group="{{ name }}" {% if name in project.tool_groups %}checked{% endif %}> {{ label }}</label>
+      <p class="note">{{ help }}</p>
+      {% endfor %}
+      <div class="card-actions">
+        <button type="button" id="tool-groups-save" class="primary-button">Save research tools</button>
+        <span class="note">Applies to new chats only.</span>
+      </div>
+    </section>
+    {% endif %}
+
+    <section class="panel-card card" aria-labelledby="project-heading">
+      <h2 id="project-heading">This project</h2>
+      <div class="inline-form">
+        <input id="project-name" class="field" value="{{ project.name }}" maxlength="80" aria-label="Project name">
+        <button type="button" id="project-rename" class="quiet-button">Rename</button>
+      </div>
+      <p><a class="link-button" href="{{ url_for('projects.export', project_id=project.id) }}">Download every file (.zip)</a></p>
+      <details class="danger-zone">
+        <summary>Delete this project</summary>
+        <p class="note">
+          Deleting removes the project, every chat in it and every file, for good. It
+          cannot be undone. The AI providers that answered your chats keep what was sent
+          to them under their own policies, which this app cannot delete.
+        </p>
+        <div class="inline-form">
+          <input id="delete-confirm" class="field" autocomplete="off" aria-label="Type the project's name to confirm"
+                 placeholder="Type “{{ project.name }}” to confirm">
+          <button type="button" id="project-delete" class="danger-button" disabled>Delete project</button>
+        </div>
+      </details>
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block after %}<aside id="panel" class="panel" hidden></aside>{% endblock %}

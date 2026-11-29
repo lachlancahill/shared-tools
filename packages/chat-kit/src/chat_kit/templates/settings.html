@@ -1,0 +1,72 @@
+{% extends "page_base.html" %}
+{% set title = 'Settings' %}
+{% set page_class = 'settings-page' %}
+{% block head %}{{ module_tags('settings.js') }}{% endblock %}
+{% block content %}
+<section class="panel-card card" aria-labelledby="profile-heading">
+  <div class="card-head">
+    <h2 id="profile-heading">About you</h2>
+    <span id="profile-count" class="count" aria-live="polite"></span>
+    <button type="button" id="profile-save" class="primary-button">Save</button>
+  </div>
+  <p id="profile-hint" class="note">
+    How you like to work and anything true across all your chats: your role, your voice,
+    preferences. Every conversation sees it.
+  </p>
+  <textarea id="profile-text" class="field" rows="6" spellcheck="true" maxlength="{{ max_profile }}"
+            aria-label="About you" aria-describedby="profile-hint"
+            placeholder="For example: I'm a nurse educator. I write in plain New Zealand English, I like drafts short and warm, and I speak slowly when I present.">{{ profile }}</textarea>
+</section>
+
+<section class="panel-card card" aria-labelledby="prompts-heading" id="prompts">
+  <div class="card-head">
+    <h2 id="prompts-heading">Prompts</h2>
+    <button type="button" id="prompt-new" class="quiet-button">{{ ui.icon('plus') }}New</button>
+  </div>
+  <p class="note">Saved system prompts. Pick one from the + menu in a chat.</p>
+  <div class="prompts-layout">
+    <nav class="prompts-list" id="prompt-list" aria-label="Saved prompts" data-empty="Nothing saved yet."></nav>
+    <div class="prompt-editor">
+      <input id="prompt-name" class="field" placeholder="Name this prompt" maxlength="60" aria-label="Prompt name">
+      <textarea id="prompt-text" class="field" rows="16" spellcheck="true" aria-label="Prompt text"
+                placeholder="Write the instructions this prompt should give the model…"></textarea>
+      <div class="card-actions">
+        <button type="button" id="prompt-save" class="primary-button">Save</button>
+        <button type="button" id="prompt-delete" class="link-button danger" hidden>Delete</button>
+      </div>
+      <p class="note">
+        This is your half of the system prompt. The app always sends its own instructions
+        first, so you never need to repeat how the tools behave. Editing a saved prompt does
+        not change a chat already using it: re-pick it there to apply your edit.
+      </p>
+      <details class="note">
+        <summary>The built-in default</summary>
+        <p>{{ default_prompt }}</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="panel-card card" aria-labelledby="theme-heading">
+  <h2 id="theme-heading">Theme</h2>
+  <div class="theme-options" role="group" aria-labelledby="theme-heading">
+    <button type="button" class="quiet-button" data-theme-choice="">{{ ui.icon('monitor') }}System</button>
+    <button type="button" class="quiet-button" data-theme-choice="light">{{ ui.icon('sun') }}Light</button>
+    <button type="button" class="quiet-button" data-theme-choice="dark">{{ ui.icon('moon') }}Dark</button>
+  </div>
+</section>
+
+<section class="panel-card card" aria-labelledby="password-heading" id="password">
+  <h2 id="password-heading">Password</h2>
+  <form method="post" action="{{ url_for('auth.change_password') }}" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Current password
+      <input class="field" name="old_password" type="password" autocomplete="current-password" required></label>
+    <label>New password
+      <input class="field" name="new_password_1" type="password" autocomplete="new-password" required minlength="10"></label>
+    <label>Confirm new password
+      <input class="field" name="new_password_2" type="password" autocomplete="new-password" required minlength="10"></label>
+    <div class="card-actions"><button type="submit" class="primary-button">Update password</button></div>
+  </form>
+</section>
+{% endblock %}

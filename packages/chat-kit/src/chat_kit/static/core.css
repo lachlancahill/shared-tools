@@ -1,0 +1,252 @@
+/* Every page: tokens, base elements and shared components (research/0075, D2-D4).
+   Layers, so a page's own rules win over a component's without a specificity
+   fight. chat.css and pages.css write into `page`. `chat-ui` is the transcript
+   package's stylesheet (_ui.html imports it, research/0078): over this app's base
+   elements and general components, whose `.icon-button` would otherwise restyle
+   its buttons, and under the pages, which add to it. */
+
+@layer tokens, base, components, chat-ui, page;
+
+/* Carlito (OFL), which looks like Calibri, under the name its licence asks a
+   subset to carry. Latin Extended holds the macron vowels and loads only when
+   one appears. Built by scripts/build_fonts.py; a changed file needs a new name,
+   because these URLs are cached for a year and carry no hash. */
+@font-face { font-family: "Chat Sans"; font-weight: 400; font-display: swap; src: url("fonts/chat-sans-regular-latin.woff2") format("woff2"); unicode-range: U+0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212, U+2215, U+2248, U+2260, U+2264-2265; }
+@font-face { font-family: "Chat Sans"; font-weight: 400; font-display: swap; src: url("fonts/chat-sans-regular-ext.woff2") format("woff2"); unicode-range: U+100-130, U+132-151, U+154-2BA, U+2BD-2C5, U+2C7-2CC, U+2CE-2D7, U+2DD-2FF, U+300-36F, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Chat Sans"; font-weight: 700; font-display: swap; src: url("fonts/chat-sans-bold-latin.woff2") format("woff2"); unicode-range: U+0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212, U+2215, U+2248, U+2260, U+2264-2265; }
+@font-face { font-family: "Chat Sans"; font-weight: 700; font-display: swap; src: url("fonts/chat-sans-bold-ext.woff2") format("woff2"); unicode-range: U+100-130, U+132-151, U+154-2BA, U+2BD-2C5, U+2C7-2CC, U+2CE-2D7, U+2DD-2FF, U+300-36F, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Chat Sans"; font-weight: 400; font-style: italic; font-display: swap; src: url("fonts/chat-sans-italic-latin.woff2") format("woff2"); unicode-range: U+0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212, U+2215, U+2248, U+2260, U+2264-2265; }
+@font-face { font-family: "Chat Sans"; font-weight: 400; font-style: italic; font-display: swap; src: url("fonts/chat-sans-italic-ext.woff2") format("woff2"); unicode-range: U+100-130, U+132-151, U+154-2BA, U+2BD-2C5, U+2C7-2CC, U+2CE-2D7, U+2DD-2FF, U+300-36F, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2C60-2C7F, U+A720-A7FF; }
+
+/* ------------------------------------------------------------------ tokens */
+
+@layer tokens {
+  /* `color-scheme` picks the half of every light-dark() below, and themes the
+     browser's own widgets. The attribute is set by the head script. */
+  :root { color-scheme: light dark; }
+  :root[data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; }
+
+  /* tests/test_tokens.py holds every text colour to AA on every surface. */
+  :root {
+    --page: light-dark(#fdfdfe, #16181d);
+    --side: light-dark(#f4f6f9, #1c1f26);
+    --raised: light-dark(#ffffff, #252930);
+    --hover: light-dark(#e8ecf2, #2d323b);
+    --bubble: light-dark(#ebeff5, #272c34);
+    --code: light-dark(#f2f4f8, #1c1f26);
+    --line: light-dark(#dce1e9, #343a44);
+
+    --ink: light-dark(#171b22, #e9ebef);
+    --soft: light-dark(#565e6c, #9ea6b4);
+    --accent: light-dark(#1d5be0, #7aa5ff);
+    --danger: light-dark(#b3261e, #ff8a80);
+    --warn: light-dark(#805300, #e3b04b);
+    --ok: light-dark(#17703f, #6cc795);
+
+    /* The blue to fill with, and what is legible on it. Text uses --accent. */
+    --fill: light-dark(#2f6df6, #4c86ff);
+    --fill-ink: light-dark(#ffffff, #0d1016);
+    --danger-fill: light-dark(#b3261e, #c9372e);
+
+    --shadow: 0 1px 2px light-dark(rgb(20 28 44 / 0.05), rgb(0 0 0 / 0.3)),
+      0 8px 28px -8px light-dark(rgb(20 28 44 / 0.16), rgb(0 0 0 / 0.55));
+    --veil: light-dark(rgb(10 14 24 / 0.36), rgb(0 0 0 / 0.55));
+
+    --ui: "Chat Sans", Carlito, Calibri, "Segoe UI", system-ui, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+    /* Both set by the head script from what was last dragged (splitter.js). */
+    --sidebar-width: 264px;
+    --panel-width: 440px;
+
+    --r-row: 9px;
+    --r-code: 14px;
+    --r-card: 16px;
+    --r-bubble: 20px;
+    --r-composer: 24px;
+
+    --t-state: 120ms;
+    --t-menu: 160ms;
+    --t-side: 220ms;
+    --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+    /* The usage chart's categorical palette, in a fixed order that keeps every
+       adjacent pair apart under colour-vision deficiency (validated per mode on
+       the raised surface; research/0041). Slot order is the mechanism, so don't
+       reorder. "Other" is deliberately neutral. */
+    --series-1: light-dark(#2a78d6, #3987e5);
+    --series-2: light-dark(#eb6834, #d95926);
+    --series-3: light-dark(#1baf7a, #199e70);
+    --series-4: light-dark(#eda100, #c98500);
+    --series-5: light-dark(#e87ba4, #d55181);
+    --series-6: #008300;
+    --series-7: light-dark(#4a3aa7, #9085e9);
+    --series-other: light-dark(#a5a9b3, #5a6170);
+    --grid: light-dark(#eceef2, #2a2f38);
+  }
+}
+
+/* -------------------------------------------------------------------- base */
+
+@layer base {
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font: 16px/1.45 var(--ui);
+    -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  button, input, textarea, select { font: inherit; color: inherit; }
+  button { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+  button:disabled { cursor: default; }
+  a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  code, kbd, pre { font-family: var(--mono); }
+  code { font-size: 0.86em; }
+
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* -------------------------------------------------------------- components */
+
+@layer components {
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* One sprite, one weight, the colour of the text beside it. */
+  .icon {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .icon-button {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border-radius: var(--r-row);
+    color: var(--soft);
+    text-decoration: none;
+    transition: background var(--t-state), color var(--t-state);
+  }
+  .icon-button:hover, .icon-button[aria-expanded="true"] { background: var(--hover); color: var(--ink); }
+  .icon-button:disabled { opacity: 0.5; }
+
+  .primary-button, .quiet-button, .danger-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 5px 16px;
+    border-radius: 18px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background var(--t-state), filter var(--t-state);
+  }
+  .primary-button { background: var(--fill); color: var(--fill-ink); }
+  .primary-button:not(:disabled):hover { filter: brightness(1.07); }
+  .quiet-button { background: var(--hover); color: var(--ink); }
+  .quiet-button:not(:disabled):hover { background: var(--line); }
+  .danger-button { background: var(--danger-fill); color: #fff; }
+  .primary-button:disabled, .danger-button:disabled { background: var(--hover); color: var(--soft); }
+  .block { width: 100%; }
+
+  .link-button {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .link-button.danger { color: var(--danger); }
+
+  /* Text fields share one look; chat's composer is its own thing. */
+  .field {
+    width: 100%;
+    min-width: 0;
+    min-height: 38px;
+    padding: 7px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--page);
+    transition: border-color var(--t-state);
+  }
+  .field:hover { border-color: color-mix(in srgb, var(--ink) 24%, var(--line)); }
+  .field:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .field::placeholder { color: var(--soft); opacity: 1; }
+  textarea.field { display: block; padding: 11px 14px; line-height: 1.5; resize: vertical; }
+  select.field {
+    width: auto;
+    padding-right: 32px;
+    appearance: none;
+    cursor: pointer;
+    /* The chevron from the sprite, inlined as data: the one image the CSP allows. */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808896' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 9px center;
+    background-repeat: no-repeat;
+    background-size: 16px;
+  }
+  input[type="checkbox"] { width: 17px; height: 17px; margin: 0; accent-color: var(--fill); }
+  input[type="range"] { accent-color: var(--fill); }
+
+  .card {
+    background: var(--raised);
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+  }
+
+  .usage-track { height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; }
+  .usage-fill { height: 100%; background: var(--fill); transition: width 0.3s; }
+
+  /* Notices that are not about a turn. A failed turn says so in the turn. */
+  .toast {
+    position: fixed;
+    bottom: max(22px, env(safe-area-inset-bottom, 0px));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    max-width: min(560px, calc(100vw - 32px));
+    padding: 10px 18px;
+    border-radius: 14px;
+    background: var(--danger-fill);
+    color: #fff;
+    box-shadow: var(--shadow);
+  }
+  .toast[data-tone="info"] { background: var(--ink); color: var(--page); }
+
+  @media (pointer: coarse) {
+    .icon-button { width: 44px; height: 44px; }
+    .primary-button, .quiet-button, .danger-button { min-height: 44px; border-radius: 22px; }
+    .field { min-height: 44px; }
+  }
+}

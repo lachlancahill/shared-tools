@@ -1,0 +1,67 @@
+# chat-kit
+
+A whole chat app as one Flask factory: the page (shell, composer, transcript, turn
+controller), the turn loop and its providers, conversations, live turns, queueing,
+uploads, projects, sign-in and the admin console. Every chat app is built on it
+([research/0007](../../research/0007-chat-kit.md)).
+
+## An app on the kit
+
+```python
+import os
+
+os.environ.setdefault("GOOGLE_CLOUD_PROJECT", "my-project")  # read at import: set first
+
+from chat_kit.app import create_app
+from chat_kit.config import AppConfig
+
+app = create_app(
+    AppConfig(
+        name="Coach",
+        hello="What are we training?",
+        about="",  # a layer of the system prompt about this app
+        default_system_prompt="You are a direct, knowledgeable coach.",
+        model_ids=("openai/gpt-6.2-sol", "deepinfra/deepseek-ai/DeepSeek-V4.1-Flash-1017"),
+        default_model_id="openai/gpt-6.2-sol",
+        title_model_id="openai/gpt-5.6-luna",
+    )
+)
+```
+
+**The environment** is what differs by deployment, read by `chat_kit.constants` at
+import:
+
+| Variable | Default | What |
+|---|---|---|
+| `GOOGLE_CLOUD_PROJECT` | required | Firestore, buckets, and where local runs read secrets |
+| `FIRESTORE_DATABASE` | `(default)` | |
+| `ADMIN_USERNAME` | none | The one account that sees the admin console |
+| `WORKSPACE_BUCKET`, `SANDBOX_BASE_URL` | unset | Both set: projects and the code environment |
+| `IMAGES_BUCKET` | unset | Attached and generated pictures |
+| `FLASK_SECRET_KEY`, `ACCOUNT_CREATION_SECRET` | required | From the environment, or Secret Manager locally |
+| `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `DEEPINFRA_API_KEY`, `TOGETHER_API_KEY`, `BRAVE_API_KEY` | optional | A provider with no key has its models hidden |
+
+The ChatGPT plan connection is shared by every app (`constants.PLAN_*`, shared-tools 0005).
+
+## Reading the code
+
+The code came from the chat app (`lachlancahill-com-chat`) on 2026-11-29 with its
+history of decisions. **A bare `research/NNNN` in a comment here is the chat app's
+record**; shared-tools' own are cited as "shared-tools NNNN". The chat app's `CLAUDE.md`
+holds the rules that cost a bug (the live turn, Stop, the queue, the whole thread, skills
+that carry tools, the static files' hashes, the workspace and image safety rules) and
+applies to this code unchanged.
+
+- `ui/` is chat-ui's transcript modules, served at `/chat-ui/`. The `chat-ui` package is
+  frozen until legal and fitness move here; change the transcript in `ui/`.
+- `scripts/build_icons.py`, `build_fonts.py` and `build_ui_vendor.sh` rebuild the sprite,
+  the fonts and the vendored markdown, highlighting and maths libraries.
+
+## Develop
+
+From the shared-tools root:
+
+```bash
+uv run pytest tests/kit                         # ~700 tests, no network
+uv run --group browser pytest tests/browser     # the page in a real browser; BROWSER=webkit, firefox
+```

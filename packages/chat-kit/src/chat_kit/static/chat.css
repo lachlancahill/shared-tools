@@ -1,0 +1,456 @@
+/* The chat page (research/0075). Tokens and shared components are in core.css. */
+
+@layer components {
+
+  /* Menus: native popovers placed by CSS anchors. A browser without anchors
+     shows them centred, which is still usable. */
+  .menu {
+    min-width: 230px;
+    max-width: min(380px, calc(100vw - 24px));
+    max-height: min(70vh, 540px);
+    margin: 6px;
+    padding: 6px;
+    overflow: auto;
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    background: var(--raised);
+    color: var(--ink);
+    box-shadow: var(--shadow);
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity var(--t-state), transform var(--t-menu) var(--ease),
+      display var(--t-menu) allow-discrete, overlay var(--t-menu) allow-discrete;
+  }
+  .menu:popover-open { opacity: 1; transform: none; }
+  @starting-style {
+    .menu:popover-open { opacity: 0; transform: translateY(4px); }
+  }
+  @supports (position-area: top) {
+    .menu { inset: auto; position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline; }
+    #add-button { anchor-name: --add; }
+    #add-menu { position-anchor: --add; position-area: top span-right; width: 330px; }
+    #model-button { anchor-name: --model; }
+    #model-menu { position-anchor: --model; position-area: top span-left; width: 372px; }
+    #account-button { anchor-name: --account; }
+    #account-menu { position-anchor: --account; position-area: top span-right; width: 264px; }
+    /* The opener is given this name while its menu is open (menu.js). */
+    #item-menu { position-anchor: --opener; position-area: bottom span-right; }
+    #source-card { position-anchor: --opener; position-area: top; width: 340px; }
+  }
+
+  .menu-item {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    width: 100%;
+    min-height: 36px;
+    padding: 5px 10px;
+    border-radius: 10px;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  button.menu-item:hover, a.menu-item:hover, .menu-item:focus-visible, .menu-item[aria-selected="true"] { background: var(--hover); outline: 0; }
+  .menu-item > .icon { color: var(--soft); }
+  .menu-item.danger, .menu-item.danger > .icon { color: var(--danger); }
+  .menu-item[aria-disabled="true"] { color: var(--soft); cursor: default; }
+  button.menu-item[aria-disabled="true"]:hover { background: none; }
+  .menu-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .menu-text small { display: block; color: var(--soft); font-size: 14px; line-height: 1.3; }
+  .menu-price { color: var(--soft); font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .menu-check { visibility: hidden; color: var(--accent); }
+  [aria-checked="true"] > .menu-check { visibility: visible; }
+  .menu-line { height: 1px; margin: 6px 8px; background: var(--line); }
+  .menu-caption { display: flex; justify-content: space-between; gap: 12px; padding: 7px 10px 3px; color: var(--soft); font-size: 14px; }
+  .menu-caption span:last-child { font-variant-numeric: tabular-nums; }
+  .menu-bar { margin: 3px 10px 8px; }
+  .menu-range input { flex: 1; min-width: 60px; width: 60px; }
+  .menu-range .menu-text { flex: 0 1 auto; }
+  .menu-range output { min-width: 2.2em; text-align: right; font-variant-numeric: tabular-nums; }
+  .menu-range.disabled { color: var(--soft); }
+  .menu-range.disabled :is(input, output) { display: none; }
+
+  .segments { display: flex; gap: 2px; margin: 2px 8px 8px; padding: 3px; border-radius: 11px; background: var(--side); }
+  .segments button { flex: auto; padding: 4px 5px; border-radius: 8px; color: var(--soft); font-size: 14px; text-align: center; white-space: nowrap; }
+  .segments button:hover { color: var(--ink); }
+  .segments button[aria-pressed="true"] { background: var(--raised); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / 0.14); }
+
+  .switch { position: relative; flex: none; width: 34px; height: 20px; border-radius: 10px; background: color-mix(in srgb, var(--soft) 45%, var(--line)); transition: background var(--t-state); }
+  .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left var(--t-state) var(--ease); }
+  [aria-checked="true"] > .switch { background: var(--fill); }
+  [aria-checked="true"] > .switch::after { left: 16px; }
+
+  dialog {
+    border: 1px solid var(--line);
+    border-radius: var(--r-bubble);
+    background: var(--raised);
+    color: var(--ink);
+    box-shadow: var(--shadow);
+  }
+  dialog::backdrop { background: var(--veil); }
+  .sheet { width: min(620px, calc(100vw - 24px)); padding: 22px; }
+  .sheet h2 { margin: 0; font-size: 20px; }
+  .hint { margin: 2px 0 14px; color: var(--soft); }
+  .sheet-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+  .prompt-options { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; max-height: 132px; overflow: auto; }
+
+  .chip, .option {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    height: 32px;
+    padding: 0 12px 0 10px;
+    border-radius: 16px;
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 11%, transparent);
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  .chip .icon { width: 16px; height: 16px; }
+  .chip > span { overflow: hidden; text-overflow: ellipsis; }
+  .chip:not(:disabled):hover { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+  .option { padding: 0 12px; color: var(--soft); background: var(--hover); }
+  .option[aria-pressed="true"] { color: var(--fill-ink); background: var(--fill); }
+}
+
+@layer page {
+  /* ------------------------------------------------------------------ shell */
+
+  html, body { height: 100%; }
+  body { overflow: hidden; }
+
+  .layout {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--sidebar-width) minmax(0, 1fr) auto;
+    height: 100vh;
+    height: 100dvh;
+  }
+  [data-sidebar="hidden"] .layout { grid-template-columns: 0 minmax(0, 1fr) auto; }
+  /* Only for a press of the button: while dragging, the edge is the pointer. */
+  .layout.gliding { transition: grid-template-columns var(--t-side) var(--ease); }
+
+  .sidebar {
+    position: relative;
+    min-width: 0;
+    overflow: hidden;
+    background: var(--side);
+    border-right: 1px solid var(--line);
+    contain: layout style paint;
+  }
+  [data-sidebar="hidden"] .sidebar { visibility: hidden; border-right: 0; }
+  /* As wide as it will be, so hiding slides it out instead of rewrapping it. */
+  .sidebar-inner { display: flex; flex-direction: column; width: var(--sidebar-width); height: 100%; min-height: 0; }
+  .sidebar-top { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 6px 18px; font-size: 19px; font-weight: 700; }
+  .sidebar-nav { padding: 2px 8px 6px; }
+  .sidebar-scroll { flex: 1; min-height: 0; padding: 0 8px 12px; overflow-y: auto; scrollbar-gutter: stable; scrollbar-width: thin; }
+  .sidebar-label { padding: 12px 10px 4px; color: var(--soft); font-size: 14px; }
+  .sidebar-sentinel { padding: 12px 4px; color: var(--soft); font-size: 14px; text-align: center; }
+
+  .row { display: flex; align-items: center; gap: 11px; width: 100%; min-width: 0; min-height: 34px; padding: 0 10px; border-radius: var(--r-row); white-space: nowrap; }
+  .row:hover { background: var(--hover); }
+  .row > .icon { color: var(--soft); }
+  .row kbd { margin-left: auto; color: var(--soft); font: 13px var(--ui); opacity: 0; }
+  .row:hover kbd, .row:focus-visible kbd { opacity: 1; }
+  .row-group { position: relative; display: flex; align-items: center; border-radius: var(--r-row); }
+  .row-group:hover { background: var(--hover); }
+  .row-group .icon-button { width: 28px; height: 28px; margin-right: 3px; }
+
+  .conversation-item { position: relative; display: flex; align-items: center; border-radius: var(--r-row); }
+  .conversation-item:hover, .conversation-item.active, .conversation-item:has([aria-expanded="true"]) { background: var(--hover); }
+  .conversation-name {
+    flex: 1;
+    min-width: 0;
+    height: 34px;
+    padding: 0 10px;
+    overflow: hidden;
+    border-radius: var(--r-row);
+    white-space: nowrap;
+    mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+  }
+  .conversation-item.active .conversation-name { font-weight: 700; }
+  /* The one "…" per row takes no room until it is there. */
+  .more { display: none; width: 28px; height: 28px; margin-right: 3px; }
+  .conversation-item:is(:hover, :focus-within, .active) .more, .more[aria-expanded="true"] { display: inline-grid; }
+  .more .icon + .icon { display: none; }
+  .shift-held .more .icon:first-child:not(:only-child) { display: none; }
+  .shift-held .more .icon + .icon { display: block; color: var(--danger); }
+
+  /* Naming a chat or a project in place (research/0054). */
+  .inline-name { flex: 1; min-width: 0; height: 34px; padding: 0 9px; border: 1px solid var(--accent); border-radius: var(--r-row); background: var(--raised); outline: none; }
+  .project-group > .inline-name { display: block; width: 100%; margin: 2px 0; }
+  .main-header .inline-name { max-width: 420px; }
+
+  .project-empty { margin: 0; padding: 2px 10px 6px; color: var(--soft); font-size: 14.5px; }
+  .project-toggle { display: flex; align-items: center; gap: 7px; }
+  .project-toggle .icon { width: 15px; height: 15px; color: var(--soft); transition: transform var(--t-menu) var(--ease); }
+  .project-toggle[aria-expanded="true"] .icon { transform: rotate(90deg); }
+  .project-chats { margin-left: 17px; padding-left: 5px; border-left: 1px solid var(--line); }
+  .project-new-chat { display: block; width: 100%; min-height: 32px; padding: 0 10px; border-radius: var(--r-row); color: var(--accent); }
+  .project-new-chat:hover { background: var(--hover); }
+
+  .account { display: flex; align-items: center; gap: 10px; width: calc(100% - 16px); margin: 4px 8px max(8px, env(safe-area-inset-bottom, 0px)); padding: 7px 10px; border-radius: 10px; }
+  .account:hover, .account[aria-expanded="true"] { background: var(--hover); }
+  .avatar { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--fill); color: var(--fill-ink); font-size: 14px; font-weight: 700; }
+  .account-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .account-spend { color: var(--soft); font-size: 14.5px; font-variant-numeric: tabular-nums; }
+  .account-spend.high { color: var(--warn); font-weight: 700; }
+
+  /* A wide, invisible hit area with a thin line on hover, drag and focus. */
+  .splitter { position: absolute; top: 0; bottom: 0; left: calc(var(--sidebar-width) - 6px); z-index: 6; width: 11px; cursor: col-resize; touch-action: none; }
+  .splitter::after { content: ""; position: absolute; inset: 0 5px; background: var(--accent); opacity: 0; transition: opacity var(--t-state) 80ms; }
+  .splitter:hover::after, .splitter:focus-visible::after, .splitter.dragging::after { opacity: 1; }
+  .splitter:focus-visible { outline: 0; }
+  [data-sidebar="hidden"] #sidebar-splitter { display: none; }
+  .resizing, .resizing * { cursor: col-resize !important; user-select: none; }
+  /* A dashboard would swallow the pointer half-way through a drag. */
+  .resizing iframe { pointer-events: none; }
+
+  .veil { display: none; }
+
+  /* ------------------------------------------------------------------- main */
+
+  .main { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; contain: layout style; }
+  .main-header { display: flex; align-items: center; gap: 4px; flex: none; height: 50px; padding: 0 10px; }
+  .spacer { flex: 1; min-width: 0; }
+  .when-hidden { display: none; }
+  [data-sidebar="hidden"] .when-hidden { display: inline-grid; }
+  .title-button { display: flex; align-items: center; gap: 5px; flex: 0 1 auto; min-width: 0; height: 34px; padding: 0 9px; border-radius: var(--r-row); }
+  .title-button:hover, .title-button[aria-expanded="true"] { background: var(--hover); }
+  .title-button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .title-button .icon { width: 15px; height: 15px; color: var(--soft); }
+  .crumb { flex: 0 1 auto; max-width: 40%; padding: 3px 4px 3px 9px; overflow: hidden; border-radius: var(--r-row); color: var(--soft); text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+  .crumb:hover { color: var(--ink); }
+  .crumb:not([hidden])::after { content: " /"; }
+
+  /* A new chat: one line and the composer, mid-page. */
+  .hello { display: none; margin: auto 16px 26px; font-size: clamp(27px, 3.6vw, 38px); font-weight: 400; line-height: 1.2; text-align: center; text-wrap: balance; }
+  .main.new .hello { display: block; }
+  .main.new .messages { display: none; }
+  .main.new .dock { margin-bottom: auto; padding-bottom: 9vh; }
+  .main.new .dock::before { display: none; }
+
+  /* The transcript is chat-ui's (research/0078): its scroller, turns, questions,
+     work lines and actions. What follows is this app's on top of it. */
+  .messages { scrollbar-gutter: stable both-edges; transition: opacity 0.15s; }
+  .messages:focus-visible { outline-offset: -3px; }
+  /* A conversation is being fetched: dimmed rather than cleared, so a slow load
+     says it is working without the old transcript blinking out first. */
+  .messages[aria-busy="true"] { opacity: 0.55; }
+
+  /* -------------------------------------------------------------- questions */
+
+  .message-files { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; max-width: 100%; }
+  .message-files:empty { display: none; }
+
+  /* Typed while the model was still answering, before the server has confirmed it
+     joined the turn. The `queued` frame removes the class (research/0029). */
+  .message-queued .message-content { background: none; box-shadow: inset 0 0 0 1px var(--line); color: var(--soft); }
+  .message-queued .message-actions::before { content: "Queued"; padding: 0 8px; color: var(--soft); font-size: 14px; }
+  .message-queued .message-actions > * { display: none; }
+
+  .message.editing .message-content, .message.editing .message-actions, .message.editing .show-more { display: none; }
+  .message-editor { align-self: stretch; padding: 8px; border: 1px solid var(--line); border-radius: var(--r-composer); background: var(--raised); box-shadow: var(--shadow); }
+  .message-editor textarea { display: block; width: 100%; max-height: 50vh; padding: 8px 10px; border: 0; outline: 0; background: none; font-size: 17px; line-height: 1.45; resize: none; overflow-y: auto; }
+  .message-editor-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+
+  /* An uploaded file: a chip that opens to what was read from it. */
+  .attachment { max-width: 100%; border: 1px solid var(--line); border-radius: var(--r-code); background: var(--raised); }
+  .attachment[open] { width: 100%; }
+  .attachment summary { display: flex; align-items: center; gap: 9px; padding: 7px 12px 7px 10px; border-radius: inherit; cursor: pointer; list-style: none; }
+  .attachment summary::-webkit-details-marker { display: none; }
+  .attachment summary > .icon { color: var(--soft); }
+  .attachment-text { min-width: 0; max-width: 300px; line-height: 1.3; }
+  .attachment-name, .attachment-note { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .attachment-note { color: var(--soft); font-size: 14px; }
+  .attachment[open] .attachment-text { max-width: none; }
+  .attachment[open] .attachment-note { white-space: normal; }
+  .attachment-body { margin: 0; max-height: 320px; padding: 4px 14px 12px; overflow: auto; font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .attachment-image { display: block; width: auto; max-width: min(100%, 360px); height: auto; max-height: 300px; border: 1px solid var(--line); border-radius: var(--r-code); }
+
+  /* ----------------------------------------------------------------- answer */
+
+  /* Cards: what the model handed over. */
+  .file-card { display: flex; align-items: center; gap: 10px; padding: 5px 8px 5px 14px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--raised); transition: border-color var(--t-state); }
+  .file-card:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+  .file-card-open { display: flex; align-items: center; flex: 1; gap: 12px; min-width: 0; padding: 6px 0; border-radius: 10px; color: inherit; text-decoration: none; }
+  .file-card-open > .icon { color: var(--accent); }
+  .file-card-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; }
+  .file-card-name { font-weight: 700; overflow-wrap: anywhere; }
+  .file-card-meta { overflow: hidden; color: var(--soft); font-size: 14.5px; text-overflow: ellipsis; white-space: nowrap; }
+  .image-card, .dashboard-card { margin: 0; }
+  .image-card-picture { display: block; width: auto; max-width: 100%; height: auto; max-height: 480px; border: 1px solid var(--line); border-radius: var(--r-code); }
+  .image-card-caption, .dashboard-card-caption { margin-top: 6px; color: var(--soft); font-size: 14.5px; overflow-wrap: anywhere; }
+  /* The frame's height follows what the page reports; 480px is where it starts. */
+  .dashboard-card-frame { display: block; width: 100%; height: 480px; border: 1px solid var(--line); border-radius: var(--r-code); background: var(--page); }
+  .dashboard-card-caption { display: flex; justify-content: space-between; gap: 12px; }
+  .dashboard-card-caption a { flex: none; }
+  .image-missing { padding: 10px 14px; border: 1px dashed var(--line); border-radius: var(--r-code); color: var(--soft); font-size: 15px; }
+
+  /* Under an answer, or a question. The icons sit close here; a queued question's
+     says so whatever the pointer does. */
+  .message-actions { gap: 1px; }
+  .message-queued .message-actions { opacity: 1; }
+  .try-again { display: none; }
+  .turn:last-child .try-again { display: inline-grid; }
+  /* A running turn writes below the message an edit would replace, and the server
+     refuses one too. */
+  .generating .message-edit, .generating .try-again, .turn:last-child .generating .try-again { display: none !important; }
+  .sources-button { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 16px; color: var(--soft); font-size: 15px; }
+  .sources-button:hover { background: var(--hover); color: var(--ink); }
+  .message-meta { padding-left: 8px; color: var(--soft); font-size: 14px; opacity: 0; transition: opacity var(--t-state); }
+  .message-actions:hover .message-meta, .message-actions:focus-within .message-meta { opacity: 1; }
+  .message-stopped:has(+ .message-error) { display: none; }
+  .message-error { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 10px; padding: 11px 14px; border-radius: var(--r-code); background: color-mix(in srgb, var(--danger) 9%, transparent); }
+  .message-error > .icon { color: var(--danger); }
+  .message-error > span { flex: 1; min-width: 200px; }
+
+  /* Beside a link: whether the model saw that address (research/0075, D18). */
+  .source-mark { position: relative; display: inline-grid; place-items: center; width: 17px; height: 17px; margin-left: 2px; border-radius: 50%; color: var(--soft); vertical-align: -2px; }
+  .source-mark::before { content: ""; position: absolute; inset: -5px; }
+  .source-mark:hover, .source-mark[aria-expanded="true"] { background: var(--hover); color: var(--ink); }
+  .source-mark .icon { width: 13px; height: 13px; }
+  .source-mark.unseen { color: var(--warn); }
+  .marked-link { white-space: nowrap; }
+  .marked-link.long { white-space: normal; }
+  .source-card { padding: 12px 14px; }
+  .source-card b { display: block; overflow-wrap: anywhere; }
+  .source-card small { display: block; margin-top: 3px; color: var(--soft); font-size: 15px; }
+  .source-card .link-button { margin-top: 9px; }
+  .source { padding: 11px 12px; border-radius: 12px; }
+  .source:hover { background: var(--hover); }
+  .source > a { color: var(--ink); font-weight: 700; text-decoration: none; overflow-wrap: anywhere; }
+  .source > a:hover { text-decoration: underline; }
+  .source-line { display: flex; align-items: center; gap: 6px; color: var(--soft); font-size: 15px; }
+  .source-line .icon { width: 14px; height: 14px; }
+  .source.unseen .source-state { color: var(--warn); }
+  .source summary { margin-top: 4px; color: var(--accent); font-size: 15px; cursor: pointer; }
+  .source-group { margin: 0; padding: 14px 12px 2px; color: var(--soft); font-size: 15px; font-weight: 400; }
+  .source-note { padding: 14px 12px; color: var(--soft); font-size: 15px; }
+
+  /* App-authored citation checks never inherit the model's Markdown styling. */
+  .citation-check { margin-top: 12px; padding: 8px 14px; border: 1px solid var(--line); border-radius: var(--r-code); font-size: 15px; }
+  .citation-check summary { cursor: pointer; }
+  .citation-check p { margin: 8px 0; color: var(--soft); overflow-wrap: anywhere; }
+  /* A citation's marks, beside it in the answer (research/0067). Quiet when sound:
+     an answer can carry dozens, and only a problem should catch the eye. */
+  .citation-marks { font-style: normal; font-weight: 400; white-space: nowrap; }
+  .citation-mark { margin-left: 2px; font-size: 0.8em; text-decoration: none; }
+  .citation-fine { color: var(--soft); }
+  .citation-caution { color: var(--warn); }
+  .citation-problem { color: var(--danger); font-weight: 700; }
+  .citation-badge { margin-left: 4px; padding: 1px 0.4em; border-radius: 5px; font-size: 0.75em; line-height: 1.3; text-decoration: none; vertical-align: 1px; }
+  .citation-badge-note { color: var(--soft); background: color-mix(in srgb, var(--soft) 12%, transparent); }
+  .citation-badge-caution { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
+  .citation-badge-problem { color: var(--danger); background: color-mix(in srgb, var(--danger) 14%, transparent); }
+
+  /* --------------------------------------------------------------- composer */
+
+  .dock { position: relative; flex: none; padding: 0 16px max(12px, env(safe-area-inset-bottom, 0px)); }
+  .dock::before { content: ""; position: absolute; inset: -28px 0 100%; background: linear-gradient(transparent, var(--page)); pointer-events: none; }
+  .composer { position: relative; min-width: 0; max-width: 768px; margin: 0 auto; padding: 6px; border: 1px solid var(--line); border-radius: var(--r-composer); background: var(--raised); box-shadow: var(--shadow); transition: border-color var(--t-state); }
+  .composer:focus-within { border-color: color-mix(in srgb, var(--ink) 26%, var(--line)); }
+  .main.dropping .composer { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, var(--raised)); }
+  .composer textarea { display: block; width: 100%; min-height: 44px; max-height: 240px; padding: 10px 12px 6px; border: 0; outline: 0; background: none; font-size: 17px; line-height: 1.45; resize: none; overflow-y: auto; }
+  .composer textarea::placeholder { color: var(--soft); opacity: 1; }
+  .composer-bar { display: flex; align-items: center; gap: 4px; min-width: 0; }
+  .round { border-radius: 50%; }
+  .composer-files { display: flex; flex-wrap: wrap; gap: 8px; max-height: 190px; padding: 6px 6px 2px; overflow-y: auto; }
+  .composer-files:empty { display: none; }
+  .composer-file { position: relative; display: flex; align-items: center; gap: 9px; max-width: 340px; padding: 6px 4px 6px 10px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-code); background: var(--page); line-height: 1.3; }
+  .composer-file > .icon { color: var(--soft); }
+  .composer-file-text { min-width: 0; }
+  .composer-file-name, .composer-file small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .composer-file small { color: var(--soft); font-size: 14px; }
+  .composer-file small.wrap { white-space: normal; }
+  .composer-file .icon-button { width: 28px; height: 28px; }
+  .composer-file .icon-button .icon { width: 16px; height: 16px; }
+  /* Upload progress, in the chip of the file it is about. */
+  .composer-file::after { content: ""; position: absolute; inset: auto auto 0 0; width: calc(var(--progress, 0) * 100%); height: 3px; background: var(--fill); transition: width 0.2s; }
+
+  .model-button { display: inline-flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 0; height: 34px; padding: 0 10px; border-radius: 17px; color: var(--soft); font-size: 15px; white-space: nowrap; }
+  .model-button:hover, .model-button[aria-expanded="true"] { background: var(--hover); }
+  .model-button b { overflow: hidden; color: var(--ink); text-overflow: ellipsis; }
+  .model-button .icon { width: 15px; height: 15px; }
+  .context-meter svg { width: 20px; height: 20px; transform: rotate(-90deg); }
+  .context-meter circle { fill: none; stroke-width: 2.5; }
+  .context-track { stroke: var(--line); }
+  .context-fill { stroke: var(--soft); stroke-linecap: round; stroke-dasharray: 0 100; transition: stroke-dasharray 0.3s; }
+  .context-meter.high .context-fill { stroke: var(--danger); }
+  .send { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--fill); color: var(--fill-ink); transition: background var(--t-state), transform var(--t-state); }
+  .send:disabled { background: var(--hover); color: var(--soft); }
+  .send:not(:disabled):active { transform: scale(0.94); }
+  /* Ink rather than blue, so it reads as a different action. */
+  .stop { background: var(--ink); color: var(--page); }
+  .stop .icon { width: 13px; height: 13px; fill: currentColor; }
+
+  /* ----------------------------------------------------------------- search */
+
+  .palette { width: min(600px, calc(100vw - 24px)); margin-top: 13vh; padding: 8px; }
+  .palette input { width: 100%; padding: 11px 12px; border: 0; border-bottom: 1px solid var(--line); outline: 0; background: none; font-size: 17px; }
+  .palette-results { max-height: min(52vh, 460px); margin-top: 6px; overflow-y: auto; }
+  .palette-results:empty::after { content: "No chats match. Try fewer words."; display: block; padding: 10px 12px; color: var(--soft); }
+  .palette-hint { flex: none; max-width: 40%; overflow: hidden; color: var(--soft); font-size: 14.5px; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* ----------------------------------------------------------------- touch */
+
+  @media (pointer: coarse) {
+    .row, .menu-item, .project-new-chat { min-height: 44px; }
+    .conversation-name, .inline-name { height: 44px; }
+    .more, .row-group .icon-button { display: inline-grid; width: 44px; height: 44px; margin-right: 0; }
+    .composer-file .icon-button { width: 44px; height: 44px; }
+    .sources-button, .model-button, .chip, .option { height: 44px; border-radius: 22px; }
+    .segments button { min-height: 44px; }
+    .send { width: 44px; height: 44px; }
+    .title-button { height: 44px; }
+  }
+  /* What cannot be hovered is always there. */
+  @media (hover: none) {
+    .message-meta { display: none; }
+  }
+
+  /* ---------------------------------------------------------------- narrow */
+
+  @media (max-width: 800px) {
+    .layout, [data-sidebar="hidden"] .layout { grid-template-columns: minmax(0, 1fr); }
+    .sidebar, [data-sidebar="hidden"] .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 40;
+      visibility: hidden;
+      width: min(86vw, 330px);
+      padding-top: env(safe-area-inset-top, 0px);
+      transform: translateX(-102%);
+      transition: transform var(--t-side) var(--ease), visibility var(--t-side);
+    }
+    .layout.drawer-open .sidebar { visibility: visible; transform: none; }
+    .sidebar-inner { width: 100%; }
+    .layout.drawer-open .veil { display: block; position: fixed; inset: 0; z-index: 30; background: var(--veil); }
+    .splitter { display: none; }
+    .when-hidden { display: inline-grid; }
+    .main-header { padding-top: env(safe-area-inset-top, 0px); height: calc(52px + env(safe-area-inset-top, 0px)); }
+    .messages { scrollbar-gutter: auto; }
+    .dock { padding-inline: max(10px, env(safe-area-inset-left, 0px)) max(10px, env(safe-area-inset-right, 0px)); }
+    .chip { flex: none; padding: 0 12px; }
+    .chip > span { display: none; }
+    /* The same menus, as sheets from the bottom. */
+    .menu {
+      position: fixed;
+      inset: auto 0 0;
+      position-area: none;
+      width: auto !important;
+      max-width: none;
+      max-height: 78vh;
+      margin: 0;
+      padding: 10px 8px max(16px, env(safe-area-inset-bottom, 0px));
+      border-radius: 22px 22px 0 0;
+    }
+    .menu::backdrop { background: var(--veil); }
+    .palette { margin-top: 12px; }
+  }
+
+  /* iOS zooms the page into any field under 16px, and does not zoom back out. */
+  @media (pointer: coarse) {
+    textarea, input, select { font-size: max(16px, 1em); }
+  }
+}

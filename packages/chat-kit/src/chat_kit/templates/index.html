@@ -1,0 +1,169 @@
+{% import '_ui.html' as ui with context %}
+{% from '_modules.html' import module_tags with context %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+{{ ui.head(app_config.name, ['prose.css', 'chat.css', 'panel.css']) }}
+{{ module_tags('app.js') }}
+  {# Data, not script: nothing runs it, so the policy has nothing to allow. #}
+  <script type="application/json" id="settings-data">{{ settings|tojson }}</script>
+</head>
+<body data-navigating>
+<div class="layout" id="layout">
+
+  <aside class="sidebar" id="sidebar" aria-label="Chats">
+    <div class="sidebar-inner">
+      <div class="sidebar-top">
+        <span>{{ app_config.name }}</span>
+        <button type="button" class="icon-button" data-toggle-sidebar title="Hide sidebar" aria-label="Hide sidebar">{{ ui.icon('panel-left') }}</button>
+      </div>
+      <div class="sidebar-nav">
+        <button id="new-chat-button" type="button" class="row">{{ ui.icon('square-pen') }}<span>New chat</span></button>
+        <button id="search-button" type="button" class="row">{{ ui.icon('search') }}<span>Search</span></button>
+      </div>
+      <div class="sidebar-scroll" id="sidebar-scroll">
+        {# Projects sit above the chats (research/0052). Drawn only when the sandbox
+           and bucket exist. #}
+        {% if projects_available %}
+        <section class="project-group" aria-label="Projects">
+          <div class="row-group">
+            <button id="projects-toggle" type="button" class="row" aria-expanded="true" aria-controls="project-list">{{ ui.icon('folder') }}<span>Projects</span></button>
+            <button id="new-project-button" type="button" class="icon-button" title="New project" aria-label="New project">{{ ui.icon('plus') }}</button>
+          </div>
+          <div id="project-list" class="project-list"></div>
+        </section>
+        {% endif %}
+        <div class="sidebar-label">Recent</div>
+        {# The sentinel lives inside the scroll container: reaching it loads the next page. #}
+        <nav id="conversation-list" class="conversation-list" aria-label="Recent chats">
+          <div id="sidebar-sentinel" class="sidebar-sentinel" hidden>Loading older chats…</div>
+        </nav>
+      </div>
+      <button id="account-button" type="button" class="account" popovertarget="account-menu" aria-haspopup="menu">
+        <span class="avatar" id="avatar" aria-hidden="true"></span>
+        <span class="account-name" id="account-name">Account</span>
+        <span id="spend" class="account-spend"></span>
+      </button>
+    </div>
+  </aside>
+  <div class="splitter" id="sidebar-splitter" role="separator" tabindex="0" aria-orientation="vertical"
+       aria-label="Resize sidebar" aria-controls="sidebar"></div>
+  {# Narrow screens only: the open drawer's dismiss target. #}
+  <div id="sidebar-veil" class="veil"></div>
+
+  <main class="main chat-ui {{ 'new' if not request.args.get('c') }}" id="main">
+    <header class="main-header">
+      <button type="button" class="icon-button when-hidden" data-toggle-sidebar title="Show sidebar" aria-label="Show sidebar">{{ ui.icon('panel-left') }}</button>
+      <button type="button" id="new-chat-top" class="icon-button when-hidden" title="New chat" aria-label="New chat">{{ ui.icon('square-pen') }}</button>
+      {# The open chat's project: a link to its page. #}
+      <a id="project-chip" class="crumb" hidden></a>
+      <button id="title-button" type="button" class="title-button" aria-haspopup="menu" hidden><span id="chat-title"></span>{{ ui.icon('chevron-down') }}</button>
+      <span class="spacer"></span>
+      <button id="files-toggle" type="button" class="icon-button" title="Files" aria-label="Files" aria-expanded="false" hidden>{{ ui.icon('panel-right') }}</button>
+    </header>
+
+    <h1 class="hello">{{ app_config.hello }}</h1>
+
+    <div id="messages" class="messages" role="region" aria-label="Conversation" tabindex="0">
+      <div id="turns" class="turns"></div>
+    </div>
+
+    <div class="dock">
+      <form id="composer" class="composer">
+        <button type="button" id="jump-button" class="jump" title="Jump to latest" aria-label="Jump to latest" hidden>{{ ui.icon('arrow-down') }}</button>
+        <div id="attachment-list" class="composer-files"></div>
+        <textarea id="message-input" rows="1" placeholder="Message" aria-label="Message" autocomplete="off"></textarea>
+        <div class="composer-bar">
+          <button type="button" id="add-button" class="icon-button round" popovertarget="add-menu" aria-haspopup="menu" title="Add files and options" aria-label="Add files and options">{{ ui.icon('plus') }}</button>
+          <input id="attachment-input" type="file" multiple hidden aria-label="Attach files">
+          {# State that is not the default shows; the rest waits in the menu. #}
+          <button type="button" id="code-chip" class="chip" hidden>{{ ui.icon('terminal') }}<span>Code</span></button>
+          <button type="button" id="prompt-chip" class="chip" hidden>{{ ui.icon('file-text') }}<span id="active-prompt"></span></button>
+          <span class="spacer"></span>
+          {# How full the conversation is: a ring that fills towards the point the
+             model refuses the next turn. A button so a touch screen, which has no
+             hover, can still read it. #}
+          <button id="context-meter" type="button" class="icon-button round context-meter" hidden>
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <circle class="context-track" cx="10" cy="10" r="7.5"></circle>
+              <circle id="context-fill" class="context-fill" cx="10" cy="10" r="7.5" pathLength="100"></circle>
+            </svg>
+          </button>
+          <button id="model-button" type="button" class="model-button" popovertarget="model-menu" aria-haspopup="menu">
+            <b id="model-name"></b><span id="model-effort"></span>{{ ui.icon('chevron-down') }}
+          </button>
+          <button id="stop-button" type="button" class="send stop" title="Stop (Esc)" aria-label="Stop" hidden>{{ ui.icon('square') }}</button>
+          <button id="send-button" type="submit" class="send" title="Send" aria-label="Send" disabled>{{ ui.icon('arrow-up') }}</button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  {# Files, one file, or an answer's sources: one panel (panel.js). #}
+  <aside id="panel" class="panel" hidden></aside>
+
+</div>
+
+{# Menus: native popovers, placed by CSS anchors (research/0075, D6). #}
+<div popover class="menu" id="add-menu" role="menu" aria-label="Add">
+  <button type="button" class="menu-item" role="menuitem" id="attach-item">{{ ui.icon('paperclip') }}<span class="menu-text">Attach files<small>Up to 200 MB. Dropping or pasting works too</small></span></button>
+  <button type="button" class="menu-item" role="menuitemcheckbox" aria-checked="false" id="code-item" hidden>{{ ui.icon('terminal') }}<span class="menu-text">Code environment<small id="code-hint"></small></span><span class="switch" aria-hidden="true"></span></button>
+  <button type="button" class="menu-item" role="menuitem" id="prompt-item">{{ ui.icon('file-text') }}<span class="menu-text">Prompt<small id="prompt-current"></small></span>{{ ui.icon('chevron-right') }}</button>
+  <div class="menu-item menu-range" id="temperature-row">{{ ui.icon('thermometer') }}<label class="menu-text" for="temperature-input">Temperature<small id="temperature-hint"></small></label><input id="temperature-input" type="range" min="0" max="1" step="0.05"><output id="temperature-value" for="temperature-input"></output></div>
+</div>
+
+<div popover class="menu" id="model-menu" role="menu" aria-label="Model and effort">
+  <div id="effort-row">
+    <div class="menu-caption"><span id="effort-label">Effort</span><span id="effort-caption"></span></div>
+    <div class="segments" id="effort-options" role="group" aria-labelledby="effort-label"></div>
+  </div>
+  <div id="model-options"></div>
+</div>
+
+<div popover class="menu" id="account-menu" role="menu" aria-label="Account">
+  <div class="menu-caption"><span>Spend</span><span id="spend-detail"></span></div>
+  <div id="usage-track" class="usage-track menu-bar" hidden><div id="usage-bar" class="usage-fill"></div></div>
+  <div class="menu-caption"><span id="theme-label">Theme</span></div>
+  <div class="segments" id="theme-options" role="group" aria-labelledby="theme-label">
+    <button type="button" data-theme-choice="">System</button>
+    <button type="button" data-theme-choice="light">Light</button>
+    <button type="button" data-theme-choice="dark">Dark</button>
+  </div>
+  <div class="menu-line"></div>
+  <a class="menu-item" role="menuitem" href="{{ url_for('prompts.index') }}">{{ ui.icon('settings') }}<span class="menu-text">Settings</span></a>
+  <a class="menu-item" role="menuitem" id="admin-link" href="{{ url_for('admin.index') }}" hidden>{{ ui.icon('shield') }}<span class="menu-text">Admin</span></a>
+  <form method="post" action="{{ url_for('auth.logout') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button type="submit" class="menu-item" role="menuitem">{{ ui.icon('log-out') }}<span class="menu-text">Log out</span></button>
+  </form>
+</div>
+
+{# Filled each time it opens, for whichever row or answer asked (menu.js). #}
+<div popover class="menu" id="item-menu" role="menu"></div>
+<div popover class="menu source-card" id="source-card" role="dialog" aria-label="Source"></div>
+
+<dialog id="palette" class="palette" closedby="any" aria-label="Search">
+  <input id="palette-input" type="text" placeholder="Search chats and actions" aria-label="Search chats and actions"
+         autocomplete="off" role="combobox" aria-expanded="true" aria-controls="palette-results" aria-autocomplete="list">
+  <div id="palette-results" class="palette-results" role="listbox" aria-label="Results"></div>
+</dialog>
+
+<dialog id="prompt-dialog" class="sheet" closedby="any" aria-labelledby="prompt-heading">
+  <form method="dialog">
+    <h2 id="prompt-heading">Prompt for this chat</h2>
+    <p class="hint">Your half of the instructions. The app always sends its own first.</p>
+    <div id="prompt-options" class="prompt-options" role="group" aria-label="Saved prompts"></div>
+    <textarea id="system-prompt-input" class="field" rows="9" aria-label="Prompt text"></textarea>
+    <div class="sheet-actions">
+      <a href="{{ url_for('prompts.index') }}">Manage saved prompts</a>
+      <button class="primary-button">Done</button>
+    </div>
+  </form>
+</dialog>
+
+{# The live regions are always there: one that is itself unhidden as its text
+   arrives is not reliably announced. #}
+<div role="status" aria-live="polite"><div id="toast" class="toast" hidden></div></div>
+<div id="status" class="sr-only" role="status" aria-live="polite"></div>
+</body>
+</html>

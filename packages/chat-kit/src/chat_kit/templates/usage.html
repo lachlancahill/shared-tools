@@ -1,0 +1,82 @@
+{% extends "admin_base.html" %}
+{% set title = 'Usage' %}
+{% block head %}
+  <script type="module" src="{{ url_for('static', filename='js/usage-chart.js') }}"></script>
+{% endblock %}
+{% block content %}
+  <p class="lead" id="usage-summary">Loading…</p>
+
+  {# One row of filters above the chart; everything below re-renders against
+     the same slice. The user and model menus are filled in once the data is
+     loaded, from what actually has rows in the range. #}
+  <div class="usage-filters">
+    <label>Range
+      <select class="field" id="usage-range">
+        {% for days in ranges %}
+          <option value="{{ days }}">Last {{ days }} days</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Stack by
+      <select class="field" id="usage-stack">
+        <option value="user">User</option>
+        <option value="model">Model</option>
+      </select>
+    </label>
+    <label>Measure
+      <select class="field" id="usage-measure">
+        <option value="cost">Cost</option>
+        <option value="tokens">Tokens</option>
+        <option value="requests">Requests</option>
+      </select>
+    </label>
+    <details class="filter-menu" id="usage-users">
+      <summary>Users · all</summary>
+      <div class="filter-options"></div>
+    </details>
+    <details class="filter-menu" id="usage-models">
+      <summary>Models · all</summary>
+      <div class="filter-options"></div>
+    </details>
+  </div>
+
+  <section class="usage-card card" id="usage-card">
+    <div class="usage-chart-wrap">
+      <svg class="usage-chart" id="usage-chart" viewBox="0 0 860 320" role="img"
+           aria-labelledby="usage-chart-title">
+        <title id="usage-chart-title">Spend per period, stacked</title>
+      </svg>
+      <div class="usage-tooltip" id="usage-tooltip" hidden></div>
+    </div>
+    <ul class="usage-legend" id="usage-legend"></ul>
+    <p class="note usage-empty" id="usage-empty" hidden>No usage recorded in this range.</p>
+  </section>
+
+  {# The table is the relief for the light palette's low-contrast slots and the
+     keyboard path to every number: nothing is reachable only by hovering. #}
+  <details class="usage-table-details">
+    <summary>Totals for this range, as a table</summary>
+    <div class="table-scroll card">
+      <table class="data-table" id="usage-table">
+        <thead>
+          <tr>
+            <th id="usage-table-dimension">Series</th>
+            <th class="numeric">Cost</th>
+            <th class="numeric">Tokens in</th>
+            <th class="numeric">Tokens out</th>
+            <th class="numeric">Requests</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </details>
+
+  <p class="note">
+    From the per-request <code>usage_log</code>, which starts 2026-07-18; earlier
+    spend is only in the lifetime totals on the Users page. Beyond 120 days the
+    bars are weeks. The first seven series in the range get a colour of their
+    own and the rest fold into <em>Other</em>; a series keeps its colour as the
+    filters change.
+  </p>
+{% endblock %}

@@ -1,8 +1,9 @@
 """The corpus tools over the fixture snapshot: resolution, read, the graph, keyword search."""
 
-from conftest import MORAL, OAKES
 from legal_corpus import graph, reader, search
 from legal_corpus.resolve import resolve_case, resolve_provision
+
+from tests.conftest import MORAL, OAKES
 
 
 def test_a_parallel_report_citation_resolves_to_the_case(corpus):
