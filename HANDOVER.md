@@ -2,7 +2,7 @@
 
 **Temporary. Delete this file when everything below is done**, along with the private
 appendix it points to, and say so in `research/0007`'s status line. Rewritten 2026-11-30 at
-the end of the session that brought back the clinic app's pills. Earlier sessions' logs are in
+the end of the session that fixed the clinic app's bar. Earlier sessions' logs are in
 git history; the records are in each repo's `research/`.
 
 **This repository is public.** No people's names, client names, data, project numbers,
@@ -18,7 +18,7 @@ appendix**: `../lachlancahill-com-chat/HANDOVER-chat-kit.md`.
 | legal-assistant | `legal-assistant-00028-vt8` | the kit's bar, legal `663bcd7` | legal 0045, 0046 |
 | fitness | `fitness-00020-gmg` | the kit's bar, fitness `75f5035` | fitness 0016, 0017 |
 | moving-house | `moving-house-00044-b4m` | the kit's bar, moving-house `0adf7e1` | moving-house 0034, 0035 |
-| the clinic app | `caci-metrics-00168-p4r` (`f9af8be`) | the bar and the pills, `701b9dd` (chat-kit `4413f0c`), on revision `-00173-lij` at the `pills` tag with **no traffic** | its 0208, 0209, 0210 |
+| the clinic app | `caci-metrics-00168-p4r` (`f9af8be`) | the bar, the pills and the bar's three fixes, `ac6dbbf` (chat-kit `4dfbfba`), on revision `-00174-yuv` at the `tabs` tag with **no traffic** | its 0208–0211 |
 
 Shared infrastructure: project `shared-services-lc` (us-central1) runs `nz-law` (chat
 production, legal) and `nz-law-testing` (chat testing). `services/nz-law/README.md`.
@@ -26,71 +26,50 @@ production, legal) and `nz-law-testing` (chat testing). `services/nz-law/README.
 Lachlan's direction (2026-11-29): centralise heavily. A part stays in an app only if a
 *named, present* difference needs it. Prompts stay customisable by each app. Work fast.
 
-The kit's records from the last two sessions: 0017 (one bar on every page), 0018 (an app's
-own controls on a new chat; `starters` is gone).
+The kit's records from the last three sessions: 0017 (one bar on every page), 0018 (an app's
+own controls on a new chat; `starters` is gone), 0019 (a page drawing its own tabs; the theme
+cookie is the theme showing). The other apps' bars pick up 0019 at their next pin.
 
 ## Next sessions (Lachlan, 2026-11-30)
 
-1. **The clinic app's dashboards with the kit's bar, fixed, then deployed** (section A). One
-   session, the clinic repo and the kit as needed.
+1. **The clinic app**: fixed and on the `tabs` tag (section A); Lachlan's click-through,
+   then traffic.
 2. **Then the checks session**: Lachlan's signed-in checks on every production app
    (section B), each app's bar deployed with it, and section C's small items alongside.
 3. Then section D's clean-up, and delete this file.
 
-## A. The clinic app: three faults in the bar's first build, then the deploy
+## A. The clinic app: fixed and on a tag, waiting for Lachlan's click-through
 
-Lachlan clicked through the `pills` tag on 2026-11-30. The pills are right. Three faults
-are in 0209 (the workspaces as tabs in the kit's bar), not in the pills. **Do not switch
-traffic until all three are fixed**, and its staff should not be pointed at the app before then.
+The three faults Lachlan found on the `pills` tag (2026-11-30) are fixed (its 0211, the
+kit's 0019) and on revision `-00174-yuv` at the `tabs` tag with **no traffic** (clinic
+`ac6dbbf`, chat-kit `4dfbfba`). Start-up clean; the image's suite passed against the bucket.
 
-1. **Filters no longer carry from one workspace to another.** Before 0209 the workspaces were
-   panels of one Dash page, so the filter store (`FILTER_STORE`, a `dcc.Store` in
-   `webapp/layout.py`, memory storage) outlived a switch. 0209 D2 made each workspace a path,
-   `/dashboards/<workspace>/`, and a switch a page load, which drops the store. **Filters
-   applied on one tab must still apply on the next.** That is important to the clinic app, not
-   a nicety. Also check whether a filter should survive a trip to Ask and back. If so, the
-   store needs `storage_type="session"` (or `"local"`), whatever else changes.
-2. **A switch reloads the page.** Lachlan would rather it did not. The likely shape is: on a
-   Dash page, the bar's workspace tabs change the `dcc.Location` (`refresh=False`) instead of
-   loading, and `show_active_workspace` shows the panel, as the old switcher did. The links
-   stay real links: a new tab, a bookmark and Ask's tab still load. That needs a small kit
-   hook in `nav.js`: a page can claim the bar's links for paths it draws itself, and the bar
-   moves its current-tab mark. Name it in a kit record (0017 D2 superseded in part) as an app
-   handling its own paths, not as Dash support. Keep 0209 D2's guarantees: an address names a
-   workspace, and an ungranted one resolves to one held. The callback refusal (`access.register`)
-   stays the boundary. Make sure a switch made without a load is still checked against the
-   grants.
-3. **Light and dark do not sync between the kit's pages and Dash.** The kit keeps the choice in
-   `localStorage` (`nav.js`, key `theme`), writes a `theme` cookie only when a choice is made,
-   and with no choice follows the system. Dash reads only the cookie (`nav.chosen_theme`,
-   `webapp/theme.py`) and draws "System" as light (0209 D4). Suspects, not yet confirmed:
-   a choice made before 0017 is in `localStorage` with no cookie behind it; "System" on a
-   dark OS is dark on Ask and light on the dashboards; the Dash page's `data-theme` stamp
-   disagrees with what `nav.js` applies. Reproduce each one in the kit's browser tests. The
-   fix is one source of truth both sides read. For example, `nav.js` writes the cookie from
-   `localStorage` on every page, and "System" is resolved the same way on both: the
-   dashboards follow `prefers-color-scheme`, with figures redrawn as on a choice, or the
-   kit's page also draws "System" as light. Keep a choice redrawing the figures without a
-   reload if item 2 makes that easy.
+- **Filters carry and a switch does not reload.** The bar's workspace tabs are claimed by
+  the Dash page (the kit's cancelable `kit-navigate`) and set its `dcc.Location`
+  (`refresh=False`); `show_active_workspace` still resolves the path against the grants.
+  Every control stays as it was across a switch. The Clinic slicers also survive a load in
+  the same browser tab (Dash `persistence`, session), so Ask and back keeps them. The Finance
+  month, the Commission period and a cross-filter click carry across switches, not across a load.
+- **The theme.** The kit's `theme` cookie now holds the theme *showing* (System resolved in
+  the browser), and a page drawn in another hears `kit-theme`; the dashboards reload once.
+  A choice still reloads the dashboards; redrawing in place was not worth it.
+- Checked locally against the bucket in Chromium (switches in one document, filters across
+  Finance, Ask and a reload, dark System, a Light choice), not yet on Safari or through IAP.
 
-Each fix gets a browser test where the behaviour is the kit's (`tests/browser/kit`), and the
-clinic app's `tests/ui` or `tests/test_access.py` where it is the app's. Update 0209 (D2, D4),
-and 0017 if the kit changes.
+**Before switching traffic**, `-00173-lij` at `pills` is superseded by this tag and can be
+left or removed. Then:
 
-**Then deploy**, as on 2026-11-30: `deploy/deploy.sh` has no no-traffic mode. The last
-session ran a copy of it with `--no-traffic --tag=<name>` on the service deploy and stopped
-before the job moves. Then:
-
-1. Lachlan opens the tag through IAP (nothing else can: the proxy is refused) and clicks
-   through as its staff would: the filters across tabs, the theme both ways, each pill, Ask
-   from `/` and the dashboards for a person without it.
-2. `gcloud run services update-traffic caci-metrics --to-tags=<tag>=100` (region
+1. Lachlan opens the `tabs` tag through IAP (nothing else can: the proxy is refused) and
+   clicks through as its staff would: the filters across tabs and after Ask, back and forward,
+   the theme both ways and on System with the phone dark, each pill, Ask from `/` and the
+   dashboards for a person without it.
+2. `gcloud run services update-traffic caci-metrics --to-tags=tabs=100` (region
    `australia-southeast1`, project in the clinic repo's `deploy/deploy.sh`).
-3. Move both refresh jobs to the same image tag (`deploy.sh`'s last step: the jobs run the
-   image they were last pointed at).
+3. Move both refresh jobs to the image tag `ac6dbbf` (`deploy.sh`'s last step: the jobs run
+   the image they were last pointed at).
 4. Rerun the migration (`scripts/migrate_ask_to_chat_kit.py`, dry run first). Its 2026-11-30
    dry run found nothing, and the old Ask has not served since 2026-11-29.
-5. Update 0209 and 0210's status lines with the revision.
+5. Update 0209, 0210 and 0211's status lines with the revision.
 
 ## B. Owed by Lachlan (needs his browser, phone or account): the checks session
 
