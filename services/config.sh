@@ -6,7 +6,8 @@
 PROJECT="shared-services-lc"
 # us-central1: beside the NZ corpus bucket and every app that calls these services.
 REGION="us-central1"
-# "My Billing Account 1", the open one the other personal projects use.
+# The open billing account the other personal projects use, looked up rather than
+# written here: this repository is public.
 BILLING_ACCOUNT="$(gcloud billing accounts list --filter=open=true --format='value(name.basename())' --limit=1)"
 AR_REPO="services"
 AR_HOST="${REGION}-docker.pkg.dev"

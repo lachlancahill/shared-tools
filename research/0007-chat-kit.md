@@ -2,7 +2,7 @@
 
 - Date: 2026-11-29
 - Status: accepted. Chat is on it (see "As built"); legal, fitness, moving-house and the clinic app follow
-  (a handover in the chat app's private repo, deleted when the last one moves).
+  (`HANDOVER.md` at this repo's root, deleted when the last one moves).
 - Supersedes: 0006 D1 ("composer, sending, sidebar ❌"). chat-ui is absorbed (D3).
 - Challenges, and overturns where the table says so: chat 0077 D1/D2, llm-catalogue 0001
   ("not a shared client"), moving-house 0027, fitness 0001 D7, the clinic app 0058 D5 / 0060 §1.3 and
