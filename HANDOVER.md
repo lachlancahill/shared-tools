@@ -3,12 +3,103 @@
 **Temporary. Delete this file when everything below is done**, along with the private
 appendix it points to, and say so in `research/0007`'s status line. Written 2026-11-29 at
 the end of the session that built the NZ law service (`research/0008`) and moved legal and
-chat testing onto it. It replaces the per-app plan that lived in the chat repo.
+chat testing onto it; extended the same day by the rollout session that promoted chat to
+production and scrubbed the billing id. It replaces the per-app plan that lived in the chat
+repo.
 
 **This repository is public.** No people's names, client names, data, project numbers,
 billing ids or keys here or in any commit. The clinic app is "the clinic app" and its
 people are "its staff". The names and paths this file leaves out are in the **private
 appendix**: `../lachlancahill-com-chat/HANDOVER-chat-kit.md`.
+
+## Session log — 2026-11-29, rollout decisions (read this first)
+
+Lachlan's answers in the rollout session. **These settle the open questions below; where
+they conflict with an earlier note, these win.** The four other apps are still to move: see
+"State when this session ended".
+
+| Question | Decision |
+|---|---|
+| Chat production | **Promote without waiting for signed-in testing.** Lachlan has not tried testing and accepts the risk. `scripts/deploy.sh production` ran at the end of the session: production is now on the kit (see "State when this session ended"). The `testing` → `main` PR is open. |
+| The clinic app | **ChatGPT models are allowed**, on 30-day retention with training opted out in Lachlan's account settings. This settles the conflict between "zero-retention gateways only" and its own `0207` (Sol via the ChatGPT plan is the staff default): keep its `0207` choice. Record this in the clinic app's research, marking the zero-retention-only line as narrowed rather than silently ignored. |
+| Pace | Work fast; any clinic issue will be fixed before its staff use it again. Do not hold the clinic's migration for the policy question. |
+| moving-house | **Every chat stays visible to both users**, as today, not only chats in a shared project. Design that in the kit (D1's "real difference"). Cost ledger: keep historical and non-chat calls; count new kit chat usage once, including the plan-paid share (`plan_cost`). *This ledger part was recommended, not explicitly confirmed — confirm before building it.* |
+| legal-assistant | **Work from `main`.** `main` was fast-forwarded to the deployed `chat-ui` branch and pushed; the nine-commit lag is gone. No separate merge decision remains. |
+| Timing | "Now is good." There is no quiet window to wait for; deploy moving-house and the clinic app when their code is ready, with PITR on for the production-only ones. |
+| Devices | The clinic staff's own-device check happens after its migration, not before. Fitness still needs a real iPhone home-screen check. |
+| Git history | **Scrub the billing account id from history before anything else.** Done — see below. |
+
+### History rewrite (done)
+
+`main` was rewritten with `git filter-repo` (literal redaction of the account id in
+`services/config.sh`, which had held it from `9b13d16` until `d6989fa` replaced it with a
+lookup). The rewritten branch was force-pushed and verified from a fresh mirror: all 671
+reachable objects, no match. The three other branches (`chat-ui`, `chatgpt-plan`,
+`checker-answer-names`) never contained the file and were not rewritten.
+
+| Old | New |
+|---|---|
+| `ab776fe` (previous `main` tip) | **`1427360`** |
+| `d6989fa` | `b70740a` |
+| `9b13d16` | `aa49c74` |
+
+**The old commits are still fetchable by SHA from GitHub** (it keeps unreachable objects).
+Removing them needs a GitHub Support request to purge the cached views; do that, then
+re-verify with the same fresh-mirror check. Do not assume the force-push alone was enough.
+
+Pins updated to `1427360` and pushed:
+
+- chat `testing` `ce226c8` — chat-kit, chatgpt-plan, nz-law, photo-ocr; `uv lock` changed
+  no library version; 3 tests, ruff clean.
+- legal `main` `6407ad2` — chat-ui, chatgpt-plan, legal-core, legal-corpus, nz-law;
+  208 tests, ruff clean. **Not deployed yet.**
+
+### Constraints on the next session
+
+**Lachlan's ChatGPT plan limit is reached** (noted at the end of this session): for the next
+two and a half hours, do not run checks that depend on the plan. That covers any OpenAI
+model turn (the kit asks the plan first and only falls back to the API key on a refusal),
+`scripts/probe_chatgpt_plan.py`, and legal's plan probes. The API-key fallback is expected
+to work, but do not rely on the plan paying, and do not read a plan-shaped result from a
+test run now. Prefer non-OpenAI models (DeepSeek V4.1 Flash on DeepInfra) for smoke turns,
+or wait.
+
+### State when this session ended
+
+- **Chat production is deployed and serving the kit.** `scripts/deploy.sh production`
+  built and applied the shape (`NZ_LAW_URL`, 1 GiB) and routed traffic to
+  `lachlancahill-com-chat-00079-8nd`. Its log says "Application ready: 16 models across 4
+  providers (anthropic, deepinfra, openai, together)" with no warning or error; `/` answers
+  302 to `/login`, `/login` 200. `main` is still behind: **PR #55 (`testing` → `main`) is
+  open and not merged.** Merge it once CI is green. No signed-in turn has run on production.
+- **Legal is not deployed.** `main` is current and pins the clean history; the next step is
+  `deploy/deploy_app.sh` (production only).
+- **Fitness, moving-house and the clinic app are untouched.**
+- **shared-tools has uncommitted, incomplete work**: the start of the kit's `iap` sign-in
+  (`config.py`, `app.py`, `constants.py`, `data/users.py`, `routes/auth.py`,
+  `routes/chat.py`, `templates/index.html`, `templates/settings.html`). The design is in
+  "Kit: `iap` sign-in" below. It has **not** been run or tested; finish or discard it
+  deliberately, do not assume it works. `constants.invitation_secret()` is now called only
+  for password apps, so an IAP app does not need the signup secret.
+- A temporary rewrite workspace path is recorded in `.git/chat-rollout-scrub-path`; delete
+  it (and the directory it names) once the GitHub purge is requested.
+
+### Order for the next session
+
+1. Merge PR #55 (`testing` → `main` in the chat repo) once CI is green; production already
+   runs the code, so this only moves `main`. Then a signed-in check on production when the
+   plan limit has passed (a new chat, a stored chat, a project, an upload, Stop, a queued
+   follow-up, an NZ law project).
+2. Remove the corpus grants chat no longer needs (section 1, item 2).
+3. Finish or discard the kit's `iap` work; add its tests (`tests/kit`) and browser coverage,
+   then commit and push. Every consumer pin moves only after that.
+4. legal: deploy `main`, one real tutor turn, then start its move onto the kit.
+5. fitness → moving-house → the clinic app, per "The recipe for one app".
+6. **Write the records this session's decisions still lack**: chat 0079/0080 rollout (the
+   production revision and PR), the clinic app's research (ChatGPT allowed on 30-day
+   retention, training off; the zero-retention-only line narrowed), moving-house's research
+   (every chat shared; the ledger rule), and `research/0007`'s status line. `HANDOVER.md` is
+   the to-do list, not the record.
 
 ## Read first
 
@@ -30,8 +121,8 @@ included, and the models must keep them tidy. Prompts stay customisable by each 
 
 | App | On chat-kit | NZ law | Deploys from |
 |---|---|---|---|
-| chat | **testing only** (`-testing-00241-bz8`, chat `be3c59a`, shared-tools `02762b2`) | testing: the service. Production: still the pre-kit build reading the corpus itself | `testing` branch → testing; `main` → production (image only, by trigger) |
-| legal-assistant | no | the service (`-00026-sh7`, legal `aa1b1ab`) | its `chat-ui` branch, production only, `deploy/deploy_app.sh`. Its `main` lags that branch |
+| chat | **production and testing** (production `-00079-8nd`, testing `-testing-00242-8g7`; chat `testing` `ce226c8`, shared-tools `1427360`; PR #55 to `main` open) | production and testing: the service | `testing` branch → testing; `main` → production (image only, by trigger). Production's shape was applied by `deploy.sh production` |
+| legal-assistant | no | the service (`-00026-sh7`, legal `aa1b1ab`) | `main`, production only, `deploy/deploy_app.sh` (`main` now equals `chat-ui`; pins `1427360` in `6407ad2`, not yet deployed) |
 | fitness | no | – | – |
 | moving-house | no | – | prod only |
 | the clinic app | no | – (never: its data stays in its project) | – |
@@ -42,11 +133,11 @@ Shared infrastructure: project `shared-services-lc` (us-central1, NZ$20 budget) 
 
 ## 1. Finish what is in flight
 
-1. **Chat production onto the kit** (chat 0079, 0080). Waits for Lachlan to use testing:
-   a new chat, a stored chat, a project, an upload, Stop, a queued follow-up, an NZ law
-   project. Then **`scripts/deploy.sh production` first** (it applies `NZ_LAW_URL` and
-   1 GiB), then the PR from `testing` to `main`. A merge alone swaps only the image, and the
-   kit refuses to start without `NZ_LAW_URL`: the new revision fails and the old one serves.
+1. **Chat production onto the kit** (chat 0079, 0080). **Done 2026-11-29**:
+   `scripts/deploy.sh production` applied the shape (`NZ_LAW_URL`, 1 GiB) and routed
+   traffic to `-00079-8nd`; it started cleanly. **Open: PR #55 (`testing` → `main`)** — merge
+   it once CI is green. Then the signed-in check, when the plan limit has passed: a new chat,
+   a stored chat, a project, an upload, Stop, a queued follow-up, an NZ law project.
 2. **Then remove the corpus grants chat no longer needs**: `objectViewer` on the NZ corpus
    bucket for chat's runtime account and for its project's Compute Engine default account
    (left from before chat 0076). Check nothing else in that project runs as the default
@@ -54,11 +145,12 @@ Shared infrastructure: project `shared-services-lc` (us-central1, NZ$20 budget) 
 3. **Watch** chat's memory at 1 GiB for a week (`run.googleapis.com/container/memory/utilizations`;
    chat 0080 has the query's shape). If a day's p99 stays under ~300 MiB, try gen1 / 512 MiB
    for the faster cold start (chat 0010), checking a PDF read and a photo read on it.
-4. **Legal's branches**: production runs its `chat-ui` branch; `main` is nine commits behind.
-   Ask Lachlan whether to merge it to `main` before the legal migration starts.
-5. **A billing account id was committed here** (`services/config.sh` before 2026-11-29's last
-   commit; it is looked up now). Not a secret without IAM, but against this file's rule.
-   Rewriting public history is Lachlan's call; ask, do not do it unasked.
+4. **Legal's branches**: **done 2026-11-29** — `main` was fast-forwarded to the deployed
+   `chat-ui` branch and pushed. Legal now works from `main`; its pins are `1427360`
+   (`6407ad2`). Deploy it next.
+5. **The billing account id in history**: **done 2026-11-29** — `main` rewritten, the old
+   commits mapped in "History rewrite" above, and chat and legal re-pinned. **Still to do:**
+   ask GitHub Support to purge the cached old commits (they are still resolvable by SHA).
 
 ## 2. Migrate the other four apps (0007's Order)
 
@@ -112,6 +204,28 @@ project and is not in 0007.
 - An app's tools and skills registered through `AppConfig` (or a call beside it). One
   `ToolSpec` gives the server's schema and the page's display phrases, replacing each app's
   hand-kept JavaScript `TOOLS` table.
+
+**The start that exists (uncommitted, untested — 2026-11-29).** The design, so it is not
+redesigned from scratch:
+
+- `AppConfig.iap_allows: Callable[[str], bool] | None`. `None` keeps today's password mode.
+  A callable switches the kit to IAP **and** keeps the app's own access policy: legal passes
+  its allow-list, the clinic app its staff-access record. IAP is the service's only invoker;
+  the header is the identity, and the callable is the second door, as legal's `ALLOWED_EMAILS`
+  is today.
+- In IAP mode `create_app` installs a Flask-Login `request_loader` that reads the header,
+  requires the `accounts.google.com:` issuer, lowercases the address, refuses anything with
+  a `/`, and provisions the user on first sight (`User.from_iap`, a `create` so two cold
+  instances racing cannot duplicate). **A browser cookie is never accepted in IAP mode.**
+- The password blueprints (`auth_bp`: login, signup, password change, logout) are not
+  registered in IAP mode; `/api/csrf` moves out of `auth.py` to a kit route that both modes
+  get. Log out and the password card are hidden by `app_config.iap_allows` in the templates.
+- `ACCOUNT_CREATION_SECRET` is no longer read at import: `constants.invitation_secret()` is
+  called only by the signup route, so an IAP deployment does not need the secret.
+- **Still to do**: run it at all; tests for the loader (issuer, missing header, disallowed
+  user, provisioning race), the routes that are absent, and the cookie refusal; a browser
+  test; then each app's `iap_allows` and deploy shape (`--iap`, no login page). Delete this
+  block when the work is committed or discarded.
 
 ### 2.3 fitness
 
