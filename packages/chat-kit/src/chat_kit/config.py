@@ -14,6 +14,7 @@ quietly using another app's words.
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -97,6 +98,22 @@ class AppConfig:
     # The people admitted to a household app share its chats and project files. Their
     # identities, profiles, personal saved prompts and usage records remain individual.
     shared_chats: bool = False
+    # The app's own files for the chat page (shared-tools 0016), served at /app-static/
+    # with the kit's content hashes, and the ES module among them the page imports.
+    # The module's `segments` draw the app's own segment types, { type: (message,
+    # segment) => … }, which its tools make with `ToolContext.shared` and the answer
+    # places with `ToolContext.place`. None: the kit's page alone.
+    page_folder: Path | None = None
+    page_module: str = ""
+    # Which of the app's skills a person may load, asked with their user id and the
+    # skill's name (shared-tools 0016 D3): the clinic app's tables follow each person's
+    # workspace grants. A skill refused is absent from their index, refuses a load and
+    # carries no tools for them, as if it did not exist. None: every skill for everyone.
+    skill_allowed: Callable[[str, str], bool] | None = None
+    # Buttons on a new chat, as (label, skill, words): pressing one starts the chat with
+    # the skill loaded and the words ready to finish and send (shared-tools 0016 D3), as
+    # `/?skill=&q=` does from another page. Shown only to people the skill is allowed.
+    starters: tuple[tuple[str, str, str], ...] = ()
 
 
 _current: AppConfig | None = None
@@ -115,6 +132,10 @@ def configure(config: AppConfig) -> None:
         raise ValueError("Shared chats require the app's IAP membership check.")
     if not set(config.always_on) <= set(config.tools):
         raise ValueError("A group that is always on must be one the app offers (`tools`).")
+    if bool(config.page_module) != (config.page_folder is not None) or (
+        config.page_module and not (config.page_folder / config.page_module).is_file()
+    ):
+        raise ValueError("A page module needs its folder, and must be a file in it.")
     if NZ_LAW in config.tools and not constants.NZ_LAW_URL:
         raise ValueError("The app offers nz-law, so it needs NZ_LAW_URL: the NZ law service.")
     global _current
@@ -129,6 +150,9 @@ def configure(config: AppConfig) -> None:
     skills.use(config)
     _check_app_registry(config)
     _check_icons(config)
+    unknown = sorted({skill for _, skill, _ in config.starters} - set(skills.SKILLS_BY_NAME))
+    if unknown:
+        raise ValueError(f"Starters name skills nobody registered: {unknown}")
 
 
 def _check_app_registry(config: AppConfig) -> None:

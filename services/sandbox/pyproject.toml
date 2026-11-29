@@ -1,0 +1,62 @@
+[project]
+name = "chat-sandbox"
+version = "1.0.0"
+description = "chat-kit's code execution service, deployed per app project (shared-tools research/0007 D7)"
+requires-python = ">=3.13"
+
+# Deliberately separate from the chat app's dependency list. The libraries the
+# model needs to work with data files are large and only useful here, and the
+# chat app pays its own cold start on every conversation - keeping polars out of
+# that image is the whole reason this service exists as a service.
+#
+# This is the BAKED set: what is here costs a longer image build once and is
+# instantly available on every cold start. The model may install anything else it
+# needs at runtime, which lands in this same venv and lasts as long as the
+# instance does. Which of those runtime installs should be promoted into this
+# list is not guessed at - every install is counted in Firestore and the numbers
+# are in the admin console. See research/0024.
+dependencies = [
+    "flask>=3.1.1",
+    "gunicorn>=23.0.0",
+    "google-cloud-storage>=2.19.0",
+    "httpx>=0.28.1",
+    # The installer itself, in the venv rather than copied from ghcr, so the
+    # version is pinned by this project's lock file like everything else. Being
+    # inside /srv/.venv also puts it on the model's PATH for free.
+    "uv>=0.12.3",
+    # Reading and reshaping data files without loading them whole. `scan_*` is
+    # what makes a million-row spreadsheet answerable at all: schema and shape
+    # without materialising the file.
+    "polars>=1.17.0",
+    # polars reads .xlsx through calamine, which is fast enough to be usable on
+    # a large sheet where openpyxl is not.
+    "fastexcel>=0.12.0",
+    "pyarrow>=18.0.0",
+    # Document formats the chat app's extractor cannot read in-process.
+    "pypdf>=6.14.2",
+    "python-docx>=1.1.2",
+    "openpyxl>=3.1.5",
+    # HTML extraction for the /fetch endpoint, moved here from the chat app
+    # (research/0028). Lazy-imported so the model's shell does not pay for lxml.
+    "trafilatura>=2.1.0",
+    # The browser behind /browse: a Firefox fork with anti-detection, used
+    # single-shot for pages fetch_url cannot read (research/0028).
+    "camoufox>=0.5.5",
+    # Reads a workbook's cells where they sit, merged ranges and all. Projects
+    # (research/0052) are built on hand-kept spreadsheets, and polars' reader
+    # trims a sheet to its used range without reporting the offset - a table at
+    # C3 comes back as if it began at A1 (measured in wandly's 0189).
+    "python-calamine>=0.9.0",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+]

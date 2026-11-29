@@ -115,6 +115,10 @@ def _install(app: Flask, app_config: AppConfig, *, hosted: bool) -> None:
     # of the kit: research/0007 D3), each at the path it always had.
     folders = {"static": Path(app.static_folder), "chat_ui": constants.PACKAGE_DIR / "ui"}
     prefixes = {"static": "/static/", "chat_ui": "/chat-ui/"}
+    # The app's own files for the chat page (shared-tools 0016), hashed like the kit's.
+    if app_config.page_folder is not None:
+        folders["app_static"] = app_config.page_folder
+        prefixes["app_static"] = "/app-static/"
     roots = tuple((prefixes[endpoint], folder) for endpoint, folder in folders.items())
 
     # The transcript's modules and stylesheet. Cached for a year only when the URL
@@ -124,6 +128,13 @@ def _install(app: Flask, app_config: AppConfig, *, hosted: bool) -> None:
     def chat_ui_file(filename: str):
         max_age = constants.STATIC_CACHE_SECONDS if "v" in request.args else 0
         return send_from_directory(folders["chat_ui"], filename, max_age=max_age)
+
+    if app_config.page_folder is not None:
+
+        @app.route("/app-static/<path:filename>", endpoint="app_static")
+        def app_static_file(filename: str):
+            max_age = constants.STATIC_CACHE_SECONDS if "v" in request.args else 0
+            return send_from_directory(folders["app_static"], filename, max_age=max_age)
 
     # Append ?v=<content hash> to every url_for of a served file, so a year-long
     # cache still picks up a changed asset on the next deploy.
@@ -276,6 +287,7 @@ def _install(app: Flask, app_config: AppConfig, *, hosted: bool) -> None:
     from chat_kit.routes.chat import chat_bp
     from chat_kit.routes.chat import index as chat_index
     from chat_kit.routes.dashboards import dashboards_bp
+    from chat_kit.routes.dictation import dictation_bp
     from chat_kit.routes.projects import projects_bp
     from chat_kit.routes.prompts import prompts_bp
     from chat_kit.routes.stream import stream_bp
@@ -288,6 +300,7 @@ def _install(app: Flask, app_config: AppConfig, *, hosted: bool) -> None:
     # At the app's own path (shared-tools 0012), so the app's home can keep `/`.
     app.add_url_rule(app_config.chat_path, "chat.index", chat_index)
     app.register_blueprint(dashboards_bp)
+    app.register_blueprint(dictation_bp)
     app.register_blueprint(projects_bp)
     app.register_blueprint(prompts_bp)
     app.register_blueprint(stream_bp)

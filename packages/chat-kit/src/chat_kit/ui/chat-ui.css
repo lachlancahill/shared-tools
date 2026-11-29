@@ -173,3 +173,6 @@
 @media (prefers-reduced-motion: reduce) {
   .chat-ui *, .chat-ui *::before, .chat-ui *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+/* A paragraph that is only a placed card (shared-tools 0016): the card's spacing is enough. */
+.chat-ui .prose p.placed { margin: 0; }

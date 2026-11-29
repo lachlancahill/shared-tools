@@ -441,17 +441,24 @@ def carrying(tool: str) -> Skill | None:
     return next((skill for skill in SKILLS if tool in skill.tools), None)
 
 
-def visible(tool_groups: tuple[str, ...] = ()) -> tuple[Skill, ...]:
-    """Skills in this conversation's index; unrelated chats retain the old bytes."""
+def visible(tool_groups: tuple[str, ...] = (), user_id: str = "") -> tuple[Skill, ...]:
+    """
+    Skills in this conversation's index; unrelated chats retain the old bytes.
+
+    `user_id` is who is asking, for an app whose skills follow each person's access
+    (`AppConfig.skill_allowed`, shared-tools 0016 D3).
+    """
+    allowed = config.current().skill_allowed
     return tuple(
         s
         for s in SKILLS
         if (s.name not in config.TOOL_FAMILIES or config.offers(s.name))
         and (s.name not in groups.GROUPS or s.name in tool_groups)
+        and (allowed is None or allowed(user_id, s.name))
     )
 
 
-def index(tool_groups: tuple[str, ...] = ()) -> str:
+def index(tool_groups: tuple[str, ...] = (), user_id: str = "") -> str:
     """
     The `# Skills` section of the preamble.
 
@@ -474,5 +481,5 @@ def index(tool_groups: tuple[str, ...] = ()) -> str:
         "the skills there are - load only by these names.",
         "",
     ]
-    lines += [f"- `{skill.name}` - {skill.summary}" for skill in visible(tool_groups)]
+    lines += [f"- `{skill.name}` - {skill.summary}" for skill in visible(tool_groups, user_id)]
     return "\n".join(lines)

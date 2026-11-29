@@ -116,6 +116,10 @@ class ToolContext:
     tool_groups: tuple[str, ...] = ()
     read_ids: set[str] = field(default_factory=set)
     legal_messages: list[dict] = field(default_factory=list)
+    # How many cards of each kind this answer has made, behind `place` (shared-tools
+    # 0016). Cleared where the answer is: a queued follow-up splits the turn, and the
+    # next answer counts from one again.
+    placed: dict[str, int] = field(default_factory=dict)
 
     def fail(self, message: str) -> str:
         """
@@ -125,6 +129,18 @@ class ToolContext:
         """
         self.failures.append(True)
         return message
+
+    def place(self, kind: str) -> str:
+        """
+        The next reference of `kind` in this answer: "chart:1", then "chart:2".
+
+        A tool that makes a card the answer should place puts this on its segment as
+        `ref` and tells the model to write `[chart:1]` where the card belongs; the page
+        moves the card there (shared-tools 0016). Numbered per answer, as the model
+        reads its own turn.
+        """
+        self.placed[kind] = self.placed.get(kind, 0) + 1
+        return f"{kind}:{self.placed[kind]}"
 
     def __post_init__(self):
         # A conversation outside a project is its own workspace. Set here, once,

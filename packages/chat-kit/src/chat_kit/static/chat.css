@@ -226,6 +226,8 @@
   /* A new chat: one line and the composer, mid-page. */
   .hello { display: none; margin: auto 16px 26px; font-size: clamp(27px, 3.6vw, 38px); font-weight: 400; line-height: 1.2; text-align: center; text-wrap: balance; }
   .main.new .hello { display: block; }
+  .starters { display: none; flex-wrap: wrap; justify-content: center; gap: 8px; margin: -12px 16px 22px; }
+  .main.new .starters { display: flex; }
   .main.new .messages { display: none; }
   .main.new .dock { margin-bottom: auto; padding-bottom: 9vh; }
   .main.new .dock::before { display: none; }
@@ -380,6 +382,9 @@
   .send { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--fill); color: var(--fill-ink); transition: background var(--t-state), transform var(--t-state); }
   .send:disabled { background: var(--hover); color: var(--soft); }
   .send:not(:disabled):active { transform: scale(0.94); }
+  /* Dictation: red while it listens, faint while it writes the last of it down. */
+  .mic.recording { color: var(--danger); }
+  .mic.working { opacity: 0.5; }
   /* Ink rather than blue, so it reads as a different action. */
   .stop { background: var(--ink); color: var(--page); }
   .stop .icon { width: 13px; height: 13px; fill: currentColor; }

@@ -24,6 +24,9 @@ export async function start() {
   }
   showAccount(user);
   state.prompts = user.prompts;
+  for (const starter of document.querySelectorAll('#starters [data-skill]')) {
+    starter.hidden = !user.skills.includes(starter.dataset.skill);
+  }
   // A chat that opened first has brought its own settings.
   if (state.conversationId === NEW_CONVERSATION) useNewChatSettings(user.settings);
   // A chat created or renamed meanwhile has asked for a newer list.

@@ -1,0 +1,110 @@
+# The code execution service's shape, as a template.
+#
+# Applied by `deploy.sh` beside it with `gcloud run services replace`: shape changes
+# here are rare, deliberate and security-relevant, and they should not ride along
+# with an image push. Moved from the chat app's deploy/ on 2026-11-29 (shared-tools
+# research/0007 D7), with one addition: the egress setting.
+#
+# Everything in this file that is not obvious is a security decision:
+#
+# * **IAM is the control**, and it is the only one. `--no-allow-unauthenticated`
+#   plus an OIDC identity token minted by the app's service account; anything
+#   else gets 403 at Cloud Run's edge, without the container being invoked.
+#
+#   Ingress is `all` rather than `internal`, and that is not a preference. Cloud
+#   Run's `internal` setting does **not** admit traffic from another Cloud Run
+#   service in the same project - Google's own documentation is explicit that
+#   such traffic "must route through a VPC network that's considered internal".
+#   The app has no Direct VPC egress (that is gen2 only) and no VPC connector
+#   (~$9/month, ruled out with the load balancer). Set to `internal`, this
+#   service is unreachable *by the app*, and every code tool call fails.
+#
+#   Discovered by deploying it that way first. The external 404 that looked like
+#   proof of a tight boundary was Cloud Run refusing to route to the container at
+#   all - and it would have refused the app identically.
+# * A service account of its own, with no grants at all (the chat app's research
+#   0052): each call brings a token for one workspace. It holds no API keys and no
+#   Firestore access, so code the model wrote inherits nothing worth having. Do NOT
+#   reuse the app's account.
+# * **Egress** (`__EGRESS__` here). `open`: model code reaches the internet, as the
+#   chat app's 0023 accepted. `off`: Direct VPC egress for all traffic into a network
+#   with no NAT, so only Google's APIs answer (Private Google Access, for the
+#   workspace in Cloud Storage). Model code beside a clinic's customer data cannot
+#   then post it anywhere public (research/0007 D7).
+# * `containerConcurrency: 1`. One conversation per instance is the isolation -
+#   two users' jobs never share memory or CPU, and one runaway command cannot
+#   starve anybody else.
+#
+# WARNING: `services replace` is declarative full-state, so it sets the image
+# named below, which deploy.sh substitutes with the one it built. Do not apply this
+# file by hand.
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: __SERVICE__
+  labels:
+    cloud.googleapis.com/location: __REGION__
+  annotations:
+    # See the header: `internal` would block the app itself. The invoker binding
+    # is what keeps this private, and deploy.sh re-asserts on every
+    # deploy that `allUsers` is not among them.
+    run.googleapis.com/ingress: all
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/minScale: '0'
+        autoscaling.knative.dev/maxScale: '__MAX_INSTANCES__'
+        # gen2.
+        #
+        # gen1 was chosen in 0023 for its faster cold start, and stayed that way
+        # through 0028 - but the browser behind /browse (camoufox/Firefox)
+        # segfaults on gen1's syscall surface and not in a plain container:
+        # every render dies with signal 11 and the gunicorn worker is
+        # SIGKILLed, while the same image runs the browser fine in Docker
+        # (verified live 2026-08-21). gen2's more complete syscall surface runs
+        # it. This is NOT `sandboxLauncher: true`, so egress is unchanged: code
+        # the model writes can still reach the internet, exactly as 0023
+        # documented and accepted. What gen2 costs is a slower cold start,
+        # which the boot allowance and the "starting the environment" status
+        # frame already absorb.
+        #
+        # Revisit if a browser-free sandbox returns: gen1's faster cold start
+        # is the better default for code jobs alone.
+        run.googleapis.com/execution-environment: gen2
+        # The cold start here is long by design - the image carries polars,
+        # pyarrow and a browser - and it lands while a user is watching, so it
+        # gets the boost.
+        run.googleapis.com/startup-cpu-boost: 'true'
+__NETWORK_ANNOTATIONS__
+    spec:
+      serviceAccountName: __SANDBOX_SA__
+      # One conversation per instance. This is the isolation, not a throughput
+      # setting: it is what stops a model doing heavy work from disturbing
+      # anyone else's chat.
+      containerConcurrency: 1
+      # Per command, with headroom over SANDBOX_MAX_TIMEOUT_SECONDS (300) so the
+      # service's own timeout is what ends a long command, not Cloud Run's - the
+      # difference is a readable tool result versus a dropped connection.
+      timeoutSeconds: 600
+      containers:
+        - name: sandbox
+          image: __SANDBOX_IMAGE__
+          ports:
+            - name: http1
+              containerPort: 8080
+          resources:
+            limits:
+              # Sized for a polars job over a few million rows. Only billed while
+              # serving, and minScale 0 means that is only while a model is
+              # actually running something.
+              cpu: '2'
+              memory: 4Gi
+          env:
+            - name: WORKSPACE_BUCKET
+              value: __WORKSPACE_BUCKET__
+            - name: LOG_LEVEL
+              value: INFO
+  traffic:
+    - latestRevision: true
+      percent: 100

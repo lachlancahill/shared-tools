@@ -147,9 +147,10 @@ async function typeset(spans) {
  * A drawer of markdown. `breaks` is whether a single newline is a line break.
  *
  * A *block* here is an element whose source is kept on it as `_raw`, because rendered
- * markup does not round-trip back to the text it came from.
+ * markup does not round-trip back to the text it came from. `after(element)` runs each
+ * time an element has been drawn into: what the page puts in drawn words goes in there.
  */
-export function createMarkdown({ breaks }) {
+export function createMarkdown({ breaks, after = () => {} }) {
   const marked = new Marked({ breaks, gfm: true });
   marked.use({ extensions: MATH });
 
@@ -159,6 +160,7 @@ export function createMarkdown({ breaks }) {
     decorate(fragment);
     element.replaceChildren(fragment);
     enrich(element);
+    after(element);
   }
 
   /** Draw a block's source whole: what it will be when it is stored. */
@@ -199,6 +201,7 @@ export function createMarkdown({ breaks }) {
       drawn.push({ raw: token.raw, nodes });
     }
     body._drawn = drawn;
+    after(body);
   }
 
   const pending = new Set();

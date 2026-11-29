@@ -20,6 +20,7 @@ from flask import (
     render_template,
     request,
     session,
+    url_for,
 )
 from flask_login import current_user, login_required
 
@@ -32,6 +33,7 @@ from chat_kit import (
     naming,
     skills,
     tool_groups,
+    transcription,
     workspace_files,
 )
 from chat_kit.data import conversations, live, projects, prompts
@@ -95,11 +97,17 @@ def index():
             # disabled when no sandbox service is configured, because a toggle that
             # cannot do anything is worse than no toggle.
             "code_available": bool(constants.SANDBOX_BASE_URL),
+            # The microphone, which needs the transcription provider's key.
+            "dictation_available": transcription.available(),
             # The app's own tools' names on the page, and what to call a skill a chat
             # was started with (shared-tools 0010).
             "tool_display": display_table(),
             "theme": config.current().theme,
             "skill_titles": {skill.name: skill.title or skill.name for skill in skills.SKILLS},
+            # The app's own page module, at its hashed address (shared-tools 0016).
+            "page_module": url_for("app_static", filename=config.current().page_module)
+            if config.current().page_module
+            else "",
             **_new_chat_settings(None),
         },
         # Projects need the sandbox and the bucket (research/0052). Without
@@ -141,6 +149,8 @@ def bootstrap():
             "usage_percentage": user.usage_percentage,
             "settings": _new_chat_settings(user),
             "prompts": [prompt.as_json() for prompt in prompts.list_prompts(user.id)],
+            # The skills this person may load, which says which starters to show.
+            "skills": [skill.name for skill in skills.visible(user_id=user.id)],
             "conversations": _conversation_page(user.id),
             "projects": (
                 [project.as_json() for project in projects.list_projects(user.id)]

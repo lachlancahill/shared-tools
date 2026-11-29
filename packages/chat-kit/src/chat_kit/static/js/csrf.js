@@ -5,11 +5,12 @@
 
 const meta = document.querySelector('meta[name="csrf-token"]');
 
+// A form (a recording, say) is sent with the type the browser gives it and its boundary.
 const attempt = (url, options) =>
   fetch(url, {
     ...options,
     headers: {
-      'Content-Type': 'application/json',
+      ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
       'X-CSRF-Token': meta.content,
       ...options.headers,
     },

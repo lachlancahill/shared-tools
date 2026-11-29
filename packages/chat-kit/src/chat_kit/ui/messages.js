@@ -9,6 +9,12 @@
  *
  * A tool segment with no `characters` has no result yet. Any other type is the app's
  * own (a file it made, say), drawn by the function it gives for that type.
+ *
+ * An app's segment may carry a `ref` ("chart:1"), which the answer places: where its
+ * words say `[chart:1]`, the drawn card goes (shared-tools 0016). A tool answers before
+ * a word of the answer is written, so without this every card would sit above the prose
+ * that discusses it. A card never referenced stays where it was made; a reference to no
+ * card draws nothing. The model writes only the reference, never the card.
  */
 
 import { createActivity } from './activity.js';
@@ -20,6 +26,41 @@ import { fillSlots, withSlots } from './marks.js';
 // Counted rather than measured, so drawing a chat lays nothing out.
 const FOLD_LINES = 14;
 const FOLD_LINE_CHARS = 72;
+
+// A reference to a placed card, as the answer writes it.
+const REF = /\[([a-z_]+:\d+)\]/;
+const REFS = new RegExp(REF.source, 'g');
+
+/**
+ * Put each placed card of `body`'s answer where `body` refers to it. Run every time the
+ * words are drawn, because drawing them again takes the card out; the card itself is
+ * drawn once and moved, so a chart is not redrawn on every word of a streaming answer.
+ */
+function place(body) {
+  const placed = body.closest?.('.message')?._placed;
+  if (!placed || !REF.test(body._raw ?? body.textContent)) return;
+  const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+  const hits = [];
+  while (walker.nextNode()) {
+    const text = walker.currentNode;
+    if (REF.test(text.data) && !text.parentElement.closest('code, pre, a')) hits.push(text);
+  }
+  for (const text of hits) {
+    const block = text.parentElement;
+    // split() leaves each reference's capture between the pieces of text around it.
+    const pieces = text.data.split(REFS);
+    const fragment = document.createDocumentFragment();
+    pieces.forEach((piece, i) => {
+      if (i % 2 === 0) fragment.append(piece);
+      else if (placed.has(piece)) fragment.append(placed.get(piece));
+    });
+    text.replaceWith(fragment);
+    // A paragraph that is only the card loses its own spacing to the card's.
+    const cards = new Set(placed.values());
+    const alone = [...block.childNodes].every((node) => cards.has(node) || !node.textContent.trim());
+    if (block.tagName === 'P' && alone) block.classList.add('placed');
+  }
+}
 
 /**
  * Everything that draws messages, for one page. `tools` and `detail` are activity.js's,
@@ -34,7 +75,7 @@ const FOLD_LINE_CHARS = 72;
  * it), or nothing, and is called again when a followed turn changes.
  */
 export function createMessages({ tools, detail, breaks, makeMark, markdownQuestions = false, segments: own = {} }) {
-  const markdown = createMarkdown({ breaks });
+  const markdown = createMarkdown({ breaks, after: place });
   const activity = createActivity({ tools, detail });
 
   function shell(role, heading) {
@@ -160,13 +201,9 @@ export function createMessages({ tools, detail, breaks, makeMark, markdownQuesti
 
   function drawSegments(message, segments, start) {
     segments.slice(start).forEach((segment, i) => {
-      const last = message._timeline.lastElementChild;
       // Own properties only: a type is data, and `constructor` is not a drawer.
       if (Object.hasOwn(own, segment.type)) {
-        message._open = null;
-        own[segment.type](message, segment);
-        if (message._timeline.lastElementChild === last) return;
-        message._timeline.lastElementChild._own = true;
+        if (!addOwn(message, segment)) return;
       } else if (segment.type === 'tool') {
         const step = activity.addTool(message, segment);
         if (segment.characters !== undefined) activity.finishTool(message, segment, step);
@@ -185,6 +222,26 @@ export function createMessages({ tools, detail, breaks, makeMark, markdownQuesti
       const step = node.querySelector(':scope > .steps > .step:last-child');
       if (step) step.dataset.segment ??= start + i;
     });
+  }
+
+  /**
+   * Draw one of the app's segments at the end of the timeline: a stored one, or one a
+   * live turn has just made. Returns whether it drew anything.
+   */
+  function addOwn(message, segment) {
+    if (!Object.hasOwn(own, segment.type)) return false;
+    const last = message._timeline.lastElementChild;
+    message._open = null;
+    own[segment.type](message, segment);
+    const node = message._timeline.lastElementChild;
+    if (node === last) return false;
+    node._own = true;
+    if (segment.ref) {
+      message._placed ??= new Map();
+      message._placed.set(segment.ref, node);
+      for (const body of message._timeline.querySelectorAll('.message-content')) place(body);
+    }
+    return true;
   }
 
   function openBlock(message, kind) {
@@ -295,6 +352,7 @@ export function createMessages({ tools, detail, breaks, makeMark, markdownQuesti
     answer,
     liveAnswer,
     updateLive,
+    addOwn,
     appendText,
     appendThinking,
     closeThinking: activity.closeThinking,

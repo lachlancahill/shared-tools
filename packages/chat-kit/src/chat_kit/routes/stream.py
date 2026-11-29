@@ -134,7 +134,7 @@ def chat() -> Response:
     starting_skills: tuple[str, ...] = ()
     if is_new and payload.get("skills"):
         groups = tool_groups.enabled(project.tool_groups, user.username) if project else ()
-        loadable = {skill.name for skill in skills.visible(groups)}
+        loadable = {skill.name for skill in skills.visible(groups, user.id)}
         asked = payload["skills"]
         if not isinstance(asked, list) or not all(name in loadable for name in asked):
             return _error("This chat was started with a skill that does not exist.")

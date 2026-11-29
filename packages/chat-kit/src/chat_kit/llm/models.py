@@ -429,6 +429,18 @@ ALL_MODELS: tuple[ModelSpec, ...] = (
         default_effort="high",
         blurb="The same model, another provider",
     ),
+    # GLM 5.3 on Together, which the clinic app offered from 2026-09-02 and made its
+    # default for a time as three times faster than DeepInfra on its own questions
+    # (its research 0156, 0175). Every effort string is accepted and none separates,
+    # so no ladder is offered; sending nothing leaves thinking on here. The ceiling is
+    # the one that app sent on every request from 2026-09 (its 0120), not a guess at more.
+    _from_catalogue(
+        "together:zai-org/GLM-5.3",
+        "GLM 5.3 (Together)",
+        efforts=(),
+        max_output_tokens=32_768,
+        blurb="Strong open weights, another provider",
+    ),
 )
 
 # What this app offers, filled by `use` from its AppConfig (research/0007, D8). The

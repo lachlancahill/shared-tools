@@ -4,7 +4,6 @@
 
 import { offerAnswerActions } from './answer-actions.js';
 import * as api from './api.js';
-import { addDashboardCard, addFileCard, addImageCard } from './cards.js';
 import { scheduleFilesRefresh, syncFilesToggle } from './chat-panel.js';
 import { showCitationCheck } from './citations.js';
 import {
@@ -25,6 +24,7 @@ import { describeBytes } from './format.js';
 import { iconButton } from './icons.js';
 import {
   addAttachment,
+  addSegment,
   addToolStep,
   appendText,
   appendThinking,
@@ -212,12 +212,10 @@ function startTurn(sent, fields) {
       scheduleFilesRefresh();
     },
     onCitationCheck: (data) => { if (current()) showCitationCheck(assistant, data); },
-    // Safe to read state.conversationId here: a new conversation's real id
-    // arrives in the meta frame, which is the first thing the server sends and
-    // therefore long before any tool has run.
-    onFile: (data) => { if (current()) addFileCard(assistant, data, state.conversationId); },
-    onImage: (data) => { if (current()) addImageCard(assistant, data, state.conversationId); },
-    onDashboard: (data) => { if (current()) addDashboardCard(assistant, data, state.conversationId); },
+    // A card a tool made: a file, a picture, a dashboard, or one of the app's own.
+    // Drawers may read state.conversationId: a new conversation's real id arrives in
+    // the meta frame, which the server sends long before any tool has run.
+    onSegment: (data) => { if (current()) addSegment(assistant, data); },
     // The server has taken a queued follow-up and split the turn: the message
     // it confirms is now a real user message, and everything after it is a new
     // answer, in the turn of the follow-up it answers. Anything queued later and

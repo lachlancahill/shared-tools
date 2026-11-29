@@ -407,11 +407,11 @@ def build_system_prompt(
         parts.append(f"# About the user\n\nIn their own words:\n\n{profile}\n")
     if project is not None:
         parts.append(project_layer(project))
-    parts.append(skills_index(tool_groups) + "\n")
+    parts.append(skills_index(tool_groups, user_id) + "\n")
     loaded = set(skills)
     parts += [
         skill_body(skill.name) + "\n"
-        for skill in visible_skills(tool_groups)
+        for skill in visible_skills(tool_groups, user_id)
         if skill.name in loaded
     ]
 

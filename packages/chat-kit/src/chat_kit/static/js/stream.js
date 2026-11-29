@@ -108,11 +108,11 @@ function dispatch({ name, data }, handlers) {
     case 'tool_status': handlers.onToolStatus?.(data); break;
     case 'tool_result': handlers.onToolResult?.(data); break;
     case 'citation_check': handlers.onCitationCheck?.(data); break;
-    case 'file': handlers.onFile?.(data); break;
-    case 'image': handlers.onImage?.(data); break;
-    case 'dashboard': handlers.onDashboard?.(data); break;
     case 'queued': handlers.onQueued?.(data); break;
     case 'done': handlers.onDone?.(data); break;
     case 'error': handlers.onError?.(data.message, 'failed'); break;
+    // Anything else is a card a tool made (`file`, `image`, `dashboard`, or one of
+    // the app's own types), sent as the segment it is stored as.
+    default: if (data.type === name) handlers.onSegment?.(data);
   }
 }

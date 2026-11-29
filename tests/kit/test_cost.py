@@ -301,6 +301,8 @@ def test_output_ceilings_match_what_providers_allow():
         "deepinfra/deepseek-ai/DeepSeek-V4.1-Flash-1017": 64_000,
         # The house ceiling (0037); not in the suite until it set a Together key.
         "together/deepseek-ai/DeepSeek-V4.1-Flash-1017": 64_000,
+        # What the clinic app sent it on every request from 2026-09 (its research 0120).
+        "together/zai-org/GLM-5.3": 32_768,
         "deepinfra/moonshotai/Kimi-K3": 64_000,
         "deepinfra/Qwen/Qwen3.8-2.4T-A95B": 64_000,  # retired 2026-10-15
         "deepinfra/Qwen/Qwen3.8-27B": 64_000,

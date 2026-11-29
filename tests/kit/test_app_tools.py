@@ -220,3 +220,19 @@ def test_the_apps_status_is_the_last_layer_and_is_the_users(restore):
     built = prompt.build_system_prompt("Be brief.", profile="Trains at home.", user_id="u1")
     assert built.endswith("# Now\n\nu1 is mid-session.\n")
     assert built.index("Be brief.") < built.index("# Now")
+
+
+def test_a_skill_a_person_may_not_load_does_not_exist_for_them():
+    """shared-tools 0016 D3: the clinic app's tables follow each person's grants."""
+    config.configure(replace(APP, skill_allowed=lambda user, skill: user == "u1"))
+    try:
+        assert "drills" in skills.index(user_id="u1")
+        assert "drills" not in skills.index(user_id="u2")
+        other = ToolContext(user_id="u2", username="kim", conversation_id="c1", skills=["drills"])
+        with patch.object(conversations, "add_skill") as recorded:
+            loaded = tools.load_skill("drills", other)
+            refused = run_tool(ToolCall("1", "set_drill", {"topic": "bail"}), other)
+        assert "no skill named `drills`" in loaded and not recorded.called
+        assert refused.failed and "Drill one point" not in refused.content
+    finally:
+        config.configure(TEST_CONFIG)

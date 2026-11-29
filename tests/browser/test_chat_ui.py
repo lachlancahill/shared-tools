@@ -248,6 +248,41 @@ def test_an_apps_own_segments_draw_in_place_and_survive_following(page):
     assert found == [["activity", "card", "activity", "message-content"], True, "ok"]
 
 
+def test_an_answer_places_its_cards_where_it_refers_to_them(page):
+    """shared-tools 0016: stored, streamed and followed alike, one card drawn once."""
+    found = page.evaluate(
+        """() => {
+          const chart = { type: 'card', name: 'chart', ref: 'chart:1' };
+          const spare = { type: 'card', name: 'spare', ref: 'chart:2' };
+          const text = { type: 'text', text: 'Before.\\n\\n[chart:1]\\n\\nSee **[chart:9]** and `[chart:2]`.' };
+          const where = (m) => {
+            const [card, other] = [...m.querySelectorAll('.card')].sort((a) => (a.textContent === 'chart' ? -1 : 1));
+            return [card.parentElement.className, card.parentElement.parentElement.className,
+                    m.querySelector('.message-content').textContent.includes('[chart:9]'),
+                    other.parentElement.className];
+          };
+          const stored = app.answer([chart, spare, text]);
+          transcript.addTurn(stored);
+          const live = app.liveAnswer();
+          transcript.addTurn(live);
+          app.addOwn(live, chart);
+          app.addOwn(live, spare);
+          const chartOf = (m) => [...m.querySelectorAll('.card')].find((c) => c.textContent === 'chart');
+          const drawn = chartOf(live);
+          app.appendText(live, text.text);
+          return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => {
+            const streamed = where(live);
+            app.settle(live);
+            resolve([where(stored), streamed, chartOf(live) === drawn]);
+          })));
+        }"""
+    )
+    # The first card replaces the paragraph that named it; a reference to no card says
+    # nothing; one only named inside code stays where it was made.
+    placed = ["placed", "message-content prose", False, "message-timeline"]
+    assert found == [placed, placed, True]
+
+
 def test_a_waiting_question_does_not_take_the_answers_room(page):
     """And an app that wants markdown questions gets them; a plain one keeps the text."""
     found = page.evaluate(

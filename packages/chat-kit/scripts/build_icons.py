@@ -39,8 +39,10 @@ ICONS = (
     "image",
     "list",
     "log-out",
+    "mail",
     "maximize-2",
     "message-square",
+    "mic",
     "minimize-2",
     "monitor",
     "moon",
@@ -57,9 +59,11 @@ ICONS = (
     "square",
     "square-pen",
     "sun",
+    "table",
     "terminal",
     "thermometer",
     "trash-2",
+    "user",
     "x",
 )
 

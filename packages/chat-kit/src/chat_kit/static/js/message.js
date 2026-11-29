@@ -21,8 +21,14 @@ import {
   unescapeAttribute,
 } from './cards.js';
 import { citationMarks, showCitationCheck } from './citations.js';
+import { pageSettings } from './models.js';
 import { state } from './state.js';
 import { TOOLS, toolDetail } from './tools.js';
+
+// The app's own page module (AppConfig.page_module, shared-tools 0016), if it has one.
+// Its `segments` draw the app's own segment types: a chart, an email to copy. Loaded
+// before anything is drawn, because a stored answer may hold one.
+const app = pageSettings.page_module ? await import(pageSettings.page_module) : {};
 
 // A card is drawn for the conversation on screen: stored, followed or streamed, a
 // message is only ever drawn into the conversation `state` names.
@@ -40,6 +46,7 @@ const ui = createMessages({
     dashboard: (message, segment) => addDashboardCard(message, segment, state.conversationId),
     // Under the answer rather than in its timeline.
     citation_check: showCitationCheck,
+    ...app.segments,
   },
 });
 
@@ -54,6 +61,8 @@ export const {
 } = ui;
 export const createLiveAnswer = ui.liveAnswer;
 export const updateLiveAnswer = ui.updateLive;
+/** A card a live turn's tool has just made, drawn as its stored segment will be. */
+export const addSegment = ui.addOwn;
 
 /* ----------------------------------------------------------------- questions */
 

@@ -160,7 +160,9 @@ def load_skill(name: str, context: "ToolContext") -> str:
     is wrong, a model invents another; shown the list, it picks from it.
     """
     skill = skills.SKILLS_BY_NAME.get(name)
-    visible = skills.visible(tool_groups.enabled(context.tool_groups, context.username))
+    visible = skills.visible(
+        tool_groups.enabled(context.tool_groups, context.username), context.user_id
+    )
     if skill is None or skill not in visible:
         return (
             f"There is no skill named `{name}`. The skills you can load are: "
@@ -593,11 +595,10 @@ def callable_names(context: "ToolContext") -> list[str]:
     Naming one would advertise something the model then could not call.
     """
     names = [spec.name for spec in TOOLS_WITH_CODE if spec.skill is None and spec.offered]
+    groups = tool_groups.enabled(context.tool_groups, context.username)
+    loadable = {s.name for s in skills.visible(groups, context.user_id)}
     for name in context.skills:
-        if name in {
-            s.name
-            for s in skills.visible(tool_groups.enabled(context.tool_groups, context.username))
-        }:
+        if name in loadable:
             names.extend(skills.SKILLS_BY_NAME[name].tools)
     return names
 
@@ -612,9 +613,14 @@ def _gate(spec: ToolSpec, arguments: dict, context: "ToolContext") -> str:
     again. Arguments the schema does not allow are named, because the provider
     did not see this schema and nobody else is checking.
     """
-    if not spec.offered or (
-        spec.skill in tool_groups.GROUPS
-        and spec.skill not in tool_groups.enabled(context.tool_groups, context.username)
+    allowed = config.current().skill_allowed
+    if (
+        not spec.offered
+        or (
+            spec.skill in tool_groups.GROUPS
+            and spec.skill not in tool_groups.enabled(context.tool_groups, context.username)
+        )
+        or (allowed is not None and not allowed(context.user_id, spec.skill))
     ):
         return "This tool is not available in this conversation."
     if spec.skill not in context.skills:

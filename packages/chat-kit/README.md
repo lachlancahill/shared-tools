@@ -60,6 +60,13 @@ sidebar. A family the app does not offer leaves its tool names free for the app'
 `status=` adds what the app's data says now at the foot of the prompt, once per turn;
 `theme="dark"` fixes the theme (shared-tools 0013).
 
+**Cards, people and starters** (shared-tools 0016). `page_folder=` and `page_module=` give
+the chat page an ES module of the app's own, whose `segments` draw the app's segment types;
+a tool appends one to `context.shared`, numbered with `context.place("chart")`, and the
+answer places it by writing `[chart:1]`. `skill_allowed=(user_id, skill)` hides a skill from
+anyone it is not for; `starters=` puts (label, skill, words) buttons on a new chat. Dictation
+is on whenever `DEEPINFRA_API_KEY` is set.
+
 `shared_chats=True` shares all conversations and project files among the people the app
 admits through IAP (0014). Profiles, saved prompts and usage still belong to each person.
 

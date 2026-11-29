@@ -936,6 +936,7 @@ class Turn:
             )
 
         self.segments = []
+        self.tool_context.placed.clear()
         self.persistence_started = False
         if self._checks_citations:
             yield sse("citation_check", {"status": "pending", "citations": []})

@@ -15,6 +15,8 @@ import { takeDraft } from './storage.js';
 import { start } from './startup.js';
 import { drawTheme } from './theme.js';
 import { abandonDeadStream, beginEdit, recoverConversation, stopTurn, submitComposer } from './turn.js';
+// The microphone wires itself, when the app offers dictation.
+import './voice.js';
 
 /* ------------------------------------------------------------------ composer */
 
@@ -82,6 +84,16 @@ function newChat() {
   el.input.focus();
 }
 el.newChat.addEventListener('click', newChat);
+
+// A starter begins this new chat with its skill loaded and its words to finish.
+document.getElementById('starters')?.addEventListener('click', (event) => {
+  const starter = event.target.closest('[data-skill]');
+  if (!starter) return;
+  state.startSkills = [starter.dataset.skill];
+  drawSettings();
+  setDraft(starter.dataset.words);
+  el.input.focus();
+});
 el.newChatTop.addEventListener('click', newChat);
 el.newProject?.addEventListener('click', createProject);
 el.search.addEventListener('click', openPalette);
