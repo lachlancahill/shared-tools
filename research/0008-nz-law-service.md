@@ -1,7 +1,7 @@
 # 0008 — NZ law as a shared service, in its own GCP project
 
 - Date: 2026-11-29
-- Status: accepted. Builds 0007 D11 and changes where it lives.
+- Status: accepted; built and deployed (see "As built"). Builds 0007 D11 and changes where it lives.
 - Changes: 0007 D11 ("the service belongs with the corpus: the legal app … builds it"). It is
   built here and deployed to a new project, `shared-services-lc`.
 
@@ -117,3 +117,22 @@ flowchart LR
   legal's (for Canada) keep theirs.
 - The first NZ call after the service has been idle still takes the load (about 10–18 s); it is
   now one cold start for every app instead of one per app instance.
+
+## As built, 2026-11-29
+
+| Where | State |
+|---|---|
+| `shared-services-lc` | Created on "My Billing Account 1", us-central1; Run, Build, Artifact Registry (`services`, cleaned to 5 recent), Secret Manager; a NZ$20 monthly budget (the account bills in NZD) |
+| `nz-law` / `nz-law-testing` | `-00001-vqw` / `-00002-2sq`, image `7cdd60c36c3f`, API 1. Smoke-tested (`smoke.sh`), a semantic search billed $0.00036 |
+| chat testing | `-testing-00241-bz8` (chat `be3c59a`, pins `02762b2`): a job as `chat-app@` read and checked through the kit's code |
+| chat production | **Not moved**: still the pre-kit build, reading the corpus itself. It moves with chat 0079's promotion, by `scripts/deploy.sh production` (chat 0080) |
+| legal-assistant | `-00026-sh7` (legal `aa1b1ab` on its `chat-ui` branch): a job as `legal-app@` ran an NZ tool, an NZ page and a mixed check |
+
+Found while deploying:
+
+- Cloud Run's front end answers `/healthz` itself (a Google 404), so the probe path is `/health`.
+- The corpus bucket's policy has conditional bindings, so a grant on it needs `--condition=None`.
+- A new project's owner can be refused for a minute or two after creation (IAM propagation).
+
+Still to do: after chat production is on the kit, remove `chat-app@`'s and the Compute Engine
+default account's `objectViewer` on the corpus bucket (chat 0080).
