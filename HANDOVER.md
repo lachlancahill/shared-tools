@@ -72,8 +72,7 @@ or wait.
   providers (anthropic, deepinfra, openai, together)" with no warning or error; `/` answers
   302 to `/login`, `/login` 200. PR #55 (`testing` → `main`) was merged by the next
   session (`e6822a4`). No signed-in turn has run on production.
-- **Legal is not deployed.** `main` is current and pins the clean history; the next step is
-  `deploy/deploy_app.sh` (production only).
+- **Legal is on the kit and deployed** (next session, 2026-11-29): see 2.1.
 - **Fitness, moving-house and the clinic app are untouched.**
 - **The kit's `iap` sign-in is finished, tested and committed** (next session, 2026-11-29:
   `research/0009`).
@@ -87,7 +86,8 @@ or wait.
    follow-up, an NZ law project).
 2. ~~Remove the corpus grants chat no longer needs~~ (done 2026-11-29).
 3. ~~Finish the kit's `iap` work~~ (done 2026-11-29, `research/0009`).
-4. legal: deploy `main`, one real tutor turn, then start its move onto the kit.
+4. ~~legal: deploy `main`, then its move onto the kit~~ (done 2026-11-29; see 2.1 for the
+   signed-in check still owed).
 5. fitness → moving-house → the clinic app, per "The recipe for one app".
 6. **Write the records this session's decisions still lack**: chat 0079/0080 rollout (the
    production revision and PR), the clinic app's research (ChatGPT allowed on 30-day
@@ -116,7 +116,7 @@ included, and the models must keep them tidy. Prompts stay customisable by each 
 | App | On chat-kit | NZ law | Deploys from |
 |---|---|---|---|
 | chat | **production and testing** (production `-00079-8nd`, testing `-testing-00242-8g7`; chat `testing` `ce226c8`, shared-tools `1427360`; PR #55 merged, `main` `e6822a4`) | production and testing: the service | `testing` branch → testing; `main` → production (image only, by trigger). Production's shape was applied by `deploy.sh production` |
-| legal-assistant | no | the service (`-00026-sh7`, legal `aa1b1ab`) | `main`, production only, `deploy/deploy_app.sh` (`main` now equals `chat-ui`; pins `1427360` in `6407ad2`, not yet deployed) |
+| legal-assistant | **yes, production** (`-00028-vt8`, legal `290d899`, shared-tools `1cce2bf`) | the service | `main`, production only, `deploy/deploy_app.sh` |
 | fitness | no | – | – |
 | moving-house | no | – | prod only |
 | the clinic app | no | – (never: its data stays in its project) | – |
@@ -174,21 +174,18 @@ project and is not in 0007.
 6. **Check**: the app's tests, the kit's suite at the pinned commit, a real turn on its
    testing deployment (or a quiet day, for prod-only apps), and a phone.
 
-### 2.1 legal-assistant (the closest)
+### 2.1 legal-assistant: **on the kit, deployed 2026-11-29** (legal research/0045)
 
-- Already Flask, Python 3.13, chat-ui, a copy of chat's routes (`/api/chat`, `/live`, `/stop`,
-  conversations) and `data/live.py`. Its `turn.py` and `llm.py` retire.
-- Kit feature it needs: **a chat started with a skill loaded** (its subject picker loads a
-  subject's framework). Fitness's Debrief needs the same: build it once, as a composer
-  control or a starting request that pre-loads named skills.
-- Its own: the tutor tools and skills, drills, exams, binder, report and feedback pages,
-  the Canadian corpus (in process; 0008 D1), and `nz_canon` (an app tool calling the NZ
-  service). Its seven NZ tools now differ from the kit's `nz-law` group only in their
-  descriptions: use the kit's group and drop its copies unless a description difference
-  matters to the tutor (check its research 0024).
-- Its NZ check merges with Canada's (`legal_app/checks.py`); the kit's check is NZ only.
-  The kit needs the Canadian pass as an app hook, or legal keeps its own check route.
-- Sign-in is IAP: needs 2.2's `iap` mode. Read its research 0014, 0042, 0043 and 0044 first.
+- `main` `290d899`, pinned at shared-tools `1cce2bf`; production `legal-assistant-00028-vt8`
+  started cleanly. Data migrated (`scripts/migrate_to_chat_kit.py`; backup
+  `gs://nca-tutor-lc-uploads/backups/chat-kit-migration-20261129T053721Z.json`).
+- Kit work it needed: `iap` (0009), app tools and starting skills (0010), its own check,
+  always-on NZ law, page links, freed names (0011), the validator's records and booleans.
+- **Still to do:** a signed-in turn through IAP on production (a subject link, a marking
+  link from an attempt, an NZ comparison: the NZ pass only runs on Cloud Run). Then delete
+  the `OPENAI_KEY` secret in `nca-tutor-lc` (the kit reads `OPENAI_API_KEY`, a copy).
+- Deliberately lost (its 0045 D3): the answer "Report a problem" button, the snapshot line
+  in the prompt, the never-run marking eval.
 
 ### 2.2 Kit: `iap` sign-in and an app's own tools (0007 step 3)
 
