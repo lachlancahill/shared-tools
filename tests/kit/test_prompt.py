@@ -10,11 +10,16 @@ in every prompt and nobody notices except on the bill.
 """
 
 from chat_kit import skills
+from chat_kit.config import TOOL_FAMILIES
 from chat_kit.prompt import (
-    CODE_ENVIRONMENT,
-    SYSTEM_PREAMBLE,
     build_system_prompt,
+    code_environment,
+    preamble,
 )
+
+# The kit's own text for an app that offers every tool family, as the chat app does.
+SYSTEM_PREAMBLE = preamble(TOOL_FAMILIES)
+CODE_ENVIRONMENT = code_environment(TOOL_FAMILIES)
 
 
 def test_the_preamble_survives_a_user_prompt():

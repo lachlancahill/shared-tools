@@ -51,7 +51,7 @@ difference needs it. "Apps differ" is not enough.
 | Projects (files, notes, tidy-up) and the code execution client | chat | ✅ kit | See D7 |
 | Sign-in, the admin console, the suggestions loop | chat | ✅ kit | IAP apps sign in differently: an identity mode (D5) |
 | **The app's tools and skills about its own data** | app | **app** | Fitness's sessions, the clinic app's views, moving-house's budget |
-| **What the app is about (`about`), which models it offers, names and words on the page** | app | **app** | Each app's domain and its privacy rules (the clinic app: zero-retention gateways only). The preamble itself and how each model is shown are the kit's ("As built") |
+| **What the app is about (`about`), which models it offers, names and words on the page** | app | **app** | Each app's domain and its privacy rules (the clinic app: zero-retention gateways only). How each model is shown is the kit's; the preamble is the kit's by default, built for the tools the app offers, and the app's to replace (D10) |
 | **Pages that are not the chat** (fitness's logger, the clinic app's dashboards) | app | **app** | Not chat |
 
 ### D2 — What the kit is
@@ -150,6 +150,40 @@ and its browser tests run in shared-tools before a commit is pinned anywhere. A 
 behaviour change can still break an app that did nothing, at its next bump: that is what its
 tests and testing deployment are for.
 
+### D10 — Which tools an app offers, and what the model is told (2026-11-29, after the build)
+
+Lachlan, after the first build: the system prompt should not be fixed by the kit unless it
+follows which out-of-the-box tools are on, and an app must always be able to change it. Some
+apps will not want web tools. NZ law should be off by default.
+
+| Question | Option | Chosen | Why |
+|---|---|---|---|
+| Who owns the preamble | The kit, fixed | ❌ | An app without the web would still be told how `fetch_url` fails |
+| | Each app writes its own | ❌ as the default | Every app would rewrite the same guidance on answering, drafting and the tool budget, and drift |
+| | **The kit's, built from sections for the families the app offers; the app may replace it whole** (`AppConfig.preamble`) or add to it (`about`) | ✅ | The common case is free, and nothing is locked. The sections (`DATE`, `ANSWERING`, `WORKING`, `WEB_TOOLS`, `TOOL_BUDGET`) are importable, so an app can keep some and rewrite others |
+| How an app turns tools off | Per tool | ❌ | A tool's text lives in three places (the list sent, its skill, the prompt); turning off one of them is how a model is told about a tool it does not have |
+| | **Per family** (`AppConfig.tools`: `web`, `images`, `dashboards`, `feedback`, `nz-law`, `photo-ocr`) | ✅ | A family that is off is absent from the list sent, the skills index, the preamble and the code manual, and a call naming its tool is refused |
+| What is on by default | Everything | ❌ | NZ law loads a gigabyte of corpus when used (D11), and few apps need it or photo reading |
+| | **`web`, `images`, `dashboards`, `feedback`; the two groups off** | ✅ | The two groups also stay opt-in per project for an app that offers them |
+
+Uploads, projects, the code environment (on when a sandbox is configured) and the skill tools
+are not families: every app has them. The chat app offers every family, so its tool lists and
+its prompt are byte-identical to before (checked against the previous text).
+
+### D11 — NZ law as its own service (leaning yes; built with the legal app's move)
+
+| Option | App memory | First NZ call | Image | Cost of running | Leaning |
+|---|---|---|---|---|---|
+| In each app's process (today) | +600 MiB to 1.2 GiB; chat had to move to 2 GiB gen2 for every turn (chat 0062, 0063) | 10-18 s inside the request, on every cold app instance | DuckDB, LanceDB, PyArrow, NumPy in every app | none extra; a corpus read grant per app | ❌ |
+| **One service holding the corpus; the kit's NZ tools and citation check become thin clients** (as `fetch_url` and `browse` already are, on the sandbox) | apps back to small instances | 10-18 s only when the service itself is cold | the legal libraries leave the kit | one more scale-to-zero service; an invoker grant per app | ✅ |
+| A package extra, still in-process | as today | as today | only where installed | none | ⚠️ the step before the service, if it comes first |
+
+The service belongs with the corpus: the legal app owns its ingest and already has
+`services/`. So it is built when the legal app moves onto the kit (Order step 2). It needs:
+a small HTTP API for the six tools and the citation check, ID-token auth like `sandbox.py`'s,
+and a version in its API so a kit and a service from different commits refuse each other
+loudly. Photo reading stays in-process: a small classifier and a remote model call, no corpus.
+
 ## How it works
 
 ```mermaid
@@ -188,6 +222,7 @@ connection drops.
 | 4 | fitness: FastAPI to Flask, Python 3.13, the store migrated, the coach on the kit; Debrief becomes "a chat with a skill loaded" | Its tests; a real iPhone |
 | 5 | moving-house: the store migrated, HTMX chat page removed, "Research this" a chat started with the line's context, timeout raised, Kevin's `/agent` checked | Prod-only, so a quiet day with PITR on |
 | 6 | the clinic app: Ask on the kit, mounted on Dash's Flask server; projects to files (D7); sandbox deployment without egress; its staff's history migrated | `tests/ui`; its staff's devices; the undeployed 0199–0207 work shipped first |
+| 2b | NZ law as a service (D11), with legal's move; the kit's legal dependencies go | Legal's and chat's NZ turns on testing; app memory back down |
 | 7 | The sandbox's code into `shared-tools/services/sandbox`; chat-ui deleted | Every app off chat-ui |
 
 ## Consequences
@@ -206,11 +241,11 @@ connection drops.
 
 | Plan | Built | Why |
 |---|---|---|
-| The app supplies its preamble | **The kit keeps the preamble; the app adds an optional `about` layer** after it | Chat's preamble turned out to be all about the kit's features - web tools and how they fail, the tool budget, "About you", working on a user's material. Each app writing its own would lose that. Chat's `about` is empty, so its prompt is byte-identical and no cached prefix moved |
+| The app supplies its preamble | **The kit keeps the preamble; the app adds an optional `about` layer** after it. *Revised the same day by D10: the kit's preamble follows the families the app offers, and an app may replace it* | Chat's preamble turned out to be all about the kit's features - web tools and how they fail, the tool budget, "About you", working on a user's material. Each app writing its own would lose that. Chat's `about` is empty, so its prompt is byte-identical and no cached prefix moved |
 | The app supplies its model menu | **The kit holds every model and how it is shown** (name, menu levels, blank position, ceiling); the app names which ids it offers, in order, its default and its title model | How a model is driven is a measured fact (llm-catalogue) plus one judgement that is the same in every app. Retired-id successors are the kit's too |
 | Hooks for an app's own tools and skills | **Not built yet** | Chat has none of its own; they are built with fitness, the first app that has (Order step 3) |
 | `iap` sign-in | Not built | Same: built with its first consumer |
-| NZ law and photo OCR as an app's groups | **In the kit**, with legal-core, legal-corpus and photo-ocr as its dependencies | Two apps use NZ law. Imported lazily, so they cost an app image size, not start time. Revisit if an image gets slow to build |
+| NZ law and photo OCR as an app's groups | **In the kit**, with legal-core, legal-corpus and photo-ocr as its dependencies. *Off by default since D10; NZ law to become a service (D11)* | Two apps use NZ law. Imported lazily, so they cost an app image size, not start time. Revisit if an image gets slow to build |
 
 **What moved:** all of `chat_app` (~14,800 lines of Python), the templates, `static/` (~5,900
 lines of JavaScript, CSS, fonts, the sprite, Plotly), chat-ui's modules into `ui/`, the icon,

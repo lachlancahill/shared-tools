@@ -1,9 +1,9 @@
 """Project tool-group permissions, checked again on every server-side use."""
 
-from chat_kit import constants
+from chat_kit import config, constants
 
-NZ_LAW = "nz-law"
-PHOTO_OCR = "photo-ocr"
+NZ_LAW = config.NZ_LAW
+PHOTO_OCR = config.PHOTO_OCR
 GROUPS = (NZ_LAW, PHOTO_OCR)
 
 # What the project page shows for each group: its label and what the user is agreeing to.
@@ -23,9 +23,15 @@ DETAILS = {
 
 
 def available(username: str) -> tuple[str, ...]:
-    """Groups this account may enable; never infer access from a loaded skill."""
+    """Groups this account may enable: those the app offers (both are off unless its
+    AppConfig lists them), less any limited to other accounts. Never infer access from
+    a loaded skill."""
     limits = constants.TOOL_GROUP_USERS
-    return tuple(name for name in GROUPS if name not in limits or username in limits[name])
+    return tuple(
+        name
+        for name in GROUPS
+        if config.offers(name) and (name not in limits or username in limits[name])
+    )
 
 
 def enabled(groups: tuple[str, ...], username: str) -> tuple[str, ...]:

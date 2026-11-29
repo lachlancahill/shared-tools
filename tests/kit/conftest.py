@@ -43,6 +43,8 @@ TEST_CONFIG = config.AppConfig(
     model_ids=tuple(m.id for m in ALL_MODELS),
     default_model_id="deepinfra/deepseek-ai/DeepSeek-V4.1-Flash-1017",
     title_model_id="openai/gpt-5.6-luna",
+    # Every family, including the two groups that are off by default, so each is tested.
+    tools=config.TOOL_FAMILIES,
 )
 # Installed at import, as `create_app` would: modules read it at call time.
 config.configure(TEST_CONFIG)

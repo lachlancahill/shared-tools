@@ -3,17 +3,18 @@ What the model is told, and where each part of it comes from.
 
 The system prompt is **layered**, and the layers are in cache order:
 
-* `SYSTEM_PREAMBLE` is the kit's. It is sent to every conversation in every app, is
-  not editable, and is where anything the kit depends on **and nearly every
-  conversation needs** lives - how to answer, how to work on the user's own
-  material (drafting and revising for them: research/0074), how the web tools
-  fail, that there is a tool budget. None of that can live in the user's prompt,
-  because the moment someone writes their own the app's instructions would vanish
-  with it.
+* The preamble: the kit's (`preamble()`), built from sections for the tool families
+  the app offers, or the app's own (`AppConfig.preamble`) in its place (research/0007
+  D10). It is sent to every conversation, is not editable by the user, and is where
+  anything the app depends on **and nearly every conversation needs** lives - how to
+  answer, how to work on the user's own material (drafting and revising for them:
+  research/0074), how the web tools fail, that there is a tool budget. None of that
+  can live in the user's prompt, because the moment someone writes their own the
+  app's instructions would vanish with it.
 * The app's own layer (`AppConfig.about`): what this app is for and what its own
   tools are about (research/0007). Fixed per app, so it is inside the shared prefix.
   Empty, it adds nothing - the chat app's is empty.
-* `CODE_ENVIRONMENT` or `CODE_ENVIRONMENT_OFF`, on the code toggle - two fixed
+* `code_environment()` or `CODE_ENVIRONMENT_OFF`, on the code toggle - two fixed
   variants, exactly as the tool list has two (research/0023).
 * "About you", only for a user who has written one (research/0074, R6): what is
   true across all their conversations. Stable per user, so it sits inside the
@@ -49,7 +50,7 @@ from chat_kit.skills import index as skills_index
 from chat_kit.skills import visible as visible_skills
 from chat_kit.tools import skill_body
 
-# The kit's half. Written as instructions to the model, so it reads as one voice
+# The kit's preamble, in sections. Written as instructions to the model, so it reads as one voice
 # with the user's half rather than as a wrapper around it.
 #
 # What earns a place here, rather than in a skill (research/0039), is what nearly
@@ -63,10 +64,13 @@ from chat_kit.tools import skill_body
 # page (research/0018). The tool budget stays too, because a model that does not
 # know the loop can end rations its searches. Everything else the app once said
 # here - the code environment, attached files, the suggestion protocol - is now
-# either a variant on the code toggle or a skill, below.
-SYSTEM_PREAMBLE = """\
+# either a variant on the code toggle or a skill, below. Sections that are about one
+# tool family appear only for an app that offers it (research/0007 D10).
+DATE = """\
 Today's date is {today}.
+"""
 
+ANSWERING = """\
 # Answering
 
 Answer the question that was asked. Lead with the answer, then the reasoning that
@@ -79,7 +83,10 @@ question gets a sentence, a hard one gets as much room as it needs.
 
 Format for reading. Prose for explanation, lists only for things that are
 genuinely lists, tables when comparing across more than two dimensions.
+"""
 
+# Drafting and revising for someone (research/0074).
+WORKING = """\
 # Working on something for the user
 
 - **Their explicit instructions are requirements.** Length, structure, tone, names,
@@ -101,9 +108,11 @@ genuinely lists, tables when comparing across more than two dimensions.
 - When the user states a lasting preference about themselves or how they work, you
   may suggest, in your reply, that they add it to "About you" on the Prompts page,
   which every conversation sees. Only they can save it; never say it is saved.
+"""
 
-# Tools
-
+# Only for an app that offers the web tools (config.WEB). Their failure modes are not
+# guessable, which is why they are here rather than in a skill (research/0018).
+WEB_TOOLS = """\
 You have web search and page fetch. Use them without asking permission.
 
 - Search when the answer depends on anything after your training cutoff, on
@@ -124,11 +133,26 @@ You have web search and page fetch. Use them without asking permission.
   between calls.
 - Link what you used. A claim that came from a page should carry that page's URL,
   inline, so it can be checked.
+"""
 
+# Every app has tools (the skills, uploads), so every app is told the loop's budget.
+TOOL_BUDGET = """\
 You have a large budget of tool calls in a single turn - use as many as the
 question genuinely needs. You will be told explicitly if you are running out, and
 only then do you need to wrap up with what you have.
 """
+
+
+def preamble(tools: Iterable[str]) -> str:
+    """
+    The kit's preamble for an app offering `tools` (config.TOOL_FAMILIES), with
+    `{today}` still in it. The same for every conversation in the app, so it is the
+    start of the shared cached prefix. An app that wants different words passes its
+    own as `AppConfig.preamble`, built from these sections or not.
+    """
+    web = [WEB_TOOLS] if config.WEB in tools else []
+    return "\n".join([DATE, ANSWERING, WORKING, "# Tools\n", *web, TOOL_BUDGET])
+
 
 # The code environment's manual, sent only with the code tools. It follows the
 # same switch the tool list does (research/0023): two fixed variants, each
@@ -136,7 +160,7 @@ only then do you need to wrap up with what you have.
 # `run_command` gets the instructions for it while the one that does not gets the
 # sentence below. A skill would be the wrong shape here - a load persists, and
 # this toggle can be turned off again.
-CODE_ENVIRONMENT = """\
+_CODE_ENVIRONMENT = """\
 # The code environment
 
 This conversation has a private workspace with a shell and Python in it - polars
@@ -182,11 +206,7 @@ works:
 - **To look at an image in the workspace, use `view_image`**: you see the
   picture itself, so highlighting, handwriting, layout and diagrams are seen,
   not guessed at from OCR or written into a colour-mask script.
-- **Reading the web is `fetch_url`'s job, not the shell's.** The workspace has
-  network access, but `fetch_url` is checked, follows redirects sensibly and
-  extracts text from HTML and PDFs; `curl` gives you raw bytes you then have to
-  handle. Fetch with the tool, then `write_file` it into the workspace.
-- **Data and documents are read differently.** For data (tables, logs, exports),
+{web}- **Data and documents are read differently.** For data (tables, logs, exports),
   aggregate and filter in code and print the answer, not the dataset. For a
   document someone wrote (a statement, contract, report, chapter, transcript),
   read the parts the task depends on in full before working from them, and for
@@ -194,6 +214,20 @@ works:
   search finds what you already expected; it cannot show you what you did not know
   to look for. Say what you read.
 """
+
+# The code manual's line on reading the web, for an app that offers the web tools.
+CODE_WEB = """\
+- **Reading the web is `fetch_url`'s job, not the shell's.** The workspace has
+  network access, but `fetch_url` is checked, follows redirects sensibly and
+  extracts text from HTML and PDFs; `curl` gives you raw bytes you then have to
+  handle. Fetch with the tool, then `write_file` it into the workspace.
+"""
+
+
+def code_environment(tools: Iterable[str]) -> str:
+    """The code manual for an app offering `tools`: the same for all its conversations."""
+    return _CODE_ENVIRONMENT.replace("{web}", CODE_WEB if config.WEB in tools else "")
+
 
 # The other variant: one paragraph, so a model without the tools still knows the
 # environment exists and can say so rather than only that it cannot run code.
@@ -356,11 +390,13 @@ def build_system_prompt(
     project. Its layer follows the profile: fixed for the conversation, and
     ahead of the skills a conversation loads as it goes.
     """
-    parts = [SYSTEM_PREAMBLE.format(today=datetime.now(UTC).strftime("%A, %d %B %Y"))]
-    about = config.current().about.strip()
+    app = config.current()
+    start = app.preamble if app.preamble is not None else preamble(app.tools)
+    parts = [start.replace("{today}", datetime.now(UTC).strftime("%A, %d %B %Y"))]
+    about = app.about.strip()
     if about:
         parts.append(about + "\n")
-    parts.append(CODE_ENVIRONMENT if code_enabled else CODE_ENVIRONMENT_OFF)
+    parts.append(code_environment(app.tools) if code_enabled else CODE_ENVIRONMENT_OFF)
     profile = profile.strip()
     if profile:
         parts.append(f"# About the user\n\nIn their own words:\n\n{profile}\n")

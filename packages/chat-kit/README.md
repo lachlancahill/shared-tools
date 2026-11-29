@@ -12,6 +12,7 @@ import os
 
 os.environ.setdefault("GOOGLE_CLOUD_PROJECT", "my-project")  # read at import: set first
 
+from chat_kit import config
 from chat_kit.app import create_app
 from chat_kit.config import AppConfig
 
@@ -24,9 +25,18 @@ app = create_app(
         model_ids=("openai/gpt-6.2-sol", "deepinfra/deepseek-ai/DeepSeek-V4.1-Flash-1017"),
         default_model_id="openai/gpt-6.2-sol",
         title_model_id="openai/gpt-5.6-luna",
+        tools=(config.IMAGES, config.FEEDBACK),  # no web tools, no NZ law
     )
 )
 ```
+
+**Tools and the prompt** (research/0007 D10). `tools` lists the kit's tool families the app
+offers: `web`, `images`, `dashboards` and `feedback` by default; `nz-law` and `photo-ocr` only
+when listed. A family that is off is absent from the tools sent, the skills index and the
+prompt. The preamble is the kit's, built for those families (`prompt.preamble`), unless the app
+passes its own as `preamble=` (with `{today}` for the date); `prompt.DATE`, `ANSWERING`,
+`WORKING`, `WEB_TOOLS` and `TOOL_BUDGET` are there to build one from. `about` adds a layer after
+it, for what the app is for.
 
 **The environment** is what differs by deployment, read by `chat_kit.constants` at
 import:

@@ -32,6 +32,7 @@ from dataclasses import dataclass
 from legal_corpus import nz_skill
 from photo_ocr import skill as photo_skill
 
+from chat_kit import config
 from chat_kit import tool_groups as groups
 
 
@@ -419,7 +420,12 @@ def carrying(tool: str) -> Skill | None:
 
 def visible(tool_groups: tuple[str, ...] = ()) -> tuple[Skill, ...]:
     """Skills in this conversation's index; unrelated chats retain the old bytes."""
-    return tuple(s for s in SKILLS if s.name not in groups.GROUPS or s.name in tool_groups)
+    return tuple(
+        s
+        for s in SKILLS
+        if (s.name not in config.TOOL_FAMILIES or config.offers(s.name))
+        and (s.name not in groups.GROUPS or s.name in tool_groups)
+    )
 
 
 def index(tool_groups: tuple[str, ...] = ()) -> str:

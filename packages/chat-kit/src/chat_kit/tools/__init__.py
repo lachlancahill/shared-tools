@@ -30,7 +30,7 @@ from dataclasses import dataclass
 from legal_corpus import nz_skill
 from photo_ocr import skill as photo_skill
 
-from chat_kit import skills, tool_groups
+from chat_kit import config, skills, tool_groups
 from chat_kit.data import conversations
 from chat_kit.llm.base import ToolCall, ToolResult
 from chat_kit.tools import nz, photo
@@ -99,6 +99,15 @@ class ToolSpec:
     # and calls it through `use_skill_tool`. Registered and sent are separate,
     # which is what lets `run_tool` find it exactly as it finds any other.
     skill: str | None = None
+    # The kit's tool family it belongs to (config.TOOL_FAMILIES), for a tool sent
+    # without a skill. A tool a family's skill carries belongs to that family already.
+    family: str | None = None
+
+    @property
+    def offered(self) -> bool:
+        """Whether this app offers the tool: no family, or one the app lists."""
+        family = self.family or (self.skill if self.skill in config.TOOL_FAMILIES else None)
+        return family is None or config.offers(family)
 
 
 # --- The two tools that make skills work -----------------------------------------------
@@ -165,6 +174,7 @@ TOOLS: tuple[ToolSpec, ...] = (
     (
         ToolSpec(
             name="web_search",
+            family=config.WEB,
             description=(
                 "Search the web and return a list of results with titles, URLs and short "
                 "snippets. Use this to find pages; use fetch_url to read one."
@@ -177,6 +187,7 @@ TOOLS: tuple[ToolSpec, ...] = (
         ),
         ToolSpec(
             name="fetch_url",
+            family=config.WEB,
             description=(
                 "Fetch a web page or PDF and return its main text content, with the markup, "
                 "navigation and boilerplate stripped out. Returns a note of how much text "
@@ -192,6 +203,7 @@ TOOLS: tuple[ToolSpec, ...] = (
         ),
         ToolSpec(
             name="browse",
+            family=config.WEB,
             description=(
                 "Render a web page in a real browser and return its readable text. Use this "
                 "when fetch_url reports a very small extraction from a large page - the page "
@@ -452,25 +464,29 @@ USE_SKILL_TOOL = "use_skill_tool"
 TOOLS_BY_NAME: dict[str, ToolSpec] = {t.name: t for t in TOOLS_WITH_CODE}
 
 
-# The two lists actually sent, which is the registry minus the tools skills carry
-# (research/0039). Module constants rather than built per call: a list assembled
-# per request would pass an equality check and still defeat the cache it exists
-# to protect, so a test checks identity.
-_SENT: tuple[ToolSpec, ...] = tuple(spec for spec in TOOLS if spec.skill is None)
-_SENT_WITH_CODE: tuple[ToolSpec, ...] = _SENT + CODE_TOOLS
+# The two lists actually sent: the registry minus the tools skills carry
+# (research/0039) and minus the families this app does not offer (research/0007
+# D10). Built once per app config and then handed out as the same objects: a list
+# assembled per request would pass an equality check and still defeat the cache it
+# exists to protect, so a test checks identity.
+_sent: dict = {}
 
 
 def tools_for(code_enabled: bool) -> tuple[ToolSpec, ...]:
     """
     The tool list for one conversation.
 
-    Exactly two possible return values, both fixed. That is the property the
-    prompt cache needs: each variant is byte-identical across every conversation
-    that uses it, so each has its own warm cache rather than invalidating one
-    another. **Neither varies with what the conversation has loaded**: a tool a
-    skill carries is in neither list.
+    Exactly two possible return values per app, both fixed. That is the property
+    the prompt cache needs: each variant is byte-identical across every
+    conversation that uses it, so each has its own warm cache rather than
+    invalidating one another. **Neither varies with what the conversation has
+    loaded**: a tool a skill carries is in neither list.
     """
-    return _SENT_WITH_CODE if code_enabled else _SENT
+    app = config.current()
+    if _sent.get("app") is not app:
+        plain = tuple(spec for spec in TOOLS if spec.skill is None and spec.offered)
+        _sent.update(app=app, plain=plain, code=plain + CODE_TOOLS)
+    return _sent["code"] if code_enabled else _sent["plain"]
 
 
 def shown(call: ToolCall) -> ToolCall:
@@ -521,7 +537,7 @@ def callable_names(context: "ToolContext") -> list[str]:
     tools of the skills it has loaded - and never a tool from a skill it has not.
     Naming one would advertise something the model then could not call.
     """
-    names = [spec.name for spec in TOOLS_WITH_CODE if spec.skill is None]
+    names = [spec.name for spec in TOOLS_WITH_CODE if spec.skill is None and spec.offered]
     for name in context.skills:
         if name in {
             s.name
@@ -541,8 +557,9 @@ def _gate(spec: ToolSpec, arguments: dict, context: "ToolContext") -> str:
     again. Arguments the schema does not allow are named, because the provider
     did not see this schema and nobody else is checking.
     """
-    if spec.skill in tool_groups.GROUPS and spec.skill not in tool_groups.enabled(
-        context.tool_groups, context.username
+    if not spec.offered or (
+        spec.skill in tool_groups.GROUPS
+        and spec.skill not in tool_groups.enabled(context.tool_groups, context.username)
     ):
         return "This tool is not available in this conversation."
     if spec.skill not in context.skills:
@@ -567,6 +584,10 @@ def run_tool(call: ToolCall, context: "ToolContext") -> ToolResult:
     logged in full.
     """
     spec = TOOLS_BY_NAME.get(call.name)
+    # A tool from a family this app does not offer is not one it has: its name was
+    # never sent, so a call naming it is the model guessing, like any unknown name.
+    if spec is not None and spec.skill is None and not spec.offered:
+        spec = None
     if spec is None:
         # Models do occasionally invent tool names. Saying so is more useful
         # than a 500, and the model usually corrects itself.
