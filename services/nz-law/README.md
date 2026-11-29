@@ -10,7 +10,7 @@ The New Zealand corpus behind one HTTP API, for every app that reads NZ law
 | `POST /v1/check` | `{messages}`: every answer's citations checked, and the snapshot |
 | `GET /v1/case?case_id=` | a case's reader page data, or 404 |
 | `GET /v1/provision?statute_id=&section=` | a provision's, or 404 |
-| `GET /healthz` | the startup probe; answers once the snapshot is loaded |
+| `GET /health` | the startup probe; answers once the snapshot is loaded (`/healthz` is reserved by Cloud Run) |
 
 Every `/v1` call sends `NZ-Law-API: <nz_law.client.API_VERSION>`; anything else gets 409.
 Apps call it with `nz_law.client.NZLaw(url)`.

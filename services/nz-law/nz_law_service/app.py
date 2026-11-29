@@ -5,7 +5,8 @@ The NZ law service's routes (research/0008 D3).
     POST /v1/check          {messages} -> {snapshot, checked}
     GET  /v1/case           ?case_id= -> a case's reader page data, or 404
     GET  /v1/provision      ?statute_id=&section= -> a provision's, or 404
-    GET  /healthz           ready once the snapshot is loaded (the startup probe)
+    GET  /health            ready once the snapshot is loaded (the startup probe; not
+                            /healthz, which Cloud Run's front end keeps for itself)
 
 There is no authentication here: Cloud Run's IAM admits only the apps granted
 `run.invoker`. Every /v1 call must name the API version it speaks.
@@ -54,8 +55,8 @@ def create_app() -> Flask:
             return jsonify({"error": error}), 409
         return None
 
-    @app.get("/healthz")
-    def healthz():
+    @app.get("/health")
+    def health():
         return {"snapshot": corpus().snapshot}
 
     @app.post("/v1/tools/<name>")

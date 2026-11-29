@@ -17,7 +17,7 @@ call() {
 }
 
 echo "== ${URL}"
-call "${URL}/healthz"
+call "${URL}/health"
 call "${URL}/v1/tools/nz_read" -d '{"citation": "HCR r 8.4"}' | head -c 400; echo
 call "${URL}/v1/tools/nz_keyword_search" -d '{"query": "\"natural justice\"", "limit": 2}' |
   head -c 400; echo

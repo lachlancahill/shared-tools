@@ -75,7 +75,7 @@ gcloud builds submit . --project="${PROJECT}" --region="${REGION}" \
 gcloud run deploy "${SERVICE}" --project="${PROJECT}" --region="${REGION}" \
   --image="${IMAGE}" --service-account="${SA}" \
   --execution-environment=gen2 --cpu=2 --memory=2Gi --cpu-boost \
-  --startup-probe=httpGet.path=/healthz,periodSeconds=5,timeoutSeconds=5,failureThreshold=36 \
+  --startup-probe=httpGet.path=/health,periodSeconds=5,timeoutSeconds=5,failureThreshold=36 \
   --min-instances=0 --max-instances=3 --concurrency=8 --timeout=300 \
   --set-secrets=DEEPINFRA_API_KEY=DEEPINFRA_API_KEY:latest \
   --set-env-vars=LOG_LEVEL=INFO \
