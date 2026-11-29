@@ -24,7 +24,7 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
 
-from chat_kit import constants, workspace_files
+from chat_kit import config, constants, workspace_files
 from chat_kit.data import conversations
 from chat_kit.data.firestore import get_db
 from chat_kit.data.users import USERS
@@ -72,7 +72,7 @@ class Project:
 
 
 def _collection(user_id: str):
-    return get_db().collection(USERS).document(user_id).collection(PROJECTS)
+    return get_db().collection(USERS).document(config.chat_owner(user_id)).collection(PROJECTS)
 
 
 def list_projects(user_id: str) -> list[Project]:

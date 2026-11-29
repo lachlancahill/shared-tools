@@ -13,7 +13,7 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
 
-from chat_kit import constants, images, workspace_files
+from chat_kit import config, constants, images, workspace_files
 from chat_kit.constants import CONVERSATION_PAGE_SIZE
 from chat_kit.data import live
 from chat_kit.data.firestore import get_db
@@ -128,12 +128,14 @@ def create_conversation(
     skills it was started with.
     """
     conversation_id = str(uuid4())
+    owner = config.chat_owner(user_id)
     loaded = tuple(dict.fromkeys(tool_groups + skills))
     now = datetime.now(UTC)
     get_db().collection(CONVERSATIONS).document(conversation_id).set(
         {
             "id": conversation_id,
-            "user_id": user_id,
+            "user_id": owner,
+            "created_by": user_id,
             "name": name,
             "system_prompt": system_prompt,
             "temperature": temperature,
@@ -152,7 +154,7 @@ def create_conversation(
     )
     return Conversation(
         id=conversation_id,
-        user_id=user_id,
+        user_id=owner,
         name=name,
         system_prompt=system_prompt,
         temperature=temperature,
@@ -180,7 +182,7 @@ def get_conversation(conversation_id: str, user_id: str) -> Conversation | None:
     if not doc.exists:
         return None
     data = doc.to_dict()
-    if data.get("user_id") != user_id:
+    if data.get("user_id") != config.chat_owner(user_id):
         logger.warning(
             "User %s attempted to access conversation %s owned by %s",
             user_id,
@@ -214,7 +216,7 @@ def list_conversations(
     query = (
         get_db()
         .collection(CONVERSATIONS)
-        .where(filter=firestore.FieldFilter("user_id", "==", user_id))
+        .where(filter=firestore.FieldFilter("user_id", "==", config.chat_owner(user_id)))
         .where(filter=firestore.FieldFilter("project_id", "==", project_id))
         .order_by("updated_at", direction=firestore.Query.DESCENDING)
     )
@@ -238,7 +240,7 @@ def list_names(user_id: str) -> list[dict[str, Any]]:
     query = (
         get_db()
         .collection(CONVERSATIONS)
-        .where(filter=firestore.FieldFilter("user_id", "==", user_id))
+        .where(filter=firestore.FieldFilter("user_id", "==", config.chat_owner(user_id)))
         .order_by("updated_at", direction=firestore.Query.DESCENDING)
         .select(["name", "project_id"])
     )

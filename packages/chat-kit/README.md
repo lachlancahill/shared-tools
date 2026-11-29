@@ -56,6 +56,9 @@ sidebar. A family the app does not offer leaves its tool names free for the app'
 `status=` adds what the app's data says now at the foot of the prompt, once per turn;
 `theme="dark"` fixes the theme (shared-tools 0013).
 
+`shared_chats=True` shares all conversations and project files among the people the app
+admits through IAP (0014). Profiles, saved prompts and usage still belong to each person.
+
 **Sign-in** (shared-tools 0009). Passwords by default: the kit's login, signup and invitation
 code. An app behind IAP passes `iap_allows=`, a callable taking the lowercased address and
 saying whether it may come in (its allow-list or staff record): the user is IAP's

@@ -94,6 +94,9 @@ class AppConfig:
     # "" lets each person choose light, dark or the system's on Settings; "light" or
     # "dark" fixes it (shared-tools 0013): fitness is dark only, used on a phone in a gym.
     theme: str = ""
+    # The people admitted to a household app share its chats and project files. Their
+    # identities, profiles, personal saved prompts and usage records remain individual.
+    shared_chats: bool = False
 
 
 _current: AppConfig | None = None
@@ -108,6 +111,8 @@ def configure(config: AppConfig) -> None:
 
     if config.theme not in ("", "light", "dark"):
         raise ValueError(f"No such theme: {config.theme!r}")
+    if config.shared_chats and config.iap_allows is None:
+        raise ValueError("Shared chats require the app's IAP membership check.")
     if not set(config.always_on) <= set(config.tools):
         raise ValueError("A group that is always on must be one the app offers (`tools`).")
     if NZ_LAW in config.tools and not constants.NZ_LAW_URL:
@@ -169,3 +174,12 @@ def current() -> AppConfig:
 def offers(family: str) -> bool:
     """Whether this app offers one of the kit's tool families."""
     return family in current().tools
+
+
+# A storage scope, never a login identity (IAP ids in these apps are email addresses).
+SHARED_CHAT_SCOPE = "@app-shared-chats"
+
+
+def chat_owner(user_id: str) -> str:
+    """The owner key for chats and project files, not the person charged for a turn."""
+    return SHARED_CHAT_SCOPE if current().shared_chats else user_id

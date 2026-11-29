@@ -5,7 +5,7 @@ from unittest.mock import MagicMock, PropertyMock, patch
 
 import pytest
 
-from chat_kit import constants
+from chat_kit import config, constants
 from chat_kit.data import conversations, projects
 from chat_kit.data.users import User
 from chat_kit.llm import get_model
@@ -52,6 +52,16 @@ def stored_chat(client, monkeypatch):
             title_prompt="Opening question",
         )
         yield client, row, conversation, billed
+
+
+def test_household_chat_keeps_the_author_and_only_opens_shared_rows(stored_chat, monkeypatch):
+    _, row, private, _ = stored_chat
+    household = replace(config.current(), shared_chats=True, iap_allows=lambda _: True)
+    monkeypatch.setattr(config, "current", lambda: household)
+    assert conversations.get_conversation(private.id, "member-b") is None
+    shared = conversations.create_conversation("member-a", "Household", "", 1.0, get_model("").id)
+    assert conversations.get_conversation(shared.id, "member-b").name == "Household"
+    assert row["created_by"] == "member-a"
 
 
 def test_naming_is_claimed_once_and_billed_independently(stored_chat):

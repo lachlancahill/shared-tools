@@ -3,6 +3,8 @@
 Read this before changing the shared packages. Consumer-specific decisions stay
 with the consumer; this index covers the reusable boundary.
 
+- [0014 — Shared household chats](0014-shared-household-chats.md) — one indexed owner scope for chats and projects, with individual identities and billing.
+
 - [0001 — Two libraries, no consumer state](0001-library-boundary.md) — legal-core is dependency-free; legal-corpus takes model callables, owns one snapshot, and leaves singleton loading and credentials to consumers. No real NZ source fixtures are published.
 - [0002 — NZ law skill](0002-nz-law-skill.md) — Shared NZ-only instructions and six research tool contracts stay lightweight; consumers own permission gates, dispatch, costs and citation-check display.
 - [0003 — NZ source identity](0003-nz-source-identity.md) — Extract HTML footnotes before splitting paragraphs; graph defaults follow one named instrument, not the interactive HCR assumption.
