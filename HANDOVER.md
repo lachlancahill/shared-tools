@@ -200,7 +200,25 @@ app: its `iap_allows` callable and its deploy shape (`--iap`, IAP the only invok
 page). **The tool registration and "a chat started with a skill loaded" are built too**
 (`research/0010`): `AppConfig.app_tools`/`app_skills`, `ToolSpec.display`, `/?skill=&q=`.
 
-### 2.3 fitness
+### 2.3 fitness: **in progress, uncommitted in the fitness repo (2026-11-29)**
+
+Lachlan decided (2026-11-29): fitness's feedback moves into the kit's suggestions (copy the
+items, open/done kept, backup first); moving-house's ledger rule is confirmed as recommended.
+
+Kit work done for it: `chat_path` (0012, coach at `/coach`), `status` layer and `theme`
+(0013), pushed at `eeafa09`. In the fitness working tree (not committed, production untouched):
+`fitness/__init__.py` env defaults; `web/app.py` rewritten as a Flask blueprint plus `CONFIG`;
+`coach/tools.py` adapted (`KIT_TOOLS`, `DISPLAYS`, `add_to_profile` writes the kit profile);
+`coach/skills.py`, `coach/prompt.py` on the kit; agent, client, models, web/coach.py, coach.js
+and the chat/settings/feedback templates deleted; templates under `templates/fitness/`;
+CSRF in base.html/app.js; Python 3.13, gunicorn Dockerfile, pins at `eeafa09`.
+**Next:** fix the 5 E501 lines ruff reports; rewrite tests (Flask client; drop
+test_coach_agent/test_coach_routes; emulator needs `PATH=/opt/homebrew/opt/openjdk/bin:$PATH`);
+the data migration (OpenAI-shaped threads into kit messages, reuse the old `transcript()`
+grouping from git history; settings/profile into `users/{email}`; feedback into
+`suggestions`); deploy.sh (FLASK_SECRET_KEY, kit secret names, `/healthz` probe), the kit's
+indexes on `(default)`, research 0016; then deploy and the iPhone check.
+
 
 - **FastAPI to Flask** (44 routes, ~1,500 lines in `src/fitness/web`; Lachlan agreed).
   Python 3.12 to 3.13 (its Dockerfile is `uv:python3.12-bookworm-slim`).
