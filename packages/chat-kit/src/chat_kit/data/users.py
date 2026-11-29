@@ -24,7 +24,7 @@ class User(UserMixin):
     def __init__(self, data: dict[str, Any]):
         self.id: str = data["id"]
         self.username: str = data["username"]
-        self.password_hash: str = data["password"]
+        self.password_hash: str = data.get("password", "")
         self.usage_cap: float = float(data.get("usage_cap", 0.0))
         self.estimated_cost: float = float(data.get("estimated_cost", 0.0))
         self.prompt_tokens: int = int(data.get("prompt_tokens", 0))
@@ -57,6 +57,28 @@ class User(UserMixin):
     def get_by_id(cls, user_id: str) -> "User | None":
         doc = get_db().collection(USERS).document(user_id).get()
         return cls(doc.to_dict()) if doc.exists else None
+
+    @classmethod
+    def from_iap(cls, email: str) -> "User":
+        """
+        The user IAP named, made on their first visit (shared-tools 0009).
+
+        Made with `create`, which fails if the document exists, so two cold instances
+        serving the same first visit cannot overwrite each other: the loser reads the
+        winner's document.
+        """
+        from google.api_core.exceptions import AlreadyExists
+
+        user = cls.get_by_id(email)
+        if user is not None:
+            return user
+        data = {"id": email, "username": email, "created_at": datetime.now(UTC)}
+        ref = get_db().collection(USERS).document(email)
+        try:
+            ref.create(data)
+        except AlreadyExists:
+            return cls(ref.get().to_dict())
+        return cls(data)
 
     @classmethod
     def get_by_username(cls, username: str) -> "User | None":

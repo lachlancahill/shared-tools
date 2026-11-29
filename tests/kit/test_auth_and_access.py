@@ -29,6 +29,8 @@ def test_login_redirect_target_resolves(app):
         # An absolute URL or protocol-relative URL would be an open redirect.
         ("https://evil.example.com/phish", "/"),
         ("//evil.example.com/phish", "/"),
+        # Browsers read a backslash as a slash.
+        ("/\\evil.example.com/phish", "/"),
         (None, "/"),
     ],
 )

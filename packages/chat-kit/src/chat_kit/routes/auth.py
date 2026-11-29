@@ -5,14 +5,12 @@ Login, logout, signup, and password change.
 import hmac
 import logging
 
-from flask import Blueprint, flash, jsonify, redirect, render_template, request, url_for
+from flask import Blueprint, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from chat_kit.constants import ACCOUNT_CREATION_SECRET
 from chat_kit.data import throttle
 from chat_kit.data.users import User
-from chat_kit.security import get_csrf_token
 
 logger = logging.getLogger(__name__)
 
@@ -45,9 +43,10 @@ def _safe_next_url(candidate: str | None) -> str:
     Only follow a `next` parameter that points back at this site.
 
     An unchecked `next` is an open redirect - an attacker can send a login link
-    that bounces the user to their own page after a real login.
+    that bounces the user to their own page after a real login. Browsers read `/\`
+    as `//`, another site, so it is refused too.
     """
-    if candidate and candidate.startswith("/") and not candidate.startswith("//"):
+    if candidate and candidate.startswith("/") and not candidate.startswith(("//", "/\\")):
         return candidate
     return url_for("chat.index")
 
@@ -84,13 +83,6 @@ def login():
         flash("Invalid username or password.")
 
     return render_template("login.html")
-
-
-@auth_bp.route("/api/csrf")
-@login_required
-def csrf():
-    """The current CSRF token, for a page whose own has gone stale (static/js/csrf.js)."""
-    return jsonify({"token": get_csrf_token()})
 
 
 @auth_bp.route("/logout", methods=["POST"])
@@ -141,7 +133,8 @@ def signup():
         errors = []
         # Constant-time, so the comparison's duration says nothing about how
         # much of a guess was right.
-        if not hmac.compare_digest(secret.encode(), ACCOUNT_CREATION_SECRET.encode()):
+        expected = current_app.config["ACCOUNT_CREATION_SECRET"]
+        if not hmac.compare_digest(secret.encode(), expected.encode()):
             throttle.record_failure(SIGNUP_THROTTLE_KEY, SIGNUP_WINDOW_SECONDS)
             errors.append("Invalid secret key.")
         if not username:

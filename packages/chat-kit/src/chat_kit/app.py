@@ -10,8 +10,8 @@ import secrets
 from datetime import timedelta
 from pathlib import Path
 
-from flask import Flask, g, jsonify, redirect, request, send_from_directory, url_for
-from flask_login import LoginManager
+from flask import Flask, abort, g, jsonify, redirect, request, send_from_directory, url_for
+from flask_login import LoginManager, login_required
 
 from chat_kit import config, constants
 from chat_kit.config import AppConfig
@@ -21,7 +21,25 @@ from chat_kit.static_assets import compress, page_modules, static_digest
 
 logger = logging.getLogger(__name__)
 
-login_manager = LoginManager()
+# Set by IAP on every request it admits, as "accounts.google.com:<email>".
+IAP_EMAIL_HEADER = "X-Goog-Authenticated-User-Email"
+
+
+def iap_email(header: str) -> str | None:
+    """
+    The signed-in address from IAP's header, or None when it names nobody we accept.
+
+    Only Google accounts are accepted, lowercased, and never with a `/`, because the
+    address becomes the user's document id. Off Cloud Run there is no IAP: the developer
+    is `LOCAL_IAP_EMAIL`, which is never set on a deployment.
+    """
+    if not header:
+        return constants.LOCAL_IAP_EMAIL or None
+    issuer, _, email = header.partition(":")
+    email = email.lower()
+    if issuer != "accounts.google.com" or not email or "/" in email:
+        return None
+    return email
 
 
 def create_app(app_config: AppConfig) -> Flask:
@@ -87,6 +105,7 @@ def create_app(app_config: AppConfig) -> Flask:
 
     # No template asks who is signed in, and the context processor would load the
     # user from Firestore for every page (research/0076 D3).
+    login_manager = LoginManager()
     login_manager.init_app(app, add_context_processor=False)
     login_manager.login_view = "auth.login"
 
@@ -94,13 +113,51 @@ def create_app(app_config: AppConfig) -> Flask:
     # redirect would hand it the login page as its answer.
     @login_manager.unauthorized_handler
     def unauthorized():
+        if app_config.iap_allows is not None:
+            abort(403)
         if request.path.startswith("/api/"):
             return jsonify({"error": "Sign in to continue."}), 401
         return redirect(url_for("auth.login", next=request.full_path.rstrip("?")))
 
-    @login_manager.user_loader
-    def load_user(user_id: str) -> User | None:
-        return User.get_by_id(user_id)
+    if app_config.iap_allows is None:
+        login_manager.user_loader(User.get_by_id)
+        app.config["ACCOUNT_CREATION_SECRET"] = constants.invitation_secret()
+    else:
+        # IAP is the service's only invoker, so its header is the identity and the app's
+        # own policy is a second door (shared-tools 0009 D1). Both of Flask-Login's paths
+        # answer from the header and ignore the id they are handed, so no cookie can name
+        # anyone: not a session, and not a remember-me cookie, which Flask-Login would
+        # otherwise consult in place of the request loader.
+        def iap_user(_ignored) -> User | None:
+            email = iap_email(request.headers.get(IAP_EMAIL_HEADER, ""))
+            if email is None or not app_config.iap_allows(email):
+                logger.warning("IAP identity %r refused for %s", email, request.path)
+                return None
+            return User.from_iap(email)
+
+        login_manager.user_loader(iap_user)
+        login_manager.request_loader(iap_user)
+        # Flask-Login reads a `remember_token` cookie *instead of* the request loader,
+        # and refuses everyone when it does not decode. A password app on the same host
+        # (two apps run locally both on localhost) would lock this one out with its
+        # cookie, so an IAP app looks for one under a name it never sets.
+        app.config["REMEMBER_COOKIE_NAME"] = "iap_app_sets_no_remember_cookie"
+
+        # When IAP's own sign-in lapses it can answer the page's requests with 401, and the
+        # page goes to /login (csrf.js). Going there signs in again through IAP; this
+        # then sends the person back to where they were.
+        @app.get("/login")
+        def iap_signed_in_again():
+            from chat_kit.routes.auth import _safe_next_url
+
+            return redirect(_safe_next_url(request.args.get("next")))
+
+    # The page asks for the current token when its own has gone stale (static/js/csrf.js).
+    # Both sign-in modes have it, so it is not one of the password routes.
+    @app.get("/api/csrf")
+    @login_required
+    def csrf():
+        return jsonify({"token": get_csrf_token()})
 
     app.before_request(verify_csrf)
 
@@ -184,7 +241,8 @@ def create_app(app_config: AppConfig) -> Flask:
     from chat_kit.routes.uploads import uploads_bp
 
     app.register_blueprint(admin_bp)
-    app.register_blueprint(auth_bp)
+    if app_config.iap_allows is None:
+        app.register_blueprint(auth_bp)
     app.register_blueprint(chat_bp)
     app.register_blueprint(dashboards_bp)
     app.register_blueprint(projects_bp)

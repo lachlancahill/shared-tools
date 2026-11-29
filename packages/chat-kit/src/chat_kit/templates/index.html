@@ -132,10 +132,12 @@
   <div class="menu-line"></div>
   <a class="menu-item" role="menuitem" href="{{ url_for('prompts.index') }}">{{ ui.icon('settings') }}<span class="menu-text">Settings</span></a>
   <a class="menu-item" role="menuitem" id="admin-link" href="{{ url_for('admin.index') }}" hidden>{{ ui.icon('shield') }}<span class="menu-text">Admin</span></a>
+  {% if not app_config.iap_allows %}
   <form method="post" action="{{ url_for('auth.logout') }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <button type="submit" class="menu-item" role="menuitem">{{ ui.icon('log-out') }}<span class="menu-text">Log out</span></button>
   </form>
+  {% endif %}
 </div>
 
 {# Filled each time it opens, for whichever row or answer asked (menu.js). #}

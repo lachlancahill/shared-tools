@@ -70,29 +70,23 @@ or wait.
   built and applied the shape (`NZ_LAW_URL`, 1 GiB) and routed traffic to
   `lachlancahill-com-chat-00079-8nd`. Its log says "Application ready: 16 models across 4
   providers (anthropic, deepinfra, openai, together)" with no warning or error; `/` answers
-  302 to `/login`, `/login` 200. `main` is still behind: **PR #55 (`testing` → `main`) is
-  open and not merged.** Merge it once CI is green. No signed-in turn has run on production.
+  302 to `/login`, `/login` 200. PR #55 (`testing` → `main`) was merged by the next
+  session (`e6822a4`). No signed-in turn has run on production.
 - **Legal is not deployed.** `main` is current and pins the clean history; the next step is
   `deploy/deploy_app.sh` (production only).
 - **Fitness, moving-house and the clinic app are untouched.**
-- **shared-tools has uncommitted, incomplete work**: the start of the kit's `iap` sign-in
-  (`config.py`, `app.py`, `constants.py`, `data/users.py`, `routes/auth.py`,
-  `routes/chat.py`, `templates/index.html`, `templates/settings.html`). The design is in
-  "Kit: `iap` sign-in" below. It has **not** been run or tested; finish or discard it
-  deliberately, do not assume it works. `constants.invitation_secret()` is now called only
-  for password apps, so an IAP app does not need the signup secret.
+- **The kit's `iap` sign-in is finished, tested and committed** (next session, 2026-11-29:
+  `research/0009`).
 - A temporary rewrite workspace path is recorded in `.git/chat-rollout-scrub-path`; delete
   it (and the directory it names) once the GitHub purge is requested.
 
 ### Order for the next session
 
-1. Merge PR #55 (`testing` → `main` in the chat repo) once CI is green; production already
-   runs the code, so this only moves `main`. Then a signed-in check on production when the
+1. ~~Merge PR #55~~ (merged 2026-11-29, `e6822a4`). Still: a signed-in check on production when the
    plan limit has passed (a new chat, a stored chat, a project, an upload, Stop, a queued
    follow-up, an NZ law project).
-2. Remove the corpus grants chat no longer needs (section 1, item 2).
-3. Finish or discard the kit's `iap` work; add its tests (`tests/kit`) and browser coverage,
-   then commit and push. Every consumer pin moves only after that.
+2. ~~Remove the corpus grants chat no longer needs~~ (done 2026-11-29).
+3. ~~Finish the kit's `iap` work~~ (done 2026-11-29, `research/0009`).
 4. legal: deploy `main`, one real tutor turn, then start its move onto the kit.
 5. fitness → moving-house → the clinic app, per "The recipe for one app".
 6. **Write the records this session's decisions still lack**: chat 0079/0080 rollout (the
@@ -121,7 +115,7 @@ included, and the models must keep them tidy. Prompts stay customisable by each 
 
 | App | On chat-kit | NZ law | Deploys from |
 |---|---|---|---|
-| chat | **production and testing** (production `-00079-8nd`, testing `-testing-00242-8g7`; chat `testing` `ce226c8`, shared-tools `1427360`; PR #55 to `main` open) | production and testing: the service | `testing` branch → testing; `main` → production (image only, by trigger). Production's shape was applied by `deploy.sh production` |
+| chat | **production and testing** (production `-00079-8nd`, testing `-testing-00242-8g7`; chat `testing` `ce226c8`, shared-tools `1427360`; PR #55 merged, `main` `e6822a4`) | production and testing: the service | `testing` branch → testing; `main` → production (image only, by trigger). Production's shape was applied by `deploy.sh production` |
 | legal-assistant | no | the service (`-00026-sh7`, legal `aa1b1ab`) | `main`, production only, `deploy/deploy_app.sh` (`main` now equals `chat-ui`; pins `1427360` in `6407ad2`, not yet deployed) |
 | fitness | no | – | – |
 | moving-house | no | – | prod only |
@@ -135,13 +129,12 @@ Shared infrastructure: project `shared-services-lc` (us-central1, NZ$20 budget) 
 
 1. **Chat production onto the kit** (chat 0079, 0080). **Done 2026-11-29**:
    `scripts/deploy.sh production` applied the shape (`NZ_LAW_URL`, 1 GiB) and routed
-   traffic to `-00079-8nd`; it started cleanly. **Open: PR #55 (`testing` → `main`)** — merge
-   it once CI is green. Then the signed-in check, when the plan limit has passed: a new chat,
+   traffic to `-00079-8nd`; it started cleanly. PR #55 merged 2026-11-29 (`e6822a4`). Then the signed-in check, when the plan limit has passed: a new chat,
    a stored chat, a project, an upload, Stop, a queued follow-up, an NZ law project.
-2. **Then remove the corpus grants chat no longer needs**: `objectViewer` on the NZ corpus
-   bucket for chat's runtime account and for its project's Compute Engine default account
-   (left from before chat 0076). Check nothing else in that project runs as the default
-   account first (chat's research README has an open item on that account's `editor` role).
+2. **Corpus grants chat no longer needs: removed 2026-11-29.** Both `objectViewer` bindings
+   (chat's runtime account, its project's Compute Engine default account) are gone from the
+   corpus bucket; the only other service running as the default account never read it.
+   The default account's `editor` role in chat's project is chat's own open item.
 3. **Watch** chat's memory at 1 GiB for a week (`run.googleapis.com/container/memory/utilizations`;
    chat 0080 has the query's shape). If a day's p99 stays under ~300 MiB, try gen1 / 512 MiB
    for the faster cold start (chat 0010), checking a PDF read and a photo read on it.
@@ -205,27 +198,9 @@ project and is not in 0007.
   `ToolSpec` gives the server's schema and the page's display phrases, replacing each app's
   hand-kept JavaScript `TOOLS` table.
 
-**The start that exists (uncommitted, untested — 2026-11-29).** The design, so it is not
-redesigned from scratch:
-
-- `AppConfig.iap_allows: Callable[[str], bool] | None`. `None` keeps today's password mode.
-  A callable switches the kit to IAP **and** keeps the app's own access policy: legal passes
-  its allow-list, the clinic app its staff-access record. IAP is the service's only invoker;
-  the header is the identity, and the callable is the second door, as legal's `ALLOWED_EMAILS`
-  is today.
-- In IAP mode `create_app` installs a Flask-Login `request_loader` that reads the header,
-  requires the `accounts.google.com:` issuer, lowercases the address, refuses anything with
-  a `/`, and provisions the user on first sight (`User.from_iap`, a `create` so two cold
-  instances racing cannot duplicate). **A browser cookie is never accepted in IAP mode.**
-- The password blueprints (`auth_bp`: login, signup, password change, logout) are not
-  registered in IAP mode; `/api/csrf` moves out of `auth.py` to a kit route that both modes
-  get. Log out and the password card are hidden by `app_config.iap_allows` in the templates.
-- `ACCOUNT_CREATION_SECRET` is no longer read at import: `constants.invitation_secret()` is
-  called only by the signup route, so an IAP deployment does not need the secret.
-- **Still to do**: run it at all; tests for the loader (issuer, missing header, disallowed
-  user, provisioning race), the routes that are absent, and the cookie refusal; a browser
-  test; then each app's `iap_allows` and deploy shape (`--iap`, no login page). Delete this
-  block when the work is committed or discarded.
+**`iap` is built and committed (2026-11-29, shared-tools `research/0009`).** Still to do per
+app: its `iap_allows` callable and its deploy shape (`--iap`, IAP the only invoker, no login
+page). The tool registration (the second bullet) is not built yet.
 
 ### 2.3 fitness
 

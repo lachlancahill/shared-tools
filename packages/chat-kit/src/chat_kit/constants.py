@@ -110,7 +110,16 @@ def _secret(name: str, *, required: bool) -> str:
 
 # --- Secrets ---
 SECRET_KEY = _secret("FLASK_SECRET_KEY", required=True)
-ACCOUNT_CREATION_SECRET = _secret("ACCOUNT_CREATION_SECRET", required=True)
+
+
+def invitation_secret() -> str:
+    """The signup code. Read only by a password app: an IAP app has no signup page."""
+    return _secret("ACCOUNT_CREATION_SECRET", required=True)
+
+
+# An IAP app run locally has no IAP in front of it, so nobody's header arrives: this
+# address stands in for it. Ignored on Cloud Run, where only IAP may say who is asking.
+LOCAL_IAP_EMAIL = "" if IS_HTTPS_DEPLOYMENT else os.environ.get("LOCAL_IAP_EMAIL", "").lower()
 
 # Provider API keys. Only providers with a key configured are usable; the model
 # list is filtered accordingly at startup so the UI never offers a model we

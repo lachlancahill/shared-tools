@@ -12,6 +12,7 @@ config read it through `current()`, so an unconfigured import fails loudly rathe
 quietly using another app's words.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
 # The kit's own tool families (research/0007 D10). Each is a set of tools, the skill
@@ -56,6 +57,11 @@ class AppConfig:
     # string: the app's own, with `{today}` replaced by the date. `prompt` exposes the
     # kit's sections, so an app can keep some and rewrite others.
     preamble: str | None = None
+    # Sign-in (shared-tools 0007 D5, 0009). None: passwords, the kit's login and
+    # signup pages. A callable: the app sits behind IAP, the user is IAP's header, and the
+    # callable is the app's own second door (an allow-list, a staff-access record), asked
+    # with the lowercased address on every request.
+    iap_allows: Callable[[str], bool] | None = None
 
 
 _current: AppConfig | None = None

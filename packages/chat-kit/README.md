@@ -38,6 +38,12 @@ passes its own as `preamble=` (with `{today}` for the date); `prompt.DATE`, `ANS
 `WORKING`, `WEB_TOOLS` and `TOOL_BUDGET` are there to build one from. `about` adds a layer after
 it, for what the app is for.
 
+**Sign-in** (shared-tools 0009). Passwords by default: the kit's login, signup and invitation
+code. An app behind IAP passes `iap_allows=`, a callable taking the lowercased address and
+saying whether it may come in (its allow-list or staff record): the user is IAP's
+`X-Goog-Authenticated-User-Email`, made on first sight, and the password pages are gone.
+Deploy it with IAP as the only invoker.
+
 **The environment** is what differs by deployment, read by `chat_kit.constants` at
 import:
 
@@ -48,7 +54,9 @@ import:
 | `ADMIN_USERNAME` | none | The one account that sees the admin console |
 | `WORKSPACE_BUCKET`, `SANDBOX_BASE_URL` | unset | Both set: projects and the code environment |
 | `IMAGES_BUCKET` | unset | Attached and generated pictures |
-| `FLASK_SECRET_KEY`, `ACCOUNT_CREATION_SECRET` | required | From the environment, or Secret Manager locally |
+| `FLASK_SECRET_KEY` | required | From the environment, or Secret Manager locally |
+| `ACCOUNT_CREATION_SECRET` | required by a password app | The signup code; an IAP app never reads it |
+| `LOCAL_IAP_EMAIL` | unset | An IAP app run locally: who is signed in. Ignored on Cloud Run |
 | `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `DEEPINFRA_API_KEY`, `TOGETHER_API_KEY`, `BRAVE_API_KEY` | optional | A provider with no key has its models hidden |
 
 The ChatGPT plan connection is shared by every app (`constants.PLAN_*`, shared-tools 0005).

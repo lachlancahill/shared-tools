@@ -79,9 +79,11 @@ def index():
     drawn from what is in the image and asks `/api/bootstrap` for the rest. The
     signed session cookie is enough to draw an empty page: every route that returns
     anyone's data still loads the user. `current_user` is asked only when the session
-    holds nobody, which is how Flask-Login restores a remembered sign-in.
+    holds nobody, which is how Flask-Login restores a remembered sign-in. An IAP app's
+    session names nobody (shared-tools 0009), so there the header is always asked.
     """
-    if "_user_id" not in session and not current_user.is_authenticated:
+    session_names_someone = config.current().iap_allows is None and "_user_id" in session
+    if not session_names_someone and not current_user.is_authenticated:
         return current_app.login_manager.unauthorized()
     return render_template(
         "index.html",
