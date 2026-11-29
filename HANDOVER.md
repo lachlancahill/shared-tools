@@ -14,10 +14,10 @@ appendix**: `../lachlancahill-com-chat/HANDOVER-chat-kit.md`.
 
 | App | Serving | Built, not deployed | Record |
 |---|---|---|---|
-| chat | production `-00079-8nd`, testing `-testing-00242-8g7` | the kit's bar, `4096b16` on `testing` | chat 0079, 0080 |
-| legal-assistant | `legal-assistant-00028-vt8` | the kit's bar, legal `663bcd7` | legal 0045, 0046 |
-| fitness | `fitness-00020-gmg` | the kit's bar, fitness `75f5035` | fitness 0016, 0017 |
-| moving-house | `moving-house-00044-b4m` | the kit's bar, moving-house `0adf7e1` | moving-house 0034, 0035 |
+| chat | production `-00081-sf6` (chat `0740974`, kit `4dfbfba`); testing `-testing-00242-8g7` still the old menus | — | chat 0079, 0080 |
+| legal-assistant | `legal-assistant-00029-pbd` (legal `79e523f`, kit `4dfbfba`) | — | legal 0045, 0046 |
+| fitness | `fitness-00021-5jv` (fitness `efa605b`, kit `4dfbfba`) | — | fitness 0016, 0017 |
+| moving-house | `moving-house-00045-2wh` (moving-house `6ba92c8`, kit `4dfbfba`) | — | moving-house 0034, 0035 |
 | the clinic app | `-00174-yuv` (`ac6dbbf`, chat-kit `4dfbfba`): the bar, the pills, the bar's fixes | — | its 0208–0211 |
 
 Shared infrastructure: project `shared-services-lc` (us-central1) runs `nz-law` (chat
@@ -28,7 +28,7 @@ Lachlan's direction (2026-11-29): centralise heavily. A part stays in an app onl
 
 The kit's records from the last three sessions: 0017 (one bar on every page), 0018 (an app's
 own controls on a new chat; `starters` is gone), 0019 (a page drawing its own tabs; the theme
-cookie is the theme showing). The other apps' bars pick up 0019 at their next pin.
+cookie is the theme showing). Every app serves the kit's bar at `4dfbfba` (0017-0019) since 2026-11-30, deployed with traffic: Lachlan develops on production for all of them now.
 
 ## Next sessions (Lachlan, 2026-11-30)
 
@@ -48,8 +48,7 @@ now, to keep it simple and fast. His checks of it are in section B.
 
 No signed-in turn has run through IAP or a password login on any production app since its
 move. Each was checked by its start-up log and, for fitness and moving-house, a real turn
-run locally against production data. Deploy each app's bar (table above) as part of its
-check.
+run locally against production data. Each app's bar is deployed (table above); its check is on the live app.
 
 - **chat production**: a new chat, a stored chat, a project, an upload, Stop, a queued
   follow-up, an NZ law project.
@@ -62,13 +61,10 @@ check.
   the menu (Settings, theme, Admin, the app's links), and on a real phone the tabs scrolling
   with the current one in view. Fitness: no bar on a session in progress. Legal: Feedback
   opens the note on a tutor page and lands on the backlog from the chat.
-- **The clinic app**, after section A: a stored conversation with a chart and an export (the
-  link builds the file); a project's `PROJECT.md` read by a turn; an attachment's `upload_N`
-  table; `run_python` on the sandbox (its first cold start); the mic; a pill's pack, named by
-  its choices; its staff's own device (`light-dark()` needs Safari 17.5). The old
-  `conversations`, `projects`, `uploads`, `suggestions` and `preferences` in its default
-  database, and the old uploads bucket's originals, stay until this passes. Then delete them
-  and its `scripts/migrate_ask_to_chat_kit.py`.
+- **The clinic app**: checked on a phone and taken as passed (Lachlan, 2026-11-30). Owed:
+  delete the old `conversations`, `projects`, `uploads`, `suggestions` and `preferences` in
+  its default database, the old uploads bucket's originals, and its
+  `scripts/migrate_ask_to_chat_kit.py`.
 - **GitHub Support**: ask it to purge the cached old commits from the billing-id history
   rewrite (old `ab776fe`, `d6989fa`, `9b13d16` are still resolvable by SHA). Then re-verify
   from a fresh mirror, and delete `.git/chat-rollout-scrub-path` and the directory it names.
