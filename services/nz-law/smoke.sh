@@ -7,7 +7,8 @@
 # Usage: ./services/nz-law/smoke.sh testing | production
 set -euo pipefail
 source "$(dirname "$0")/../config.sh"
-SERVICE="nz-law$([[ "${1:-testing}" == "testing" ]] && echo -testing)"
+SERVICE="nz-law"
+if [[ "${1:-testing}" == "testing" ]]; then SERVICE="nz-law-testing"; fi
 URL="$(gcloud run services describe "${SERVICE}" --project="${PROJECT}" --region="${REGION}" \
   --format='value(status.url)')"
 TOKEN="$(gcloud auth print-identity-token)"
