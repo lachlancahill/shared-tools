@@ -54,7 +54,7 @@ if [[ "${BOOTSTRAP}" == "--bootstrap" ]]; then
       --display-name="NZ law service"
   fi
   gcloud storage buckets add-iam-policy-binding "${CORPUS_BUCKET}" \
-    --member="serviceAccount:${SA}" --role=roles/storage.objectViewer >/dev/null
+    --member="serviceAccount:${SA}" --role=roles/storage.objectViewer --condition=None >/dev/null
   if ! gcloud secrets describe DEEPINFRA_API_KEY --project="${PROJECT}" >/dev/null 2>&1; then
     # The same DeepInfra account as the legal app, copied without printing it.
     gcloud secrets versions access latest --secret=DEEPINFRA_API_KEY --project=nca-tutor-lc |
