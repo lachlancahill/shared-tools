@@ -109,7 +109,8 @@ export function markSources(answer) {
   const linked = new Map();
   for (const link of answer.querySelectorAll('.message-content a[href]')) {
     const key = normalise(link.href);
-    if (!key || link.closest('.citation-marks')) continue;
+    // A placed card's link is the app's own (shared-tools 0016 D1), not one the model wrote.
+    if (!key || link.closest('.citation-marks, [data-placed]')) continue;
     nameBareLink(link);
     const state = stateOf(record, key);
     const entry = linked.get(key) || { url: link.href, state, title: titleOf(record, key, link) };

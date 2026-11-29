@@ -40,11 +40,13 @@ BOOTSTRAP="${7:-}"
 # a cost circuit-breaker on the most expensive thing an app runs.
 MAX_INSTANCES=3
 SANDBOX_SA="chat-sandbox@${PROJECT}.iam.gserviceaccount.com"
-# Egress off is Direct VPC egress for all traffic into a network with no route out:
-# no Cloud NAT, so nothing public answers. Private Google Access on the subnet keeps
-# Cloud Storage, which the sandbox reads each workspace from with its scoped token.
-NETWORK="default"
-SUBNET="default"
+# Egress off is Direct VPC egress for all traffic into a network of the sandbox's own with
+# no route out: no Cloud NAT and no firewall rule, so nothing public answers. Private Google
+# Access on its subnet keeps Cloud Storage, which the sandbox reads each workspace from with
+# its scoped token. Created by --bootstrap; a /26 is what Direct VPC egress asks for.
+NETWORK="chat-sandbox"
+SUBNET="chat-sandbox"
+SUBNET_RANGE="10.8.0.0/26"
 
 case "${EGRESS}" in
   open) NETWORK_ANNOTATIONS="" ;;
@@ -67,6 +69,17 @@ if [[ "${BOOTSTRAP}" == "--bootstrap" ]]; then
   gcloud storage buckets describe "gs://${WORKSPACE_BUCKET}" --project="${PROJECT}" >/dev/null 2>&1 ||
     gcloud storage buckets create "gs://${WORKSPACE_BUCKET}" --project="${PROJECT}" \
       --location="${REGION}" --uniform-bucket-level-access
+fi
+
+if [[ "${EGRESS}" == "off" && "${BOOTSTRAP}" == "--bootstrap" ]]; then
+  gcloud services enable compute.googleapis.com --project="${PROJECT}"
+  gcloud compute networks describe "${NETWORK}" --project="${PROJECT}" >/dev/null 2>&1 ||
+    gcloud compute networks create "${NETWORK}" --project="${PROJECT}" --subnet-mode=custom
+  gcloud compute networks subnets describe "${SUBNET}" --project="${PROJECT}" \
+    --region="${REGION}" >/dev/null 2>&1 ||
+    gcloud compute networks subnets create "${SUBNET}" --project="${PROJECT}" \
+      --network="${NETWORK}" --region="${REGION}" --range="${SUBNET_RANGE}" \
+      --enable-private-ip-google-access
 fi
 
 if [[ "${EGRESS}" == "off" ]]; then
@@ -92,9 +105,13 @@ gcloud builds submit . --project="${PROJECT}" --tag="${IMAGE}" --quiet
 
 # --- Shape: the whole service, declaratively (service.yaml) ---
 RENDERED="$(mktemp)"
-trap 'rm -f "${RENDERED}"' EXIT
-awk -v annotations="${NETWORK_ANNOTATIONS}" '
-  /__NETWORK_ANNOTATIONS__/ { if (annotations != "") print annotations; next }
+ANNOTATIONS="$(mktemp)"
+trap 'rm -f "${RENDERED}" "${ANNOTATIONS}"' EXIT
+printf '%s' "${NETWORK_ANNOTATIONS}" > "${ANNOTATIONS}"
+# The network lines, or none, in place of the placeholder line: awk reads them from a file,
+# because a value it is handed with -v may not hold a newline.
+awk -v file="${ANNOTATIONS}" '
+  /__NETWORK_ANNOTATIONS__/ { while ((getline line < file) > 0) print line; next }
   { print }
 ' service.yaml | sed \
   -e "s|__SERVICE__|${SERVICE}|g" \

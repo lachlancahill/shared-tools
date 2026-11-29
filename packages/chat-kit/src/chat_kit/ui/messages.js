@@ -237,6 +237,8 @@ export function createMessages({ tools, detail, breaks, makeMark, markdownQuesti
     if (node === last) return false;
     node._own = true;
     if (segment.ref) {
+      // A card's own links are the app's, never words of the answer (sources.js).
+      node.dataset.placed = segment.ref;
       message._placed ??= new Map();
       message._placed.set(segment.ref, node);
       for (const body of message._timeline.querySelectorAll('.message-content')) place(body);
