@@ -58,6 +58,10 @@ def test_on_a_phone_the_tabs_scroll_and_the_chat_fits_under_them(browser, house_
     current = page.locator('.kit-nav-tabs [aria-current="page"]')
     expect(current).to_have_text("Assistant")
     expect(current).to_be_in_viewport(ratio=1)
+    # Scrolled to the end, the last tab clears the edge's fade (nav.css).
+    tabs.evaluate("t => { t.scrollLeft = t.scrollWidth; }")
+    last, strip = page.locator(".kit-nav-tabs a").last.bounding_box(), tabs.bounding_box()
+    assert last["x"] + last["width"] <= strip["x"] + strip["width"] - 19
     # The page itself never scrolls sideways or down: the chat is a frame under the bar.
     assert page.evaluate("() => document.documentElement.scrollWidth") == 390
     expect(page.locator("#composer")).to_be_in_viewport(ratio=1)
