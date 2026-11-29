@@ -53,6 +53,9 @@ class Skill:
     summary: str
     prose: str
     tools: tuple[str, ...] = ()
+    # What the page calls it when a chat starts with it loaded ("Criminal law"). Only a
+    # skill an app starts chats with needs one; the name stands in otherwise.
+    title: str = ""
 
 
 # --- the prose that moved out of the preamble -----------------------------------------
@@ -350,7 +353,7 @@ a time, preserves page numbers and saves the results. It shares read_photo's
 # Named here so the route and the registry agree on the spelling.
 ATTACHMENTS = "attachments"
 
-SKILLS: tuple[Skill, ...] = (
+KIT_SKILLS: tuple[Skill, ...] = (
     Skill(nz_skill.NAME, nz_skill.SUMMARY, nz_skill.prose(), tuple(t.name for t in nz_skill.TOOLS)),
     Skill(
         photo_skill.NAME,
@@ -405,7 +408,20 @@ SKILLS: tuple[Skill, ...] = (
     ),
 )
 
+# The kit's skills, then the app's own (`use`). Filled in place, like `tools.TOOLS_BY_NAME`.
+SKILLS: tuple[Skill, ...] = KIT_SKILLS
 SKILLS_BY_NAME: dict[str, Skill] = {skill.name: skill for skill in SKILLS}
+
+
+def use(app: config.AppConfig) -> None:
+    """Register the app's own skills after the kit's (shared-tools 0010)."""
+    global SKILLS
+    clashes = sorted({s.name for s in app.app_skills} & {s.name for s in KIT_SKILLS})
+    if clashes:
+        raise ValueError(f"The app's skills reuse names the kit has: {clashes}")
+    SKILLS = KIT_SKILLS + tuple(app.app_skills)
+    SKILLS_BY_NAME.clear()
+    SKILLS_BY_NAME.update({skill.name: skill for skill in SKILLS})
 
 
 def carrying(tool: str) -> Skill | None:

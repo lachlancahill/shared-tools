@@ -38,6 +38,13 @@ passes its own as `preamble=` (with `{today}` for the date); `prompt.DATE`, `ANS
 `WORKING`, `WEB_TOOLS` and `TOOL_BUDGET` are there to build one from. `about` adds a layer after
 it, for what the app is for.
 
+**The app's own tools and skills** (shared-tools 0010). `app_tools=` takes the kit's
+`ToolSpec`s and `app_skills=` its `Skill`s; they are registered after the kit's. A tool
+runs with the kit's `ToolContext` as its last argument, and its `display=Display(...)` is
+how the page names it. A tool naming a skill is carried by it. A page starts a chat for a
+purpose by linking to `/?skill=<name>&q=<words>`: the skill is loaded before the first
+answer, and the words wait in the composer.
+
 **Sign-in** (shared-tools 0009). Passwords by default: the kit's login, signup and invitation
 code. An app behind IAP passes `iap_allows=`, a callable taking the lowercased address and
 saying whether it may come in (its allow-list or staff record): the user is IAP's

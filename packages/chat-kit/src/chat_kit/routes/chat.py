@@ -30,6 +30,7 @@ from chat_kit import (
     images,
     legal,
     naming,
+    skills,
     tool_groups,
     workspace_files,
 )
@@ -38,7 +39,7 @@ from chat_kit.data.users import User
 from chat_kit.llm import AVAILABLE_MODELS, generate_title, get_model
 from chat_kit.llm.models import ModelSpec
 from chat_kit.prompt import build_system_prompt
-from chat_kit.tools import tools_for
+from chat_kit.tools import display_table, tools_for
 from chat_kit.turn import context_room, estimate_tokens, message_chars, offered
 
 logger = logging.getLogger(__name__)
@@ -95,6 +96,10 @@ def index():
             # disabled when no sandbox service is configured, because a toggle that
             # cannot do anything is worse than no toggle.
             "code_available": bool(constants.SANDBOX_BASE_URL),
+            # The app's own tools' names on the page, and what to call a skill a chat
+            # was started with (shared-tools 0010).
+            "tool_display": display_table(),
+            "skill_titles": {skill.name: skill.title or skill.name for skill in skills.SKILLS},
             **_new_chat_settings(None),
         },
         # Projects need the sandbox and the bucket (research/0052). Without

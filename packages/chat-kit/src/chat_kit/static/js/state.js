@@ -47,6 +47,9 @@ export const state = {
   // True until the user's own settings have arrived (startup.js). Nothing is sent
   // before then: it would go out with the wrong model and prompt.
   starting: true,
+  // Skills a new chat starts with, from a page that opened it for a purpose
+  // (`/?skill=<name>`, shared-tools 0010). Sent with its first message only.
+  startSkills: [],
   // No send until navigation has resolved the project and conversation settings.
   navigating: true,
   sidebarToken: 0,

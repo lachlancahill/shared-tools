@@ -119,9 +119,16 @@ def create_conversation(
     project_context: dict[str, Any] | None = None,
     tool_groups: tuple[str, ...] = (),
     title_prompt: str | None = None,
+    skills: tuple[str, ...] = (),
 ) -> Conversation:
-    """Create a conversation and return it."""
+    """
+    Create a conversation and return it.
+
+    Its loaded skills start as its project's tool groups (each group is a skill) and the
+    skills it was started with.
+    """
     conversation_id = str(uuid4())
+    loaded = tuple(dict.fromkeys(tool_groups + skills))
     now = datetime.now(UTC)
     get_db().collection(CONVERSATIONS).document(conversation_id).set(
         {
@@ -136,7 +143,7 @@ def create_conversation(
             "project_id": project_id,
             "project_context": project_context,
             "tool_groups": list(tool_groups),
-            "skills": list(tool_groups),
+            "skills": list(loaded),
             "title_state": "pending" if title_prompt is not None else "done",
             "title_prompt": title_prompt,
             "created_at": now,
@@ -156,7 +163,7 @@ def create_conversation(
         project_id=project_id,
         project_context=project_context,
         tool_groups=tool_groups,
-        skills=tool_groups,
+        skills=loaded,
         title_state="pending" if title_prompt is not None else "done",
     )
 

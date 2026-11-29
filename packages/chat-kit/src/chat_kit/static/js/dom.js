@@ -23,6 +23,8 @@ export const el = {
   codeChip: byId('code-chip'),
   promptChip: byId('prompt-chip'),
   activePrompt: byId('active-prompt'),
+  skillChip: byId('skill-chip'),
+  skillNames: byId('skill-names'),
   contextMeter: byId('context-meter'),
   contextFill: byId('context-fill'),
   modelName: byId('model-name'),

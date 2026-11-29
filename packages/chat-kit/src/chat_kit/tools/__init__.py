@@ -25,7 +25,7 @@ import inspect
 import json
 import logging
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 
 from nz_law import skill as nz_skill
 from photo_ocr import skill as photo_skill
@@ -79,6 +79,29 @@ logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
+class Display:
+    """
+    How the page names an app's tool in its folded lines of work (shared-tools 0010).
+
+    The kit's own tools are named in `static/js/tools.js`; an app's are named here, beside
+    the schema, and reach the page in its settings, so an app keeps no JavaScript table.
+    """
+
+    # One of the kit's icons (`static/icons.svg`).
+    icon: str
+    # While it runs, and on its step once it has: "Searching the law", "Searched".
+    now: str
+    done: str
+    # What it adds to the folded line: once, and `#` times ("read # sources").
+    one: str
+    many: str = ""
+    # The argument that says what a call is working on, shown after the words.
+    detail: str = ""
+    # Another tool it is counted with on the folded line, if any.
+    counted_with: str = ""
+
+
+@dataclass(frozen=True)
 class ToolSpec:
     """
     One callable tool: what the model is told about it, and what runs.
@@ -102,6 +125,8 @@ class ToolSpec:
     # The kit's tool family it belongs to (config.TOOL_FAMILIES), for a tool sent
     # without a skill. A tool a family's skill carries belongs to that family already.
     family: str | None = None
+    # How the page names it: an app's tools only (the kit's are in static/js/tools.js).
+    display: Display | None = None
 
     @property
     def offered(self) -> bool:
@@ -170,7 +195,7 @@ def use_skill_tool(name: str, arguments: dict, context: "ToolContext") -> str:
     return context.fail(result.content) if result.failed else result.content
 
 
-TOOLS: tuple[ToolSpec, ...] = (
+KIT_TOOLS: tuple[ToolSpec, ...] = (
     (
         ToolSpec(
             name="web_search",
@@ -453,15 +478,42 @@ CODE_TOOLS: tuple[ToolSpec, ...] = (
     ),
 )
 
-TOOLS_WITH_CODE: tuple[ToolSpec, ...] = TOOLS + CODE_TOOLS
-
 USE_SKILL_TOOL = "use_skill_tool"
+
+# The registry as this app has it: the kit's tools, then the app's own after them
+# (`use`, from `config.configure`), so the kit's keep their place in the serialised
+# block. Until an app is configured, the kit's alone.
+TOOLS: tuple[ToolSpec, ...] = KIT_TOOLS
+TOOLS_WITH_CODE: tuple[ToolSpec, ...] = TOOLS + CODE_TOOLS
 
 # Dispatch is over everything: a model that has been sent the code tools may call
 # them, and one that has not cannot - but `run_tool` should never be the place
 # that decides, or a stale tool call becomes an unknown-tool error instead of the
-# real one.
+# real one. Filled in place, so a module that imported it sees the app's tools.
 TOOLS_BY_NAME: dict[str, ToolSpec] = {t.name: t for t in TOOLS_WITH_CODE}
+
+
+def use(app: config.AppConfig) -> None:
+    """
+    Register the app's own tools after the kit's (shared-tools 0010).
+
+    A name the kit already uses is refused: one name would dispatch to one of the two
+    and the model would be told about the other.
+    """
+    global TOOLS, TOOLS_WITH_CODE
+    clashes = sorted({t.name for t in app.app_tools} & {t.name for t in KIT_TOOLS + CODE_TOOLS})
+    if clashes:
+        raise ValueError(f"The app's tools reuse names the kit has: {clashes}")
+    TOOLS = KIT_TOOLS + tuple(app.app_tools)
+    TOOLS_WITH_CODE = TOOLS + CODE_TOOLS
+    TOOLS_BY_NAME.clear()
+    TOOLS_BY_NAME.update({t.name: t for t in TOOLS_WITH_CODE})
+    _sent.clear()
+
+
+def display_table() -> dict[str, dict]:
+    """The app's tools' names for the page (`static/js/tools.js` adds them to its own)."""
+    return {spec.name: asdict(spec.display) for spec in TOOLS if spec.display is not None}
 
 
 # The two lists actually sent: the registry minus the tools skills carry

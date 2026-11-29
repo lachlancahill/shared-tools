@@ -123,3 +123,23 @@ def test_citations_are_marked_after_the_chat_is_on_screen(chat, backend):
     expect(panel).to_contain_text("1 recognized")
     expect(chat.page.locator(".citation-mark")).to_have_count(1)
     expect(chat.page.locator(".source-mark")).to_have_count(1)
+
+
+def test_a_chat_opened_for_a_purpose_starts_with_its_skill(chat, backend):
+    """`/?skill=&q=` (shared-tools 0010): the skill is shown, sent once, and can be dropped."""
+    chat.page.goto(f"{chat.base}/?skill=images&q=Draw%20a%20boat")
+    expect(chat.page.locator("#account-name")).to_have_text(USER["username"])
+    chip = chat.page.locator("#skill-chip")
+    expect(chip).to_have_text("images")
+    expect(chat.box).to_have_value("Draw a boat")
+    chat.start("Draw a boat")
+    assert chat.payload()["skills"] == ["images"]
+    expect(chip).to_be_hidden()
+
+    # Dropped before sending, it is not sent.
+    chat.page.goto(f"{chat.base}/?skill=images")
+    expect(chat.page.locator("#account-name")).to_have_text(USER["username"])
+    chip.click()
+    expect(chip).to_be_hidden()
+    chat.start("Hello")
+    assert chat.payload()["skills"] == []

@@ -10,6 +10,7 @@ import { showCitationCheck } from './citations.js';
 import {
   clearAttachments,
   draftProblem,
+  drawSettings,
   setDraft,
   setGenerating,
   setStopping,
@@ -154,6 +155,8 @@ function startTurn(sent, fields) {
     // Read by the server only for a new conversation; an existing one already
     // has its project.
     project_id: state.project?.id || null,
+    // Likewise only for a new conversation (shared-tools 0010).
+    skills: state.startSkills,
     ...fields,
   };
 
@@ -187,6 +190,8 @@ function startTurn(sent, fields) {
       // reload mid-answer comes back to it.
       setUrl(data.conversation_id);
       if (data.is_new) {
+        state.startSkills = [];
+        drawSettings();
         setTitle(data.name);
         // The row is already durable. Show it before waiting on another list
         // request, then refine its name independently of this long SSE stream.

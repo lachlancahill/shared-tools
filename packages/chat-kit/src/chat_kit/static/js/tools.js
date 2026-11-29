@@ -1,7 +1,12 @@
 /**
  * What this app's tools are called, for the folded lines of work that chat-ui draws
  * (research/0075 D11, 0078). A tool not listed still draws, as "Used a tool".
+ *
+ * The kit's own tools are named here. An app's are named in Python beside their schemas
+ * (`tools.Display`, shared-tools 0010) and arrive in the page's settings.
  */
+
+import { pageSettings } from './models.js';
 
 // Its icon, the words while it runs, the words on its step once it has, what it adds
 // to the folded line for `n` of them, and the tool it is counted with, if another.
@@ -48,6 +53,10 @@ export const TOOLS = {
   nz_cases_citing: tool('scale', 'Finding cases citing', 'Found cases citing', () => 'traced citations'),
   nz_cases_citing_provision: tool('scale', 'Finding cases citing', 'Found cases citing', () => 'traced citations', 'nz_cases_citing'),
   nz_case_links: tool('scale', 'Tracing links from', 'Traced links from', () => 'traced citations', 'nz_cases_citing'),
+  ...Object.fromEntries(Object.entries(pageSettings.tool_display).map(([name, shown]) => [name, {
+    ...tool(shown.icon, shown.now, shown.done, (n) => some(n, shown.one, shown.many || shown.one), shown.counted_with || undefined),
+    detail: shown.detail,
+  }])),
 };
 
 /**
@@ -56,7 +65,9 @@ export const TOOLS = {
  * The arguments are the model's and this runs before they are validated, so
  * `paragraphs` is checked rather than assumed to be a list.
  */
-export function toolDetail(args) {
+export function toolDetail(args, name) {
+  const own = TOOLS[name]?.detail;
+  if (own) return String(args?.[own] ?? '');
   const subject = args?.query || args?.url || args?.command || args?.path || args?.prompt
     || args?.citation || args?.case || args?.provision || args?.image || args?.name || '';
   const paragraphs = Array.isArray(args?.paragraphs) && args.paragraphs.length

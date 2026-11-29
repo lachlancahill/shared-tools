@@ -12,7 +12,7 @@ import logging
 from flask import Blueprint, Response, abort, jsonify, request, stream_with_context
 from flask_login import current_user, login_required
 
-from chat_kit import attachments, constants, images, naming, tool_groups, uploads
+from chat_kit import attachments, constants, images, naming, skills, tool_groups, uploads
 from chat_kit.data import conversations, live, projects
 from chat_kit.data.users import User
 from chat_kit.llm import ChatMessage, get_model
@@ -127,6 +127,19 @@ def chat() -> Response:
                 "stop it, before starting another."
             )
 
+    # The skills a new chat starts with (shared-tools 0010): a page that opens a chat for
+    # a purpose - a subject's framework, a debrief - names them, and they are loaded as if
+    # the model had loaded them, so its first answer already follows them. Only skills
+    # this chat could load itself.
+    starting_skills: tuple[str, ...] = ()
+    if is_new and payload.get("skills"):
+        groups = tool_groups.enabled(project.tool_groups, user.username) if project else ()
+        loadable = {skill.name for skill in skills.visible(groups)}
+        asked = payload["skills"]
+        if not isinstance(asked, list) or not all(name in loadable for name in asked):
+            return _error("This chat was started with a skill that does not exist.")
+        starting_skills = tuple(dict.fromkeys(asked))
+
     # Editing a message replaces it and everything after it (research/0054). All
     # of it is checked here, before anything is written; the cut itself waits
     # until the turn is certain to start, so a refusal below loses nothing.
@@ -176,6 +189,7 @@ def chat() -> Response:
             project_context=project_context,
             tool_groups=tool_groups.enabled(project.tool_groups, user.username) if project else (),
             title_prompt=title_prompt,
+            skills=starting_skills,
         )
     else:
         conversations.update_conversation_settings(

@@ -14,6 +14,11 @@ quietly using another app's words.
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from chat_kit.skills import Skill
+    from chat_kit.tools import ToolSpec
 
 # The kit's own tool families (research/0007 D10). Each is a set of tools, the skill
 # that documents them and the part of the system prompt that mentions them; an app
@@ -62,6 +67,11 @@ class AppConfig:
     # callable is the app's own second door (an allow-list, a staff-access record), asked
     # with the lowercased address on every request.
     iap_allows: Callable[[str], bool] | None = None
+    # The app's own tools and skills, about its own data (shared-tools 0010), registered
+    # after the kit's. A tool with `skill=None` is sent on every call; one naming a skill
+    # is carried by it, as the kit's are. Each tool's `display` names it on the page.
+    app_tools: tuple["ToolSpec", ...] = ()
+    app_skills: tuple["Skill", ...] = ()
 
 
 _current: AppConfig | None = None
@@ -78,11 +88,36 @@ def configure(config: AppConfig) -> None:
         raise ValueError("The app offers nz-law, so it needs NZ_LAW_URL: the NZ law service.")
     global _current
     _current = config
-    # The model registry is derived from it, so it is rebuilt here rather than
-    # read off the config on every call.
+    # The model, tool and skill registries are derived from it, so they are rebuilt
+    # here rather than read off the config on every call.
+    from chat_kit import skills, tools
     from chat_kit.llm import models
 
     models.use(config)
+    tools.use(config)
+    skills.use(config)
+    _check_app_registry(config)
+
+
+def _check_app_registry(config: AppConfig) -> None:
+    """
+    The app's tools and skills agree with each other, or the app does not start.
+
+    The kit's own two registries are held together by its tests; an app's are checked
+    here, because a skill naming a tool nobody registered would be loaded and then
+    fail on every call.
+    """
+    from chat_kit import skills, tools
+
+    for skill in config.app_skills:
+        for name in skill.tools:
+            spec = tools.TOOLS_BY_NAME.get(name)
+            if spec is None or spec.skill != skill.name:
+                raise ValueError(f"Skill {skill.name!r} carries {name!r}, which is not its tool.")
+    for spec in config.app_tools:
+        carrier = skills.SKILLS_BY_NAME.get(spec.skill) if spec.skill else None
+        if spec.skill and (carrier is None or spec.name not in carrier.tools):
+            raise ValueError(f"Tool {spec.name!r} names skill {spec.skill!r}, which lacks it.")
 
 
 def current() -> AppConfig:

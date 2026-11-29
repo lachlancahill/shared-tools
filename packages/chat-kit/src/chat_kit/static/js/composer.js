@@ -10,7 +10,7 @@ import { el } from './dom.js';
 import { describeBytes, formatTokens } from './format.js';
 import { icon, iconButton } from './icons.js';
 import { effortName, modelById, pageSettings } from './models.js';
-import { state } from './state.js';
+import { NEW_CONVERSATION, state } from './state.js';
 import { setStreaming } from './transcript.js';
 import { showToast } from './ui.js';
 
@@ -110,6 +110,12 @@ export function drawSettings() {
   el.codeChip.title = state.project
     ? 'The code environment is always on in a project'
     : 'The model can run code. Press to turn off';
+
+  // The skills a new chat was opened with: shown, so pressing it starts without them.
+  const starting = state.conversationId === NEW_CONVERSATION ? state.startSkills : [];
+  el.skillChip.hidden = !starting.length;
+  el.skillNames.textContent = starting.map((name) => pageSettings.skill_titles[name] || name).join(', ');
+  el.skillChip.title = 'This chat starts with these instructions loaded. Press to start without';
 
   // The newest reasoning models reject a temperature outright.
   el.temperature.disabled = !model.supports_temperature;
@@ -526,6 +532,10 @@ function openPromptDialog() {
 }
 el.promptItem.addEventListener('click', openPromptDialog);
 el.promptChip.addEventListener('click', openPromptDialog);
+el.skillChip.addEventListener('click', () => {
+  state.startSkills = [];
+  drawSettings();
+});
 el.systemPrompt.addEventListener('input', () => {
   settings.systemPrompt = el.systemPrompt.value;
   drawSettings();

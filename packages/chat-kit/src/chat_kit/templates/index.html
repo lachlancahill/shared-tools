@@ -79,6 +79,7 @@
           {# State that is not the default shows; the rest waits in the menu. #}
           <button type="button" id="code-chip" class="chip" hidden>{{ ui.icon('terminal') }}<span>Code</span></button>
           <button type="button" id="prompt-chip" class="chip" hidden>{{ ui.icon('file-text') }}<span id="active-prompt"></span></button>
+          <button type="button" id="skill-chip" class="chip" hidden>{{ ui.icon('book-open') }}<span id="skill-names"></span></button>
           <span class="spacer"></span>
           {# How full the conversation is: a ring that fills towards the point the
              model refuses the next turn. A button so a touch screen, which has no

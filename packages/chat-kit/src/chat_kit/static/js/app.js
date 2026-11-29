@@ -76,6 +76,7 @@ window.addEventListener('popstate', () =>
 
 function newChat() {
   closeDrawer();
+  state.startSkills = [];
   // Always outside any project: "New chat" under a project is how to start one in it.
   openConversation(NEW_CONVERSATION, { push: true });
   el.input.focus();
@@ -124,6 +125,12 @@ if (!ENTER_MAKES_NEWLINE) {
 }
 
 /* --------------------------------------------------------------------- start */
+
+// A page that opens a chat for a purpose links to `/?skill=<name>&q=<words>`: the chat
+// starts with those skills loaded and the words ready to send (shared-tools 0010).
+const opening = new URLSearchParams(window.location.search);
+state.startSkills = opening.getAll('skill');
+if (opening.get('q')) setDraft(opening.get('q'));
 
 drawTheme();
 drawSettings();

@@ -33,7 +33,7 @@ function formatSeconds(seconds) {
  * what `n` of them add to the folded line, and `as` another tool it is counted with.
  * `running(detail)`, if given, is the folded line while it runs ("Reading example.com"),
  * which is `now` otherwise. A tool not listed still draws, as "Used a tool".
- * `detail(args)` is what a call is working on, in a line; the arguments are the
+ * `detail(args, name)` is what a call is working on, in a line; the arguments are the
  * model's, and may be anything.
  */
 export function createActivity({ tools, detail }) {
@@ -193,7 +193,7 @@ export function createActivity({ tools, detail }) {
   /** A tool has started. Returns its step, for finishing it. */
   function addTool(message, { name, arguments: args }) {
     closeThinking(message);
-    return addStep(message, name, detail(args || {}));
+    return addStep(message, name, detail(args || {}, name));
   }
 
   // Results arrive in the order the calls were made.

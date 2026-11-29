@@ -200,7 +200,8 @@ project and is not in 0007.
 
 **`iap` is built and committed (2026-11-29, shared-tools `research/0009`).** Still to do per
 app: its `iap_allows` callable and its deploy shape (`--iap`, IAP the only invoker, no login
-page). The tool registration (the second bullet) is not built yet.
+page). **The tool registration and "a chat started with a skill loaded" are built too**
+(`research/0010`): `AppConfig.app_tools`/`app_skills`, `ToolSpec.display`, `/?skill=&q=`.
 
 ### 2.3 fitness
 

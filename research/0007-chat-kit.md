@@ -245,7 +245,7 @@ connection drops.
 |---|---|---|
 | The app supplies its preamble | **The kit keeps the preamble; the app adds an optional `about` layer** after it. *Revised the same day by D10: the kit's preamble follows the families the app offers, and an app may replace it* | Chat's preamble turned out to be all about the kit's features - web tools and how they fail, the tool budget, "About you", working on a user's material. Each app writing its own would lose that. Chat's `about` is empty, so its prompt is byte-identical and no cached prefix moved |
 | The app supplies its model menu | **The kit holds every model and how it is shown** (name, menu levels, blank position, ceiling); the app names which ids it offers, in order, its default and its title model | How a model is driven is a measured fact (llm-catalogue) plus one judgement that is the same in every app. Retired-id successors are the kit's too |
-| Hooks for an app's own tools and skills | **Not built yet** | Chat has none of its own; they are built with fitness, the first app that has (Order step 3) |
+| Hooks for an app's own tools and skills | **Not built yet**. *Built since: 0010* | Chat has none of its own; they are built with fitness, the first app that has (Order step 3) |
 | `iap` sign-in | Not built. *Built since: 0009* | Same: built with its first consumer |
 | NZ law and photo OCR as an app's groups | **In the kit**, with legal-core, legal-corpus and photo-ocr as its dependencies. *Off by default since D10; NZ law to become a service (D11)* | Two apps use NZ law. Imported lazily, so they cost an app image size, not start time. Revisit if an image gets slow to build |
 
