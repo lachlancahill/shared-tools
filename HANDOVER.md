@@ -18,7 +18,7 @@ appendix**: `../lachlancahill-com-chat/HANDOVER-chat-kit.md`.
 | legal-assistant | yes | `legal-assistant-00028-vt8` (legal `290d899`, shared-tools `1cce2bf`) | legal 0045 |
 | fitness | yes | `fitness-00020-gmg` (fitness `8cd2976`, shared-tools `eeafa09`); coach at `/coach`, 22 threads migrated | fitness 0016 |
 | moving-house | yes | `moving-house-00044-b4m` (moving-house `b346102`, shared-tools `1d9be64`); chat at `/assistant/`, every chat shared, 12 conversations migrated | moving-house 0034 (0033) |
-| the clinic app | **no** | `caci-metrics-00167-52s` (`5d1512f`, its own chat) | see 2 |
+| the clinic app | **no** | `caci-metrics-00167-52s` (`5d1512f`, its own chat) | see 3 |
 
 Shared infrastructure: project `shared-services-lc` (us-central1) runs `nz-law` (chat
 production, legal) and `nz-law-testing` (chat testing). `services/nz-law/README.md`.
