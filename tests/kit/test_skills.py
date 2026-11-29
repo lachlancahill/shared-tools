@@ -103,6 +103,30 @@ def test_the_validator_refuses_what_it_does_not_check():
         check_schema({"type": "object", "properties": {"n": {"type": "string", "pattern": "x"}}})
 
 
+def test_the_validator_checks_each_record_of_an_array_of_records():
+    """Legal's marking: every issue is a record, and `spotted` is true or false."""
+    schema = {
+        "type": "object",
+        "properties": {
+            "issues": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {"topic": {"type": "string"}, "spotted": {"type": "boolean"}},
+                    "required": ["topic", "spotted"],
+                },
+            }
+        },
+        "required": ["issues"],
+    }
+    check_schema(schema)
+    good = {"topic": "6", "spotted": False}
+    assert check_arguments("mark", schema, {"issues": [good]}) == ""
+    assert "Item 2" in check_arguments("mark", schema, {"issues": [good, {"topic": "6"}]})
+    assert "boolean" in check_arguments("mark", schema, {"issues": [{**good, "spotted": 1}]})
+    assert "Item 2" in check_arguments("mark", schema, {"issues": [good, "x"]})
+
+
 def test_the_validator_names_the_argument():
     schema = {
         "type": "object",

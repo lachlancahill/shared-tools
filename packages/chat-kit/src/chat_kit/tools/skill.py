@@ -62,6 +62,7 @@ _TYPES: dict[str, type | tuple[type, ...]] = {
     "string": str,
     "number": (int, float),
     "integer": int,
+    "boolean": bool,
     "object": dict,
     "array": list,
 }
@@ -95,13 +96,19 @@ def _check_property(name: str, rules: dict) -> None:
     if {"minimum", "maximum"} & rules.keys() and kind not in {"number", "integer"}:
         raise ValueError(f"numeric bounds on non-numeric {name!r}")
     if kind == "array":
-        _check_property(f"{name} item", rules.get("items") or {})
+        items = rules.get("items") or {}
+        # An array of records, each checked field by field (legal's marking issues).
+        if items.get("type") == "object" and "properties" in items:
+            check_schema(items)
+        else:
+            _check_property(f"{name} item", items)
 
 
 def _value_problem(name: str, rules: dict, value: object) -> str:
     """The declared type, enum and bounds, including each array item's rules."""
     kind = rules["type"]
-    if isinstance(value, bool) or not isinstance(value, _TYPES[kind]):
+    # A bool is an int to Python, and true is not a number to the model.
+    if (kind == "boolean") != isinstance(value, bool) or not isinstance(value, _TYPES[kind]):
         return f"{name} should be a {kind}, not {type(value).__name__}."
     if rules.get("enum") and value not in rules["enum"]:
         return f"{name} should be one of: {', '.join(map(str, rules['enum']))}."
@@ -110,10 +117,35 @@ def _value_problem(name: str, rules: dict, value: object) -> str:
     if "maximum" in rules and value > rules["maximum"]:
         return f"{name} must be at most {rules['maximum']}."
     if kind == "array":
-        for item in value:
-            problem = _value_problem(f"Every item of {name}", rules["items"], item)
+        items = rules["items"]
+        for number, item in enumerate(value, 1):
+            if items.get("type") == "object" and "properties" in items:
+                label = f"Item {number} of {name}"
+                problem = _value_problem(label, {"type": "object"}, item)
+                problem = problem or _record_problem(label, items, item)
+            else:
+                problem = _value_problem(f"Every item of {name}", items, item)
             if problem:
                 return problem
+    return ""
+
+
+def _record_problem(label: str, schema: dict, record: dict) -> str:
+    """The first thing wrong with one record of an array of records ("Item 2 of ...")."""
+    fields = schema["properties"]
+    required = schema.get("required") or ()
+    for field in required:
+        if record.get(field) in (None, ""):
+            return f"{label} needs {field!r}."
+    for field, value in record.items():
+        rules = fields.get(field)
+        if rules is None:
+            return f"{label} has no field {field!r}. Its fields are: {', '.join(fields)}."
+        if value in (None, "") and field not in required:
+            continue
+        problem = _value_problem(f"{label}: {field!r}", rules, value)
+        if problem:
+            return problem
     return ""
 
 

@@ -43,8 +43,8 @@ def _safe_next_url(candidate: str | None) -> str:
     Only follow a `next` parameter that points back at this site.
 
     An unchecked `next` is an open redirect - an attacker can send a login link
-    that bounces the user to their own page after a real login. Browsers read `/\`
-    as `//`, another site, so it is refused too.
+    that bounces the user to their own page after a real login. Browsers read a
+    backslash after the first slash as a second slash, another site, so it is refused too.
     """
     if candidate and candidate.startswith("/") and not candidate.startswith(("//", "/\\")):
         return candidate
