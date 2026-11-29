@@ -28,7 +28,14 @@ decisions: a part stays in an app only if a *named, present* difference needs it
 become file-based everywhere, the clinic app's included. Prompts stay customisable by each
 app. Work fast; a clinic issue will be fixed before its staff use it again.
 
-## 1. Owed by Lachlan (needs his browser, phone or account)
+## Next sessions (Lachlan, 2026-11-29)
+
+1. **The clinic app, in its own session** (section 3). Nothing else in that session.
+2. **Then a checks session**: Lachlan's signed-in checks on every production app
+   (section 1), with section 2's small items alongside; fix what they turn up.
+3. Then section 4's clean-up, and delete this file.
+
+## 1. Owed by Lachlan (needs his browser, phone or account): the checks session
 
 No signed-in turn has run through IAP or a password login on any production app since its
 move; each was checked by its start-up log and, for fitness and moving-house, a real turn
@@ -45,7 +52,7 @@ run locally against production data.
   rewrite (old `ab776fe`, `d6989fa`, `9b13d16` are still resolvable by SHA). Then re-verify
   from a fresh mirror, and delete `.git/chat-rollout-scrub-path` and the directory it names.
 
-## 2. Small items still open
+## 2. Small items still open (the checks session, alongside section 1)
 
 - **Watch chat's memory** at 1 GiB until 2026-12-06
   (`run.googleapis.com/container/memory/utilizations`, chat 0080 has the query). If a day's
@@ -56,7 +63,7 @@ run locally against production data.
 - The chat project's Compute Engine default account still has `editor` there: chat's own
   open item.
 
-## 3. The clinic app: the last app to move (the largest; its staff use it daily)
+## 3. The clinic app: next session, on its own (the largest; its staff use it daily)
 
 Size (2026-11-29): `webapp/chat` is ~16,000 lines (its tools: SQL over the semantic layer,
 charts, Excel exports, Word/PDF/email/workbook readers, projects; `views.py` alone ~3,000)
