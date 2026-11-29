@@ -1,0 +1,7 @@
+# Builds the NZ law service's image from the shared-tools root (see Dockerfile).
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ["build", "-t", "${_IMAGE}", "-f", "services/nz-law/Dockerfile", "."]
+images: ["${_IMAGE}"]
+options:
+  logging: CLOUD_LOGGING_ONLY

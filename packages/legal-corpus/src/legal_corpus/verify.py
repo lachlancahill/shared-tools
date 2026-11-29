@@ -43,7 +43,7 @@ authority or ignores context.
 
 import logging
 import re
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from urllib.parse import quote
 
@@ -169,31 +169,28 @@ class Citation:
         }
 
 
-def nz_needed(texts: Iterable[str], loader: Callable[[], Corpus | None]) -> Corpus | None:
+def mentions_nz(texts: Iterable[str]) -> bool:
     """
-    The New Zealand corpus if any of `texts` mentions New Zealand or cites an NZ case,
-    else None: loading it is only worth it for an answer with NZ law to check.
-    The consumer supplies `loader`; this library never owns a global corpus.
+    Whether any of `texts` mentions New Zealand or cites an NZ case: a conversation
+    worth checking against the NZ corpus as well (`merge`). Checking costs a call to
+    the NZ law service (research/0008), so a purely Canadian one skips it.
     """
-    for text in texts:
-        if _NEW_ZEALAND.search(text) or any(
-            NZ_KEY.search(c.key) for c in find_case_citations(clean_text(text))
-        ):
-            return loader()
-    return None
+    return any(
+        _NEW_ZEALAND.search(text)
+        or any(NZ_KEY.search(c.key) for c in find_case_citations(clean_text(text)))
+        for text in texts
+    )
 
 
-def check_conversation(
-    corpus: Corpus, messages: list[dict], nz: Corpus | None = None
-) -> list[list[Citation] | None]:
+def check_conversation(corpus: Corpus, messages: list[dict]) -> list[list[Citation] | None]:
     """
     Check every answer of a conversation in order, each with what it could rely on:
     the units read up to and including its own turn (each assistant message stores
     the `read_ids` its turn added), and the cases cited in the answers before it.
-    NZ citations are checked against `nz`, when given (`nz_needed`).
 
     One entry per message: its citations, or None where nothing is checked (her
-    messages, and answers stopped part way, which were never finished).
+    messages, and answers stopped part way, which were never finished). A
+    conversation checked against two corpora is two calls, merged answer by answer.
     """
     read: set[str] = set()
     earlier: list[str] = []
@@ -203,7 +200,7 @@ def check_conversation(
         if message["role"] != "assistant" or message.get("stopped") or not message["content"]:
             checked.append(None)
             continue
-        citations = verify(corpus, message["content"], set(read), earlier, nz)
+        citations = verify(corpus, message["content"], set(read), earlier)
         earlier += [c.target for c in citations if c.kind == "case" and c.target]
         checked.append(citations)
     return checked
@@ -214,34 +211,22 @@ def verify(
     answer: str,
     read_ids: set[str],
     earlier_cases: Iterable[str] = (),
-    nz: Corpus | None = None,
 ) -> list[Citation]:
     """
-    Every citation in `answer`, checked. Offsets index `answer` as given.
+    Every citation in `answer` that `corpus` can speak to, checked. Offsets index
+    `answer` as given.
 
     `earlier_cases` are the cases cited in the conversation's earlier answers, which
     a follow-up may call by short name alone, as legal writing does once a case has
     been cited in full.
 
-    NZ citations (an NZ case's citation, an NZ statute) are checked against `nz`, the
-    New Zealand corpus (research/0024), in a pass of their own; without it they are
-    left as they always were, "not in the corpus" or unmarked. Where the two passes
-    mark the same words, the citation that resolved wins.
+    One corpus at a time: an answer citing Canadian and NZ law (research/0024) is
+    checked against each and the two `merge`d.
     """
     # Curly apostrophes compared as straight ones, one for one, so offsets hold:
     # the corpus has "Tsilhqot’in", the tutor writes "Tsilhqot'in".
     text = _EMPHASIS.sub("", clean_text(answer)).replace("’", "'")
-    earlier = list(earlier_cases)
-    citations = _check_in(corpus, text, read_ids, earlier, leave_nz=nz is not None)
-    if nz is not None:
-        kept: list[Citation] = []
-        for c in sorted(
-            citations + _check_in(nz, text, read_ids, earlier, leave_nz=False),
-            key=lambda c: (c.target is None, c.start - c.end),
-        ):
-            if not any(k.start < c.end and c.start < k.end for k in kept):
-                kept.append(c)
-        citations = kept
+    citations = _check_in(corpus, text, read_ids, list(earlier_cases))
 
     positions = _offset_map(answer, text)
     for c in citations:
@@ -253,21 +238,32 @@ def verify(
     return sorted(citations, key=lambda c: c.start)
 
 
-def _check_in(
-    corpus: Corpus, text: str, read_ids: set[str], earlier: list[str], leave_nz: bool
-) -> list[Citation]:
+def merge(first: list[Citation], second: list[Citation]) -> list[Citation]:
+    """
+    One answer's citations from two corpora's checks, as one list. Where both mark
+    the same words, the citation that resolved wins (Canada's pass marks an NZ case
+    "not in the corpus"; New Zealand's finds it), then the longer span.
+    """
+    kept: list[Citation] = []
+    for c in sorted(first + second, key=lambda c: (c.target is None, c.start - c.end)):
+        if not any(k.start < c.end and c.start < k.end for k in kept):
+            kept.append(c)
+    return sorted(kept, key=lambda c: c.start)
+
+
+def _check_in(corpus: Corpus, text: str, read_ids: set[str], earlier: list[str]) -> list[Citation]:
     """
     One corpus's pass over the cleaned answer: its case citations, the short forms
     and bare pinpoints into them, and its statutes' sections. New Zealand's pass
-    takes only NZ case citations; Canada's leaves them to it when it runs
-    (`leave_nz`), and otherwise marks them "not in the corpus" as it always has.
+    takes only NZ case citations; Canada's marks them "not in the corpus", which
+    `merge` drops wherever New Zealand's pass resolved them.
     """
     nz = corpus.profile.name == "nz"
     citations: list[Citation] = []
 
     for found in find_case_citations(text):
         is_nz = bool(NZ_KEY.search(found.key))
-        if (nz and not is_nz) or (not nz and is_nz and leave_nz):
+        if nz and not is_nz:
             continue
         citation = Citation(found.start, found.end, "", "case")
         citation.target = corpus.case_index.resolve(found.key)

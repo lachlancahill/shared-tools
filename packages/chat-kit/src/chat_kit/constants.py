@@ -504,6 +504,10 @@ LIVE_TURN_STALE_SECONDS = 600
 # itself and the model looking broken.
 SANDBOX_BASE_URL = os.environ.get("SANDBOX_BASE_URL", "")
 
+# The NZ law service (shared-tools research/0008), which holds the New Zealand corpus
+# for every app. Required by an app offering the `nz-law` family (`config.configure`).
+NZ_LAW_URL = os.environ.get("NZ_LAW_URL", "")
+
 # Where a workspace lives between turns, under `workspaces/{id}/` - a
 # conversation's, or a project's (research/0052). The sandbox syncs it (with a
 # token the app mints for that one prefix), the app stages uploads into it (0026)

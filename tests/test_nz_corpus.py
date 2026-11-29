@@ -41,7 +41,10 @@ def test_an_old_rule_number_tells_the_model_it_is_not_held_rather_than_just_miss
 
 def test_mixed_corpora_remain_distinct_and_revoked_rules_are_badged(corpus, nz_corpus):
     answer = f"Oakes {OAKES} at para 69. Example {NZ_CASE} at [2]. HCR r 8.7."
-    checked = verify.verify(corpus, answer, {f"{OAKES}#69", f"{NZ_CASE}#2"}, nz=nz_corpus)
+    read = {f"{OAKES}#69", f"{NZ_CASE}#2"}
+    checked = verify.merge(
+        verify.verify(corpus, answer, read), verify.verify(nz_corpus, answer, read)
+    )
     assert [c.status for c in checked] == ["verified"] * 3
     assert checked[0].link.startswith("/cases/")
     assert checked[1].link.startswith("/nz/cases/")
@@ -52,14 +55,7 @@ def test_mixed_corpora_remain_distinct_and_revoked_rules_are_badged(corpus, nz_c
     assert "r 8.4" in results
 
 
-def test_consumer_loader_is_only_used_when_nz_law_is_mentioned(nz_corpus):
-    calls = []
-
-    def load():
-        calls.append(True)
-        return nz_corpus
-
-    assert verify.nz_needed([f"Oakes {OAKES} at para 69."], load) is None
-    assert calls == []
-    assert verify.nz_needed([f"See {NZ_CASE} at [2]."], load) is nz_corpus
-    assert calls == [True]
+def test_only_a_conversation_mentioning_new_zealand_is_checked_against_it():
+    assert not verify.mentions_nz([f"Oakes {OAKES} at para 69."])
+    assert verify.mentions_nz([f"See {NZ_CASE} at [2]."])
+    assert verify.mentions_nz(["Compare the NZBORA."])

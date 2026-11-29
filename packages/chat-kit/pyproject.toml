@@ -20,11 +20,9 @@ dependencies = [
     "python-docx>=1.2.0",
     "llm-catalogue",
     "chatgpt-plan",
-    # The two opt-in tool groups (tool_groups.py). Imported only on first use, but
-    # installed with the kit: an app offers both, and a group's package missing at use
-    # would fail a turn rather than the build.
-    "legal-core",
-    "legal-corpus",
+    # The two opt-in tool groups (tool_groups.py). NZ law is a client of the shared
+    # service (shared-tools research/0008); photo reading runs here, imported on first use.
+    "nz-law",
     "photo-ocr",
 ]
 

@@ -170,7 +170,7 @@ Uploads, projects, the code environment (on when a sandbox is configured) and th
 are not families: every app has them. The chat app offers every family, so its tool lists and
 its prompt are byte-identical to before (checked against the previous text).
 
-### D11 — NZ law as its own service (leaning yes; built with the legal app's move)
+### D11 — NZ law as its own service (built 2026-11-29 in [0008](0008-nz-law-service.md), not with the legal app's move, and in its own project)
 
 | Option | App memory | First NZ call | Image | Cost of running | Leaning |
 |---|---|---|---|---|---|
@@ -178,8 +178,10 @@ its prompt are byte-identical to before (checked against the previous text).
 | **One service holding the corpus; the kit's NZ tools and citation check become thin clients** (as `fetch_url` and `browse` already are, on the sandbox) | apps back to small instances | 10-18 s only when the service itself is cold | the legal libraries leave the kit | one more scale-to-zero service; an invoker grant per app | ✅ |
 | A package extra, still in-process | as today | as today | only where installed | none | ⚠️ the step before the service, if it comes first |
 
-The service belongs with the corpus: the legal app owns its ingest and already has
-`services/`. So it is built when the legal app moves onto the kit (Order step 2). It needs:
+~~The service belongs with the corpus: the legal app owns its ingest and already has
+`services/`. So it is built when the legal app moves onto the kit (Order step 2).~~
+Superseded by 0008 D2: built in shared-tools, deployed to `shared-services-lc`, and
+legal moved onto it ahead of its move to the kit. It needs:
 a small HTTP API for the six tools and the citation check, ID-token auth like `sandbox.py`'s,
 and a version in its API so a kit and a service from different commits refuse each other
 loudly. Photo reading stays in-process: a small classifier and a remote model call, no corpus.
@@ -222,7 +224,7 @@ connection drops.
 | 4 | fitness: FastAPI to Flask, Python 3.13, the store migrated, the coach on the kit; Debrief becomes "a chat with a skill loaded" | Its tests; a real iPhone |
 | 5 | moving-house: the store migrated, HTMX chat page removed, "Research this" a chat started with the line's context, timeout raised, Kevin's `/agent` checked | Prod-only, so a quiet day with PITR on |
 | 6 | the clinic app: Ask on the kit, mounted on Dash's Flask server; projects to files (D7); sandbox deployment without egress; its staff's history migrated | `tests/ui`; its staff's devices; the undeployed 0199–0207 work shipped first |
-| 2b | NZ law as a service (D11), with legal's move; the kit's legal dependencies go | Legal's and chat's NZ turns on testing; app memory back down |
+| 2b | NZ law as a service (D11): **done 2026-11-29, ahead of step 2 (0008)** | Legal's and chat's NZ turns on testing; app memory back down |
 | 7 | The sandbox's code into `shared-tools/services/sandbox`; chat-ui deleted | Every app off chat-ui |
 
 ## Consequences

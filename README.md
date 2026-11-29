@@ -11,6 +11,12 @@ Python libraries, and the chat kit every chat app is built on:
 - **legal-corpus**: read-only snapshot loading, keyword/vector search, graph queries,
   reading in context, and citation/quotation checking. Depends on legal-core,
   DuckDB, LanceDB, PyArrow and NumPy. Imports these only when their modules are used.
+- **nz-law**: the client of the NZ law service, its API version, and the NZ skill's text
+  and six tool contracts. httpx and google-auth only
+  ([research/0008](research/0008-nz-law-service.md)).
+- **services/nz-law**: the NZ law service. It holds the New Zealand corpus for every app,
+  on Cloud Run in the `shared-services-lc` project, and answers the tools, the citation
+  check and the reader pages over HTTP ([its README](services/nz-law/README.md)).
 - **photo-ocr**: reads the text in phone photos of printed pages, and packages a
   non-default agent tool. It is the only package that calls a model itself
   ([research/0004](research/0004-photo-ocr.md)).
@@ -79,9 +85,10 @@ credentials, prompts, network calls and charging belong to the consumer.
 
 `read` returns text and unit ids. Keep those ids per turn: `verify` marks an unread
 pinpoint even when it exists. `check_conversation` carries reads and cited cases
-forward for short-form references. `nz_needed(texts, loader)` optionally calls a
-consumer-supplied NZ loader for mixed Canadian/NZ answers. An NZ-only consumer can
-pass its NZ corpus directly to `verify`/`check_conversation`.
+forward for short-form references. Each check is against one corpus: for an answer
+citing Canadian and NZ law, check it against each and `merge` the two lists (the
+citation that resolved wins). `mentions_nz(texts)` says whether a conversation is worth
+the NZ check. `views.case_view` and `views.provision_view` are a reader page's data.
 
 Checks establish that citations resolve, pinpoints exist, quotations occur there,
 and passages were read; they flag dissent, revocation and known negative treatment.
@@ -119,14 +126,15 @@ laptop. See research/0005 for the refresh lease and what falls back.
 
 ## Consume from Git
 
-`legal_corpus.nz_skill` packages NZ-only research instructions (`prose()`) and
-six tool contracts (`TOOLS`) without importing DuckDB/LanceDB or a snapshot.
+`nz_law.skill` packages NZ-only research instructions (`prose()`) and six tool
+contracts (`TOOLS`), and `nz_law.client.NZLaw` calls the service that answers them.
 Consumers adapt these to their tool dispatcher and enforce their own permissions,
 read history, model charges and checker display. There is no NCA comparison canon
-tool in this skill. The Markdown resource is included in the wheel.
+tool in this skill (the service answers the tutor's `nz_canon` too). The Markdown
+resource is included in the wheel.
 
-Consumers pin **both** packages to the same published commit using uv git sources
-with `subdirectory = "packages/legal-core"` / `"packages/legal-corpus"`. During
+Consumers pin **every** shared-tools package they use to the same published commit,
+using uv git sources with `subdirectory = "packages/<name>"`. During
 development, uv editable path sources can point at this checkout. Do not deploy a
 consumer lock that still names a path outside its Docker build context.
 

@@ -5,7 +5,9 @@ import logging
 import chat_ui
 from chatgpt_plan import plan as chatgpt_plan
 from legal_core import citations
-from legal_corpus import graph, reader, search, verify
+from legal_corpus import graph, reader, search, verify, views
+from nz_law import client as nz_client
+from nz_law import skill as nz_skill
 from photo_ocr import reader as photo_reader
 from photo_ocr import skill as photo_skill
 
@@ -23,6 +25,9 @@ def main() -> None:
         reader,
         search,
         verify,
+        views,
+        nz_client,
+        nz_skill,
         photo_reader,
         photo_skill,
     )

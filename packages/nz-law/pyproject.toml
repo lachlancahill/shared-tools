@@ -1,0 +1,18 @@
+[project]
+name = "nz-law"
+version = "0.1.0"
+description = "The NZ law service's client, API version, tool contracts and skill text (research/0008)."
+requires-python = ">=3.13"
+# Small on purpose: an app installs this instead of legal-corpus, so the corpus's
+# DuckDB, LanceDB and PyArrow stay in the service.
+dependencies = [
+    "httpx>=0.28.1",
+    "google-auth>=2.40.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/nz_law"]

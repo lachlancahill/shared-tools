@@ -13,6 +13,8 @@ members = [
     "chatgpt-plan",
     "legal-core",
     "legal-corpus",
+    "nz-law",
+    "nz-law-service",
     "photo-ocr",
     "shared-tools",
 ]
@@ -276,9 +278,8 @@ dependencies = [
     { name = "google-cloud-firestore" },
     { name = "google-cloud-storage" },
     { name = "httpx" },
-    { name = "legal-core" },
-    { name = "legal-corpus" },
     { name = "llm-catalogue" },
+    { name = "nz-law" },
     { name = "openai" },
     { name = "photo-ocr" },
     { name = "pillow" },
@@ -296,9 +297,8 @@ requires-dist = [
     { name = "google-cloud-firestore", specifier = ">=2.20.2" },
     { name = "google-cloud-storage", specifier = ">=3.13.1" },
     { name = "httpx", specifier = ">=0.28.1" },
-    { name = "legal-core", editable = "packages/legal-core" },
-    { name = "legal-corpus", editable = "packages/legal-corpus" },
     { name = "llm-catalogue", git = "https://github.com/lachlancahill/llm-catalogue?branch=main" },
+    { name = "nz-law", editable = "packages/nz-law" },
     { name = "openai", specifier = ">=1.99" },
     { name = "photo-ocr", editable = "packages/photo-ocr" },
     { name = "pillow", specifier = ">=12.3.0" },
@@ -760,6 +760,15 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/fe/16/0a161d0016f6e318ebf217780a91e007a67d9d244a06f79caeef689f5f02/grpcio_status-1.85.1.tar.gz", hash = "sha256:3f6ba6090d794b7148b23f03355addd56bee2b78174a12784c4d9b4e28c8928e", size = 13982, upload-time = "2026-10-30T16:05:25.631Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/f1/e9/5e34e2543b586ffddf90721ab242e7b662c063484ee3978bf61ca90d7579/grpcio_status-1.85.1-py3-none-any.whl", hash = "sha256:ef84cb262c7a05fd7c27e61bb70c9f63bce4484ce8b3366585a381fed738fcb0", size = 14640, upload-time = "2026-10-30T16:05:11.252Z" },
+]
+
+[[package]]
+name = "gunicorn"
+version = "27.0.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/0e/fc/7fd4bbebc1d17394a5c98f0ef565da3341dbb664748d1bebedefead356ee/gunicorn-27.0.1.tar.gz", hash = "sha256:b1514965361c8b7e8107a80aa2a92636878df1ccfac6dd204a676426e04d9e3e", size = 876901, upload-time = "2026-11-12T22:41:11.334Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/f7/46/19ce73424bc4bcac3f0c104950fa776abdfa4515f25104916a62b63b672a/gunicorn-27.0.1-py3-none-any.whl", hash = "sha256:378b26b9a38adcf4592f28828233c1716acc55e833ea06bf48719782efaa0d10", size = 263696, upload-time = "2026-11-12T22:41:09.798Z" },
 ]
 
 [[package]]
@@ -1285,6 +1294,42 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/b7/b5/4da41c328788f575838f97a098fe8ca691ebc6f6fd73ad4a262ee40b184d/numpy-2.5.4-cp315-cp315t-win32.whl", hash = "sha256:ad62a416ddcf863bf44bba76fbf6b53366ab0692e294f51cae4b5fbe0d246788", size = 6335804, upload-time = "2026-10-10T20:05:19.921Z" },
     { url = "https://files.pythonhosted.org/packages/98/94/6482ddfa3d312490cb9358f375bf2ad56427dbea8769187158e94d653753/numpy-2.5.4-cp315-cp315t-win_amd64.whl", hash = "sha256:38f47be9f74ab870d2633b5456ae519c43758a8d1fd05342f0ce4ecc034396ee", size = 12890095, upload-time = "2026-10-10T20:05:21.875Z" },
     { url = "https://files.pythonhosted.org/packages/48/7f/c2d1b436b6e7cfebac140c2579a298344b85f2991a2ce5c3615cefb29400/numpy-2.5.4-cp315-cp315t-win_arm64.whl", hash = "sha256:7a14a461d9340f1b46b8648578aed9cdb8b3b018a8fac6c1dde2c9192a01a87f", size = 10883718, upload-time = "2026-10-10T20:05:28.547Z" },
+]
+
+[[package]]
+name = "nz-law"
+version = "0.1.0"
+source = { editable = "packages/nz-law" }
+dependencies = [
+    { name = "google-auth" },
+    { name = "httpx" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "google-auth", specifier = ">=2.40.0" },
+    { name = "httpx", specifier = ">=0.28.1" },
+]
+
+[[package]]
+name = "nz-law-service"
+version = "0.1.0"
+source = { editable = "services/nz-law" }
+dependencies = [
+    { name = "flask" },
+    { name = "gunicorn" },
+    { name = "httpx" },
+    { name = "legal-corpus" },
+    { name = "nz-law" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "flask", specifier = ">=3.1.1" },
+    { name = "gunicorn", specifier = ">=23.0.0" },
+    { name = "httpx", specifier = ">=0.28.1" },
+    { name = "legal-corpus", editable = "packages/legal-corpus" },
+    { name = "nz-law", editable = "packages/nz-law" },
 ]
 
 [[package]]
@@ -1818,6 +1863,8 @@ dependencies = [
     { name = "chatgpt-plan" },
     { name = "legal-core" },
     { name = "legal-corpus" },
+    { name = "nz-law" },
+    { name = "nz-law-service" },
     { name = "photo-ocr" },
 ]
 
@@ -1839,6 +1886,8 @@ requires-dist = [
     { name = "chatgpt-plan", editable = "packages/chatgpt-plan" },
     { name = "legal-core", editable = "packages/legal-core" },
     { name = "legal-corpus", editable = "packages/legal-corpus" },
+    { name = "nz-law", editable = "packages/nz-law" },
+    { name = "nz-law-service", editable = "services/nz-law" },
     { name = "photo-ocr", editable = "packages/photo-ocr" },
 ]
 

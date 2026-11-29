@@ -196,12 +196,12 @@ def test_no_provider_key_says_so_rather_than_failing_a_call(monkeypatch):
 # --- Citation checks belong to NZ law, not to having any group ---
 
 
-def test_a_photo_only_turn_starts_no_citation_check_and_loads_no_corpus(app):
+def test_a_photo_only_turn_starts_no_citation_check_and_calls_no_nz_service(app):
     conversation = replace(make_conversation(), tool_groups=("photo-ocr",), skills=("photo-ocr",))
     events = MagicMock()
     with (
         patch("tests.kit.test_live_turn.make_conversation", return_value=conversation),
-        patch.object(legal, "corpus", side_effect=AssertionError("must not load")),
+        patch.object(legal, "service", side_effect=AssertionError("must not call")),
         patch.object(legal, "check_messages", side_effect=AssertionError("must not check")),
     ):
         body, _, _, _ = run_turn(app, [[TextDelta("It says hello."), Usage(10, 10)]], [], events)

@@ -213,8 +213,9 @@ def get_conversation(conversation_id: str):
 
     messages = conversations.get_messages(conversation_id)
     groups = tool_groups.enabled(conversation.tool_groups, current_user.username)
-    # Checked again after the page is drawn: the first check on a cold instance loads
-    # the whole corpus, and opening a chat waited 18 seconds for it (research/0063).
+    # Checked again after the page is drawn: the first check after the NZ law service
+    # has been idle waits for it to load the corpus, and opening a chat waited 18
+    # seconds for that when the corpus was in this process (research/0063).
     if tool_groups.NZ_LAW in groups:
         checking = {"type": "citation_check", "status": "checking", "citations": []}
         messages = [
@@ -332,9 +333,7 @@ def legal_source(conversation_id: str):
     citation = request.args.get("citation", "").strip()
     if not citation or len(citation) > 1000:
         abort(400)
-    from legal_corpus.reader import read
-
-    result = read(legal.corpus(), citation)
+    result = legal.service().tool("nz_read", {"citation": citation})
     return Response(
         result.text, mimetype="text/plain", headers={"Cache-Control": "private, no-store"}
     )

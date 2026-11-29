@@ -2,7 +2,7 @@
 
 import subprocess
 import sys
-from dataclasses import replace
+from dataclasses import asdict, replace
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 from urllib.parse import parse_qs, urlsplit
@@ -10,8 +10,9 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 from legal_core.citations import StatuteNames
 from legal_core.resolver import CaseIndex
-from legal_corpus import reader
+from legal_corpus import verify
 from legal_corpus.profile import NEW_ZEALAND
+from nz_law.client import ToolResult
 
 from chat_kit import legal, tool_groups
 from chat_kit.data import conversations, projects
@@ -45,7 +46,7 @@ def test_direct_enveloped_and_loaded_calls_cannot_bypass_access(name, username, 
     elif name == "load_skill":
         arguments = {"name": "nz-law"}
     context = ToolContext("u1", username, "c1", skills=["nz-law"], tool_groups=groups)
-    with patch.object(legal, "corpus", side_effect=AssertionError("must not load")):
+    with patch.object(legal, "service", side_effect=AssertionError("must not call")):
         result = run_tool(ToolCall("1", name, arguments), context)
     assert "New Zealand law" not in result.content
     assert "not available" in result.content or "no skill named" in result.content
@@ -122,23 +123,23 @@ def test_numeric_bounds_integer_arrays_and_item_enums_are_checked():
 
 def test_reader_records_only_returned_units_and_semantic_search_bills_its_cost():
     context = ToolContext("u1", "robin", "c1", tool_groups=("nz-law",))
-    with (
-        patch.object(legal, "corpus", return_value=object()),
-        patch.object(reader, "read", return_value=SimpleNamespace(text="context", unit_ids=[UNIT])),
-    ):
+    service = MagicMock()
+    service.tool.return_value = ToolResult("context", [UNIT], 0.0)
+    with patch.object(legal, "service", return_value=service):
         assert nz_read(CASE, context) == "context"
+    # Only what the model gave is sent; the service applies the defaults.
+    service.tool.assert_called_once_with("nz_read", {"citation": CASE})
     assert context.read_ids == {UNIT}
-    with (
-        patch.object(legal, "corpus", return_value=object()),
-        patch("legal_corpus.search.semantic_search", return_value=("results", 0.012)),
-    ):
-        assert nz_semantic_search("disclosure", context) == "results"
+    assert context.charges == []
+    service.tool.return_value = ToolResult("results", [], 0.012)
+    with patch.object(legal, "service", return_value=service):
+        assert nz_semantic_search("disclosure", context, courts=["NZSC"]) == "results"
     assert context.charges == [0.012]
 
 
 @pytest.fixture
-def tiny_corpus():
-    """A reader protocol with invented text; actual shared verification, no network."""
+def nz_service():
+    """The service, faked: the real shared checker over a corpus of invented text, no network."""
     case = {"name": "Example v Sample", "tier": "A", "unit": "paragraph"}
     unit = {
         "id": UNIT,
@@ -147,7 +148,7 @@ def tiny_corpus():
         "segment_authors": None,
         "segment_kind": "dissenting",
     }
-    return SimpleNamespace(
+    corpus = SimpleNamespace(
         profile=NEW_ZEALAND,
         snapshot="snapshots/invented",
         case_index=CaseIndex.from_pairs([(CASE, CASE)]),
@@ -157,12 +158,29 @@ def tiny_corpus():
         units_by_id=lambda ids: {UNIT: unit} if UNIT in ids else {},
         reasons_kind=lambda _, authors, kind: kind,
     )
+    return FakeService(corpus)
 
 
-def test_citation_end_is_a_javascript_offset_past_an_emoji(tiny_corpus):
+class FakeService:
+    """The service's check, run on an invented corpus and answered as the service does."""
+
+    def __init__(self, corpus):
+        self.corpus = corpus
+
+    def check(self, messages):
+        checked = verify.check_conversation(self.corpus, messages)
+        return self.corpus.snapshot, [
+            None if c is None else [asdict(x) for x in c] for c in checked
+        ]
+
+    def tool(self, name, arguments):
+        return ToolResult("<script>untrusted</script>", [], 0.0)
+
+
+def test_citation_end_is_a_javascript_offset_past_an_emoji(nz_service):
     """The browser inserts marks by this offset, and an emoji is two units there."""
     content = f"\N{ROCKET} {ANSWER}"
-    with patch.object(legal, "corpus", return_value=tiny_corpus):
+    with patch.object(legal, "service", return_value=nz_service):
         plain = legal.check_messages("c1", [{"role": "assistant", "content": ANSWER}])[0]
         shifted = legal.check_messages("c1", [{"role": "assistant", "content": content}])[0]
     citation = plain["citations"][0]
@@ -170,36 +188,36 @@ def test_citation_end_is_a_javascript_offset_past_an_emoji(tiny_corpus):
     assert shifted["citations"][0]["end"] == citation["end"] + len("\N{ROCKET} ") + 1
 
 
-def test_checker_keeps_prior_short_forms_read_history_and_warnings(tiny_corpus):
+def test_checker_keeps_prior_short_forms_read_history_and_warnings(nz_service):
     messages = [
         {"role": "assistant", "content": ANSWER, "read_ids": [UNIT]},
         {"role": "assistant", "content": "Example at [2]."},
         {"role": "assistant", "content": "Example at [2].", "stopped": True},
     ]
-    with patch.object(legal, "corpus", return_value=tiny_corpus):
+    with patch.object(legal, "service", return_value=nz_service):
         checked = legal.check_messages("c1", messages)
     assert [c["status"] for c in checked] == ["checked", "checked", "unchecked"]
     short = checked[1]["citations"][0]
     assert short["status"] == "verified"
     assert short["badges"] == ["dissent"]
     assert parse_qs(urlsplit(short["link"]).query)["citation"] == [f"{CASE} at [2]"]
-    with patch.object(legal, "corpus", return_value=tiny_corpus):
+    with patch.object(legal, "service", return_value=nz_service):
         unread = legal.check_messages("c1", [{"role": "assistant", "content": ANSWER}])
     assert "not read in context" in unread[0]["citations"][0]["badges"]
-    with patch.object(legal, "corpus", side_effect=OSError("unavailable")):
+    with patch.object(legal, "service", side_effect=OSError("unavailable")):
         failed = legal.check_messages("c1", messages)
     assert all(c["status"] == "failed" for c in failed)
 
 
 @pytest.mark.parametrize("checkpoints,status", [([], "checked"), ([False], "unchecked")])
-def test_live_check_is_stored_and_streamed_before_done(app, tiny_corpus, checkpoints, status):
+def test_live_check_is_stored_and_streamed_before_done(app, nz_service, checkpoints, status):
     conversation = replace(make_conversation(), tool_groups=("nz-law",), skills=("nz-law",))
     history = [{"role": "assistant", "content": ANSWER, "read_ids": [UNIT]}]
     events = MagicMock()
     with (
         patch("tests.kit.test_live_turn.make_conversation", return_value=conversation),
         patch.object(conversations, "get_messages", return_value=history),
-        patch.object(legal, "corpus", return_value=tiny_corpus),
+        patch.object(legal, "service", return_value=nz_service),
     ):
         body, _, _, _ = run_turn(
             app, [[TextDelta("Example at [2]."), Usage(10, 10)]], checkpoints, events
@@ -218,7 +236,7 @@ def test_a_checker_failure_keeps_and_bills_the_answer_but_never_marks_it_checked
     with (
         patch("tests.kit.test_live_turn.make_conversation", return_value=conversation),
         patch.object(conversations, "get_messages", return_value=[]),
-        patch.object(legal, "corpus", side_effect=OSError("offline")),
+        patch.object(legal, "service", side_effect=OSError("offline")),
     ):
         body, _, _, _ = run_turn(app, [[TextDelta(ANSWER), Usage(10, 10)]], [], events)
     (stored,) = assistant_writes(events)
@@ -243,7 +261,7 @@ def test_source_links_recheck_ownership_and_current_access(app, username, owned,
     with (
         patch("flask_login.utils._get_user", return_value=user),
         patch.object(conversations, "get_conversation", return_value=conversation),
-        patch.object(legal, "corpus", side_effect=AssertionError("must not load")),
+        patch.object(legal, "service", side_effect=AssertionError("must not call")),
     ):
         client = app.test_client()
         response = client.get("/api/conversations/conv-1/law?citation=HCR+r+8.7")
@@ -251,7 +269,7 @@ def test_source_links_recheck_ownership_and_current_access(app, username, owned,
     assert response.status_code == citations.status_code == 404
 
 
-def test_source_is_plain_text_and_reopening_rechecks_saved_answers(app, tiny_corpus):
+def test_source_is_plain_text_and_reopening_rechecks_saved_answers(app, nz_service):
     """Opening does not wait for the check, which can load the whole corpus (0063)."""
     conversation = replace(make_conversation(), tool_groups=("nz-law",), skills=("nz-law",))
     messages = [{"id": "m1", "role": "assistant", "content": ANSWER, "read_ids": [UNIT]}]
@@ -260,15 +278,12 @@ def test_source_is_plain_text_and_reopening_rechecks_saved_answers(app, tiny_cor
         patch.object(conversations, "get_conversation", return_value=conversation),
         patch.object(conversations, "get_messages", return_value=messages),
         patch("chat_kit.routes.chat.live.get", return_value=None),
-        patch.object(legal, "corpus", return_value=tiny_corpus),
-        patch.object(
-            reader, "read", return_value=SimpleNamespace(text="<script>untrusted</script>")
-        ),
+        patch.object(legal, "service", return_value=nz_service),
     ):
         client = app.test_client()
         source = client.get("/api/conversations/conv-1/law?citation=HCR+r+8.7")
         checked = client.get("/api/conversations/conv-1/citations")
-        with patch.object(legal, "corpus", side_effect=AssertionError("must not load")):
+        with patch.object(legal, "service", side_effect=AssertionError("must not call")):
             opened = client.get("/api/conversations/conv-1")
     assert source.mimetype == "text/plain"
     assert source.headers["X-Content-Type-Options"] == "nosniff"

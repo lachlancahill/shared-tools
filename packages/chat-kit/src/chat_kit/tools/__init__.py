@@ -27,7 +27,7 @@ import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from legal_corpus import nz_skill
+from nz_law import skill as nz_skill
 from photo_ocr import skill as photo_skill
 
 from chat_kit import config, skills, tool_groups

@@ -1,9 +1,18 @@
 [project]
 name = "shared-tools"
 version = "0.1.0"
-description = "Shared legal citation parsers, a read-only legal corpus reader, a photo reader, ChatGPT plan access, and the chat kit every chat app is built on."
+description = "Shared legal citation parsers, a read-only legal corpus reader, the NZ law service and its client, a photo reader, ChatGPT plan access, and the chat kit every chat app is built on."
 requires-python = ">=3.13"
-dependencies = ["chat-kit", "chat-ui", "chatgpt-plan", "legal-core", "legal-corpus", "photo-ocr"]
+dependencies = [
+    "chat-kit",
+    "chat-ui",
+    "chatgpt-plan",
+    "legal-core",
+    "legal-corpus",
+    "nz-law",
+    "nz-law-service",
+    "photo-ocr",
+]
 
 [tool.uv.workspace]
 members = [
@@ -12,7 +21,9 @@ members = [
     "packages/chatgpt-plan",
     "packages/legal-core",
     "packages/legal-corpus",
+    "packages/nz-law",
     "packages/photo-ocr",
+    "services/nz-law",
 ]
 
 [tool.uv.sources]
@@ -22,6 +33,8 @@ llm-catalogue = { git = "https://github.com/lachlancahill/llm-catalogue", branch
 chatgpt-plan = { workspace = true }
 legal-core = { workspace = true }
 legal-corpus = { workspace = true }
+nz-law = { workspace = true }
+nz-law-service = { workspace = true }
 photo-ocr = { workspace = true }
 
 [dependency-groups]
@@ -45,7 +58,7 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 [tool.ruff.lint.isort]
 # The kit's code and tests came from the chat app, where it was first-party; keeping
 # its import groups as they were keeps the move's diff to the move.
-known-first-party = ["chat_kit"]
+known-first-party = ["chat_kit", "nz_law_service"]
 
 [tool.ruff.lint.per-file-ignores]
 # Scripts run in the page, which read worse wrapped to Python's width.

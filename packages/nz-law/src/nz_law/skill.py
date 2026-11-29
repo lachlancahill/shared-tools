@@ -1,4 +1,4 @@
-"""NZ-only research instructions and schemas, without importing the reader stack."""
+"""NZ-only research instructions and the six tool contracts the NZ law service answers."""
 
 from dataclasses import dataclass
 from importlib.resources import files
@@ -9,7 +9,7 @@ SUMMARY = "Research New Zealand cases, legislation, court rules and professional
 
 def prose() -> str:
     """Read the packaged instructions; no credentials or snapshot are needed."""
-    return files("legal_corpus").joinpath("skills/nz-law.md").read_text(encoding="utf-8")
+    return files("nz_law").joinpath("skills/nz-law.md").read_text(encoding="utf-8")
 
 
 @dataclass(frozen=True)

@@ -24,6 +24,8 @@ for _name, _value in {
     "TOGETHER_API_KEY": "test-together-key",
     "BRAVE_API_KEY": "test-brave-key",
     "GOOGLE_CLOUD_PROJECT": "test-project",
+    # TEST_CONFIG offers nz-law, which needs a service; the tests fake its client.
+    "NZ_LAW_URL": "http://nz-law.test",
 }.items():
     os.environ.setdefault(_name, _value)
 

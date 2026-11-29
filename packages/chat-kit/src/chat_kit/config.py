@@ -29,7 +29,7 @@ NZ_LAW = "nz-law"
 PHOTO_OCR = "photo-ocr"
 TOOL_FAMILIES = (WEB, IMAGES, DASHBOARDS, FEEDBACK, NZ_LAW, PHOTO_OCR)
 # What an app gets unless it says otherwise. The two groups are off: few apps need
-# them, and NZ law holds a gigabyte of corpus in memory when used (chat research/0062).
+# them, and NZ law needs the NZ law service (shared-tools research/0008).
 DEFAULT_TOOLS = (WEB, IMAGES, DASHBOARDS, FEEDBACK)
 
 
@@ -66,6 +66,10 @@ def configure(config: AppConfig) -> None:
     unknown = sorted(set(config.tools) - set(TOOL_FAMILIES))
     if unknown:
         raise ValueError(f"Unknown tool families in the app's config: {unknown}")
+    from chat_kit import constants
+
+    if NZ_LAW in config.tools and not constants.NZ_LAW_URL:
+        raise ValueError("The app offers nz-law, so it needs NZ_LAW_URL: the NZ law service.")
     global _current
     _current = config
     # The model registry is derived from it, so it is rebuilt here rather than

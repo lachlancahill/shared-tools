@@ -1,0 +1,19 @@
+[project]
+name = "nz-law-service"
+version = "0.1.0"
+description = "The New Zealand corpus behind one HTTP API, for every app that reads NZ law (research/0008)."
+requires-python = ">=3.13"
+dependencies = [
+    "flask>=3.1.1",
+    "gunicorn>=23.0.0",
+    "httpx>=0.28.1",
+    "legal-corpus",
+    "nz-law",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["nz_law_service"]
