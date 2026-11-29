@@ -18,7 +18,7 @@ appendix**: `../lachlancahill-com-chat/HANDOVER-chat-kit.md`.
 | legal-assistant | yes | `legal-assistant-00028-vt8` (legal `290d899`, shared-tools `1cce2bf`) | legal 0045 |
 | fitness | yes | `fitness-00020-gmg` (fitness `8cd2976`, shared-tools `eeafa09`); coach at `/coach`, 22 threads migrated | fitness 0016 |
 | moving-house | yes | `moving-house-00044-b4m` (moving-house `b346102`, shared-tools `1d9be64`); chat at `/assistant/`, every chat shared, 12 conversations migrated | moving-house 0034 (0033) |
-| the clinic app | yes | `caci-metrics-00168-p4r` (`f9af8be`, shared-tools `893caf6`); Ask at `/ask/`, its own sandbox (egress off), 186 conversations, 3 projects and 15 attachments migrated | its 0208 |
+| the clinic app | yes | `caci-metrics-00168-p4r` (`f9af8be`, shared-tools `893caf6`); Ask at `/ask/`, its own sandbox (egress off), 186 conversations, 3 projects and 15 attachments migrated | its 0208; two gaps, see 3a |
 
 Shared infrastructure: project `shared-services-lc` (us-central1) runs `nz-law` (chat
 production, legal) and `nz-law-testing` (chat testing). `services/nz-law/README.md`.
@@ -28,13 +28,15 @@ decisions: a part stays in an app only if a *named, present* difference needs it
 become file-based everywhere, the clinic app's included. Prompts stay customisable by each
 app. Work fast; a clinic issue will be fixed before its staff use it again.
 
-## Next sessions (Lachlan, 2026-11-29)
+## Next sessions (Lachlan, 2026-11-30)
 
 1. ~~**The clinic app, in its own session** (section 3)~~: switched 2026-11-29; the migration
    rerun on 2026-11-30 found nothing left to copy.
-2. **Next, a checks session**: Lachlan's signed-in checks on every production app
+2. **The kit's top nav**, one session (section 3a, A).
+3. **The clinic app's data-driven pills**, one session (section 3a, B).
+4. **Then a checks session**: Lachlan's signed-in checks on every production app
    (section 1), with section 2's small items alongside; fix what they turn up.
-3. Then section 4's clean-up, and delete this file.
+5. Then section 4's clean-up, and delete this file.
 
 ## 1. Owed by Lachlan (needs his browser, phone or account): the checks session
 
@@ -71,6 +73,50 @@ run locally against production data.
   `OPENAI_API_KEY`, then delete the secret. (moving-house's was deleted 2026-11-29.)
 - The chat project's Compute Engine default account still has `editor` there: chat's own
   open item.
+
+## 3a. The clinic app's two gaps (Lachlan, 2026-11-30)
+
+Lachlan opened the switched app on 2026-11-30: its staff would find it confusing to navigate,
+because two things built for it are missing. **Not reverting** (it is not used that day); both
+are added instead, keeping the kit's look. Its staff should not be pointed at it until both
+have shipped.
+
+**A. A top nav in the kit (one session, shared-tools).** Every app can use it. The clinic's
+Ask page has lost the Dash bar across the top (its workspaces, by grant), and is reached only
+from one sidebar link. Build in `packages/chat-kit`:
+- An `AppConfig` setting giving the tabs across the top of the kit's pages for the signed-in
+  person: a callable of the user id returning (label, url) in order, the current one marked,
+  because the clinic's tabs follow each person's grants. Drawn in the kit's style, not Dash's.
+- Decide in a record (shared-tools research, next number) whether it replaces `pages` (the
+  sidebar links, 0011 D3) or sits beside it: one way of linking to an app's other pages is
+  the aim, so check what each app passes in `pages` today and fold it in if nothing needs both.
+- Tests in `tests/kit` and `tests/browser/kit` (a phone width included: the bar must not take
+  the composer's room). Commit, push, and move each app that has other pages onto it at its
+  next pin; the clinic app first, passing the same workspaces its Dash bar shows, Ask a tab
+  among them.
+
+**B. The pills, the clinic app's own (one session, its repo; anything the kit lacks to host
+them is a small kit hook built first).** Their purpose is a well-defined prompt for a
+recurring activity, filled from real data: its 0110/0115/0150/0176. The move reduced them to
+fixed starters (`"One-on-one pack for "`) and left the model to choose the person and the
+period, which is what the dropdowns existed to prevent (a pack about the wrong person or
+month). Bring back:
+- Each template's controls with choices from the data: active staff; the finished periods of
+  a grain (week, fortnight, month) by `is_past`, i.e. from `last_refreshed`, not the clock,
+  defaulting to the last; the P&L's months; none for "Today's one thing", whose button is the
+  ask. The old `webapp/chat/templates.py` (before its `7eba87f`) has it; port it, keep the
+  bodies verbatim, and keep each template's skill loaded on the conversation.
+- Drawn by the app's own page module (`webapp/ask_page/ask.js`) on a new chat, its choices
+  from an app route, filling the question with its title (each pack named by its choices,
+  its 0110). The kit's part, if needed, is only a place for an app's module to draw on the
+  new-chat screen and a way to start a turn with a skill, words and a title: name it in a
+  kit record as hosting an app's own controls, not as templates in the kit.
+- Update its 0208 D6 (superseded in part) and its 0110's status.
+
+Then redeploy the clinic app with no traffic on a tagged URL, click through it as its staff
+would, switch traffic, and rerun its migration (it picks up what the old Ask gained; a
+project changed in the old Ask after the first copy is *not* recopied: fix that first if one
+has been).
 
 ## 3. The clinic app: done 2026-11-29 (its 0208), kept for the record until clean-up
 
