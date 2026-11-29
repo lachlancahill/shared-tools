@@ -12,7 +12,7 @@ import logging
 from flask import Blueprint, Response, abort, jsonify, request, stream_with_context
 from flask_login import current_user, login_required
 
-from chat_kit import attachments, constants, images, naming, skills, tool_groups, uploads
+from chat_kit import attachments, config, constants, images, naming, skills, tool_groups, uploads
 from chat_kit.data import conversations, live, projects
 from chat_kit.data.users import User
 from chat_kit.llm import ChatMessage, get_model
@@ -85,7 +85,9 @@ def chat() -> Response:
     # model's own tools are affected; the toggle exists because the tool list
     # sits at the front of the cached prompt prefix, so a conversation that never
     # runs code should not pay for four tool definitions on every request.
-    code_enabled = bool(payload.get("code_enabled")) and bool(constants.SANDBOX_BASE_URL)
+    code_enabled = bool(payload.get("code_enabled") or config.current().code_always) and bool(
+        constants.SANDBOX_BASE_URL
+    )
 
     conversation_id = payload.get("conversation_id") or NEW_CONVERSATION_ID
     is_new = conversation_id == NEW_CONVERSATION_ID

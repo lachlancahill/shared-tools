@@ -64,7 +64,8 @@ sidebar. A family the app does not offer leaves its tool names free for the app'
 the chat page an ES module of the app's own, whose `segments` draw the app's segment types;
 a tool appends one to `context.shared`, numbered with `context.place("chart")`, and the
 answer places it by writing `[chart:1]`. `skill_allowed=(user_id, skill)` hides a skill from
-anyone it is not for; `starters=` puts (label, skill, words) buttons on a new chat. Dictation
+anyone it is not for; `starters=` puts (label, skill, words) buttons on a new chat;
+`code_always=True` gives every conversation the code environment, and so a workspace. Dictation
 is on whenever `DEEPINFRA_API_KEY` is set.
 
 `shared_chats=True` shares all conversations and project files among the people the app

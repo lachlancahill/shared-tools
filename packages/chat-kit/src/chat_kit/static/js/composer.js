@@ -82,8 +82,12 @@ function chooseModel(id) {
 const usable = (model) => !state.project || model.supports_tools;
 
 /** Draw every control from `settings`, the open project and the model chosen. */
+// The code environment is always on in a project, and in an app that says so for every
+// conversation (shared-tools 0016 D5).
+const codeFixed = () => Boolean(state.project) || pageSettings.code_always;
+
 export function drawSettings() {
-  if (state.project) settings.codeEnabled = true;
+  if (codeFixed()) settings.codeEnabled = true;
   if (!usable(selectedModel())) {
     const other = pageSettings.models.find(usable);
     settings.modelId = other.id;
@@ -101,12 +105,12 @@ export function drawSettings() {
   // The code environment is per conversation and off by default: its tools sit at
   // the front of the cached prompt prefix (research/0023). Always on in a project,
   // which is a workspace.
-  el.codeItem.hidden = !pageSettings.code_available;
+  el.codeItem.hidden = !pageSettings.code_available || pageSettings.code_always;
   el.codeItem.setAttribute('aria-checked', String(settings.codeEnabled));
-  el.codeItem.setAttribute('aria-disabled', String(Boolean(state.project)));
+  el.codeItem.setAttribute('aria-disabled', String(codeFixed()));
   el.codeHint.textContent = state.project ? 'Always on in a project' : CODE_HINT;
-  el.codeChip.hidden = !settings.codeEnabled;
-  el.codeChip.disabled = Boolean(state.project);
+  el.codeChip.hidden = !settings.codeEnabled || pageSettings.code_always;
+  el.codeChip.disabled = codeFixed();
   el.codeChip.title = state.project
     ? 'The code environment is always on in a project'
     : 'The model can run code. Press to turn off';
@@ -221,7 +225,7 @@ function modelItem(model) {
 }
 
 function setCode(on) {
-  if (state.project) return;
+  if (codeFixed()) return;
   settings.codeEnabled = on;
   drawSettings();
 }

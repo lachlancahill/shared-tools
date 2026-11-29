@@ -110,6 +110,10 @@ class AppConfig:
     # workspace grants. A skill refused is absent from their index, refuses a load and
     # carries no tools for them, as if it did not exist. None: every skill for everyone.
     skill_allowed: Callable[[str, str], bool] | None = None
+    # Every conversation has the code environment, as a project's do (shared-tools 0016
+    # D5): the clinic app's tools read each conversation's attachments from its workspace.
+    # Needs the sandbox; its toggle is gone from the page.
+    code_always: bool = False
     # Buttons on a new chat, as (label, skill, words): pressing one starts the chat with
     # the skill loaded and the words ready to finish and send (shared-tools 0016 D3), as
     # `/?skill=&q=` does from another page. Shown only to people the skill is allowed.

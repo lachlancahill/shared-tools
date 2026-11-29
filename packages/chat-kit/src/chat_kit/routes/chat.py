@@ -97,6 +97,8 @@ def index():
             # disabled when no sandbox service is configured, because a toggle that
             # cannot do anything is worse than no toggle.
             "code_available": bool(constants.SANDBOX_BASE_URL),
+            # Every conversation has it, as in a project (shared-tools 0016 D5).
+            "code_always": config.current().code_always and bool(constants.SANDBOX_BASE_URL),
             # The microphone, which needs the transcription provider's key.
             "dictation_available": transcription.available(),
             # The app's own tools' names on the page, and what to call a skill a chat

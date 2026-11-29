@@ -75,6 +75,19 @@ name what to fill in, and the skill tells the model how to find the last finishe
   the script checks, and Private Google Access for the workspace bucket. The values are an
   app's and this repository is public, so each app's own deploy passes them.
 
+### D5 — Every conversation with a workspace (`code_always`)
+
+The kit keeps an attachment in the conversation's workspace only when the code environment is
+on, because otherwise nothing could open it. The clinic app's own tools open them: a workbook
+becomes tables `run_sql` joins to the clinic's data, and a document is read by clause.
+
+| Option | Chosen | Why |
+|---|---|---|
+| A setting that keeps uploads without the code environment | ❌ | The attachment notes would still say "open it with the code environment" to a model without one |
+| **`AppConfig.code_always`: every conversation has the code environment, as a project's do, and its toggle is gone** | ✅ | One existing state, used everywhere; the clinic app's sandbox has no egress (D4), so the code its model runs reaches nothing but the workspace |
+
+The cost is the code manual in every prompt and a sandbox cold start the first time code runs.
+
 ## How it works
 
 ```mermaid

@@ -3,7 +3,7 @@
 Read this before changing the shared packages. Consumer-specific decisions stay
 with the consumer; this index covers the reusable boundary.
 
-- [0016 — What the clinic app needs from the kit](0016-what-the-clinic-app-needs-from-the-kit.md) — D1 cards an answer places (`ref`, `ToolContext.place`, the app's page module); D2 dictation in the kit; D3 `skill_allowed` per person and new-chat `starters`; D4 GLM 5.3 on Together, and the sandbox's code here with an egress setting.
+- [0016 — What the clinic app needs from the kit](0016-what-the-clinic-app-needs-from-the-kit.md) — D1 cards an answer places (`ref`, `ToolContext.place`, the app's page module); D2 dictation in the kit; D3 `skill_allowed` per person and new-chat `starters`; D4 GLM 5.3 on Together, and the sandbox's code here with an egress setting; D5 `code_always`.
 - [0014 — Shared household chats](0014-shared-household-chats.md) — one indexed owner scope for chats and projects, with individual identities and billing.
 - [0015 — Host Flask server](0015-host-flask-server.md) — mount the kit on an existing server while keeping host assets and request policies separate.
 
