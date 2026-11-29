@@ -179,9 +179,13 @@ def chat() -> Response:
         title_prompt = naming.opening_words(
             message or " ".join(pastes), [ref.name for ref in file_refs]
         )
+        # A chat an app started with a name of its own (shared-tools 0018: the clinic
+        # app's one-on-one pack, named by its person and period) keeps it; the namer
+        # would summarise a question that starts the same way every time.
+        title = " ".join(str(payload.get("title") or "").split())
         conversation = conversations.create_conversation(
             user_id=user.id,
-            name=naming.initial_name(title_prompt),
+            name=naming.initial_name(title or title_prompt),
             system_prompt=system_prompt,
             temperature=temperature,
             model_id=model.id,
@@ -190,7 +194,7 @@ def chat() -> Response:
             project_id=project.id if project else None,
             project_context=project_context,
             tool_groups=tool_groups.enabled(project.tool_groups, user.username) if project else (),
-            title_prompt=title_prompt,
+            title_prompt=None if title else title_prompt,
             skills=starting_skills,
         )
     else:

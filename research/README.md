@@ -3,8 +3,9 @@
 Read this before changing the shared packages. Consumer-specific decisions stay
 with the consumer; this index covers the reusable boundary.
 
+- [0018 — An app's own controls on a new chat](0018-an-apps-own-controls-on-a-new-chat.md) — the page module's `newChat(host, { ask })` draws them; `ask({ question, skills, title })` sends the first message with skills loaded and the app's name for the chat. Replaces 0016 D3's `starters` (the clinic app's dropdowns, back).
 - [0017 — One bar on every page](0017-one-bar-on-every-page.md) — **Every app's nav is the kit's.** D1 `AppConfig.nav` (`Tab`s, or a callable of the viewer for grants) replaces `pages` and each app's own bar; D2 drawn on the server by `nav.bar`, Jinja and Dash alike, with no database read on the chat page; D3 phones: a top bar scrolling sideways, not bottom tabs (six-tab apps, the composer); D4 one menu, the app's links as `MenuLink`; D5 standalone `nav.css` with copies of the kit's tokens; D6 the theme also in a cookie, `nav.chosen_theme()`; D7 a `note` slot (the clinic's data date).
-- [0016 — What the clinic app needs from the kit](0016-what-the-clinic-app-needs-from-the-kit.md) — D1 cards an answer places (`ref`, `ToolContext.place`, the app's page module); D2 dictation in the kit; D3 `skill_allowed` per person and new-chat `starters`; D4 GLM 5.3 on Together, and the sandbox's code here with an egress setting; D5 `code_always`.
+- [0016 — What the clinic app needs from the kit](0016-what-the-clinic-app-needs-from-the-kit.md) — D1 cards an answer places (`ref`, `ToolContext.place`, the app's page module); D2 dictation in the kit; D3 `skill_allowed` per person and new-chat `starters` (superseded by 0018); D4 GLM 5.3 on Together, and the sandbox's code here with an egress setting; D5 `code_always`.
 - [0014 — Shared household chats](0014-shared-household-chats.md) — one indexed owner scope for chats and projects, with individual identities and billing.
 - [0015 — Host Flask server](0015-host-flask-server.md) — mount the kit on an existing server while keeping host assets and request policies separate.
 

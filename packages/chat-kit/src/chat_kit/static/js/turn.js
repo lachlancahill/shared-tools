@@ -157,6 +157,7 @@ function startTurn(sent, fields) {
     project_id: state.project?.id || null,
     // Likewise only for a new conversation (shared-tools 0010).
     skills: state.startSkills,
+    title: state.startTitle,
     ...fields,
   };
 
@@ -191,6 +192,7 @@ function startTurn(sent, fields) {
       setUrl(data.conversation_id);
       if (data.is_new) {
         state.startSkills = [];
+        state.startTitle = '';
         drawSettings();
         setTitle(data.name);
         // The row is already durable. Show it before waiting on another list

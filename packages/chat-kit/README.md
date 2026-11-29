@@ -69,11 +69,13 @@ should draw in; the page hears `kit-theme` on the document when it changes.
 `status=` adds what the app's data says now at the foot of the prompt, once per turn;
 `theme="dark"` fixes the theme (shared-tools 0013).
 
-**Cards, people and starters** (shared-tools 0016). `page_folder=` and `page_module=` give
-the chat page an ES module of the app's own, whose `segments` draw the app's segment types;
+**Cards, people and an app's own controls** (shared-tools 0016, 0018). `page_folder=` and
+`page_module=` give the chat page an ES module of the app's own, whose `segments` draw the
+app's segment types, and whose `newChat(host, { ask })` draws the app's controls on a new
+chat, `ask({ question, skills, title })` starting it;
 a tool appends one to `context.shared`, numbered with `context.place("chart")`, and the
 answer places it by writing `[chart:1]`. `skill_allowed=(user_id, skill)` hides a skill from
-anyone it is not for; `starters=` puts (label, skill, words) buttons on a new chat;
+anyone it is not for;
 `code_always=True` gives every conversation the code environment, and so a workspace. Dictation
 is on whenever `DEEPINFRA_API_KEY` is set.
 

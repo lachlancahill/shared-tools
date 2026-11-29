@@ -128,6 +128,15 @@ def test_a_new_chat_starts_with_the_skills_it_was_opened_with(signed_in):
         signed_in.post("/api/chat", json={"message": "Draw a boat", "skills": ["images"]})
     assert create.call_args.kwargs["skills"] == ("images",)
 
+    # A name the app chose (shared-tools 0018) is kept: the namer is never asked.
+    with (
+        patch.object(conversations, "create_conversation", side_effect=Created) as create,
+        pytest.raises(Created),
+    ):
+        signed_in.post("/api/chat", json={"message": "A long pack", "title": "Sam · June 2026"})
+    assert create.call_args.kwargs["name"] == "Sam · June 2026"
+    assert create.call_args.kwargs["title_prompt"] is None
+
     # Only a skill this chat could load itself: nothing is created for any other.
     with patch.object(conversations, "create_conversation") as create:
         refused = signed_in.post("/api/chat", json={"message": "Hi", "skills": ["no-such-skill"]})

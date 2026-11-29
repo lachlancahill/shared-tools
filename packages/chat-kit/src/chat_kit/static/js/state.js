@@ -50,6 +50,9 @@ export const state = {
   // Skills a new chat starts with, from a page that opened it for a purpose
   // (`/?skill=<name>`, shared-tools 0010). Sent with its first message only.
   startSkills: [],
+  // The name an app gave the chat it started (shared-tools 0018); '' leaves it to the
+  // namer. Like the skills, sent with the first message only.
+  startTitle: '',
   // No send until navigation has resolved the project and conversation settings.
   navigating: true,
   sidebarToken: 0,

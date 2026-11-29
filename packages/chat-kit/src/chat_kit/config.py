@@ -129,7 +129,10 @@ class AppConfig:
     # with the kit's content hashes, and the ES module among them the page imports.
     # The module's `segments` draw the app's own segment types, { type: (message,
     # segment) => … }, which its tools make with `ToolContext.shared` and the answer
-    # places with `ToolContext.place`. None: the kit's page alone.
+    # places with `ToolContext.place`. Its `newChat(host, { ask })`, if it exports one,
+    # draws the app's own controls on a new chat into `host`, and `ask({ question,
+    # skills, title })` starts the chat (shared-tools 0018): the clinic app's saved
+    # questions, filled from its data. None: the kit's page alone.
     page_folder: Path | None = None
     page_module: str = ""
     # Which of the app's skills a person may load, asked with their user id and the
@@ -141,10 +144,6 @@ class AppConfig:
     # D5): the clinic app's tools read each conversation's attachments from its workspace.
     # Needs the sandbox; its toggle is gone from the page.
     code_always: bool = False
-    # Buttons on a new chat, as (label, skill, words): pressing one starts the chat with
-    # the skill loaded and the words ready to finish and send (shared-tools 0016 D3), as
-    # `/?skill=&q=` does from another page. Shown only to people the skill is allowed.
-    starters: tuple[tuple[str, str, str], ...] = ()
 
 
 _current: AppConfig | None = None
@@ -184,9 +183,6 @@ def configure(config: AppConfig) -> None:
     skills.use(config)
     _check_app_registry(config)
     _check_icons(config)
-    unknown = sorted({skill for _, skill, _ in config.starters} - set(skills.SKILLS_BY_NAME))
-    if unknown:
-        raise ValueError(f"Starters name skills nobody registered: {unknown}")
 
 
 def _check_app_registry(config: AppConfig) -> None:

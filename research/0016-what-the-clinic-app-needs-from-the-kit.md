@@ -1,7 +1,7 @@
 # 0016 — What the clinic app needs from the kit
 
 - Date: 2026-11-29
-- Status: accepted
+- Status: accepted; D3's `starters` superseded by 0018 (an app's own controls on a new chat)
 
 ## Context
 
@@ -60,10 +60,12 @@ documents it. Its saved questions (its 0110, 0115) are a skill plus a sentence.
 | Per-person skills | A tool group per workspace | ❌ | Groups are opted into per project; grants are not the user's choice |
 | | **`AppConfig.skill_allowed(user_id, name)`**, asked by the index, `load_skill`, the tool gate and a starting skill | ✅ | One callable; absent means everyone, so other apps are unchanged |
 | Saved questions | Kept in the app as its own popover | ❌ | A second composer |
-| | **`AppConfig.starters`**: (label, skill, words) buttons on a new chat, shown to those the skill is allowed | ✅ | The same mechanism as `/?skill=&q=` (0010 D3), pressed in place |
+| | **`AppConfig.starters`**: (label, skill, words) buttons on a new chat, shown to those the skill is allowed | ✅ superseded by 0018 | The same mechanism as `/?skill=&q=` (0010 D3), pressed in place |
 
 The clinic app's dropdowns (which person, which month) are not carried over: the words
 name what to fill in, and the skill tells the model how to find the last finished month.
+**Reversed by 0018** (2026-11-30): left to the model, the person and the period were what
+the dropdowns existed to get right.
 
 ### D4 — The catalogue and the sandbox
 

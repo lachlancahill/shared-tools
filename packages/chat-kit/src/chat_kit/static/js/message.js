@@ -27,8 +27,9 @@ import { TOOLS, toolDetail } from './tools.js';
 
 // The app's own page module (AppConfig.page_module, shared-tools 0016), if it has one.
 // Its `segments` draw the app's own segment types: a chart, an email to copy. Loaded
-// before anything is drawn, because a stored answer may hold one.
-const app = pageSettings.page_module ? await import(pageSettings.page_module) : {};
+// before anything is drawn, because a stored answer may hold one. Its `newChat` draws
+// on a new chat (app.js, shared-tools 0018).
+export const app = pageSettings.page_module ? await import(pageSettings.page_module) : {};
 
 // A card is drawn for the conversation on screen: stored, followed or streamed, a
 // message is only ever drawn into the conversation `state` names.

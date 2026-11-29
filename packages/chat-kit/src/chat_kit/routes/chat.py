@@ -151,8 +151,6 @@ def bootstrap():
             "usage_percentage": user.usage_percentage,
             "settings": _new_chat_settings(user),
             "prompts": [prompt.as_json() for prompt in prompts.list_prompts(user.id)],
-            # The skills this person may load, which says which starters to show.
-            "skills": [skill.name for skill in skills.visible(user_id=user.id)],
             "conversations": _conversation_page(user.id),
             "projects": (
                 [project.as_json() for project in projects.list_projects(user.id)]

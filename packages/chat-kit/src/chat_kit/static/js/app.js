@@ -11,6 +11,7 @@ import { openPalette } from './palette.js';
 import { closeDrawer, drawerOpen, toggleSidebar } from './shell.js';
 import { chatMenu, createProject } from './sidebar.js';
 import { ENTER_MAKES_NEWLINE, IS_MAC, NEW_CONVERSATION, state } from './state.js';
+import { app } from './message.js';
 import { takeDraft } from './storage.js';
 import { start } from './startup.js';
 import { abandonDeadStream, beginEdit, recoverConversation, stopTurn, submitComposer } from './turn.js';
@@ -78,20 +79,25 @@ window.addEventListener('popstate', () =>
 function newChat() {
   closeDrawer();
   state.startSkills = [];
+  state.startTitle = '';
   // Always outside any project: "New chat" under a project is how to start one in it.
   openConversation(NEW_CONVERSATION, { push: true });
   el.input.focus();
 }
 el.newChat.addEventListener('click', newChat);
 
-// A starter begins this new chat with its skill loaded and its words to finish.
-document.getElementById('starters')?.addEventListener('click', (event) => {
-  const starter = event.target.closest('[data-skill]');
-  if (!starter) return;
-  state.startSkills = [starter.dataset.skill];
-  drawSettings();
-  setDraft(starter.dataset.words);
-  el.input.focus();
+/* The app's own controls on a new chat (shared-tools 0018): its page module draws them,
+   and `ask` starts this chat with the question, the skills loaded as if the model had
+   loaded them, and the title the app chose. Sent as a typed message is, so a question
+   pressed before the settings arrive waits in the box for Send. */
+app.newChat?.(document.getElementById('new-chat-app'), {
+  ask({ question, skills = [], title = '' }) {
+    state.startSkills = skills;
+    state.startTitle = title;
+    drawSettings();
+    setDraft(question);
+    submitComposer();
+  },
 });
 el.newChatTop.addEventListener('click', newChat);
 el.newProject?.addEventListener('click', createProject);

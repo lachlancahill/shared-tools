@@ -58,15 +58,9 @@
     </header>
 
     <h1 class="hello">{{ app_config.hello }}</h1>
-    {# AppConfig.starters (shared-tools 0016 D3): each shown once bootstrap says its skill
-       is this person's to load. #}
-    {% if app_config.starters %}
-    <div class="starters" id="starters">
-      {% for label, skill, words in app_config.starters %}
-      <button type="button" class="chip" data-skill="{{ skill }}" data-words="{{ words }}" hidden>{{ ui.icon('book-open') }}<span>{{ label }}</span></button>
-      {% endfor %}
-    </div>
-    {% endif %}
+    {# The app's own controls on a new chat, drawn by its page module's `newChat`
+       (shared-tools 0018): the clinic app's saved questions. #}
+    {% if app_config.page_module %}<div class="new-chat-app" id="new-chat-app"></div>{% endif %}
 
     <div id="messages" class="messages" role="region" aria-label="Conversation" tabindex="0">
       <div id="turns" class="turns"></div>
