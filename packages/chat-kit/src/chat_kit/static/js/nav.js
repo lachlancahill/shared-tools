@@ -1,16 +1,22 @@
 /**
- * The bar on every page (shared-tools 0017): the theme, and the current tab in view.
+ * The bar on every page (shared-tools 0017): the theme, the current tab in view, and the
+ * tabs a page draws itself (0019).
  *
  * The bar is drawn on the server (chat_kit/nav.py); this only does what needs the
  * browser. A module with no imports, so it runs the same on a page of the kit's, a Dash
  * page and an app's own page, and the chat page's import of it is the same instance.
  *
- * A theme choice is remembered in this browser, as before, and also in a cookie, so a
- * page drawn on the server can draw in it (`nav.chosen_theme`). A page that drew in the
- * old theme hears `kit-theme` on the document and redraws (the clinic app reloads).
+ * The theme: the choice ("", "light", "dark") is remembered in this browser, and the
+ * theme it *shows*, the system's worked out here when the choice is System, is kept in a
+ * cookie, so a page drawn on the server (`nav.chosen_theme`) draws what the browser shows
+ * (0019 D2). When what shows is not what the page was drawn in (a choice, the system
+ * turning dark, a first visit, a choice made before the cookie existed), the cookie is
+ * rewritten and `kit-theme` is sent on the document; a page drawn in the old theme hears
+ * it and redraws (the clinic app reloads).
  */
 
 const KEY = 'theme';
+const YEAR = 60 * 60 * 24 * 365;
 
 export const THEMES = [['', 'System'], ['light', 'Light'], ['dark', 'Dark']];
 
@@ -23,6 +29,36 @@ export function currentTheme() {
   }
 }
 
+const systemDark = matchMedia('(prefers-color-scheme: dark)');
+// An app's fixed theme (data-fixed-theme) is the app's: the server reads it without the
+// cookie, and the bar's stylesheet applies it.
+const fixed = Boolean(document.querySelector('[data-fixed-theme]'));
+
+function cookieTheme() {
+  return document.cookie.match(/(?:^|;\s*)theme=([^;]*)/)?.[1] ?? '';
+}
+
+// What the server drew this page in: the cookie it was sent.
+let drawn = cookieTheme();
+
+/**
+ * Show the theme: on <html> (the stored choice, or the system's on System, so a page with
+ * no media query of its own matches the bar), and in the cookie, telling the page when it
+ * was drawn in another.
+ */
+function show() {
+  if (fixed) return;
+  const showing = currentTheme() || (systemDark.matches ? 'dark' : 'light');
+  document.documentElement.dataset.theme = showing;
+  if (showing === drawn) return;
+  document.cookie = `${KEY}=${showing}; path=/; max-age=${YEAR}; samesite=lax`;
+  // A browser refusing the cookie leaves the server drawing what it drew: no event, or a
+  // page that reloads to redraw would reload forever.
+  if (cookieTheme() !== showing) return;
+  drawn = showing;
+  document.dispatchEvent(new CustomEvent('kit-theme', { detail: showing }));
+}
+
 export function setTheme(theme) {
   try {
     if (theme) localStorage.setItem(KEY, theme);
@@ -30,16 +66,8 @@ export function setTheme(theme) {
   } catch {
     // Remembering is a convenience; the page works without it.
   }
-  const age = theme ? 60 * 60 * 24 * 365 : 0;
-  document.cookie = `${KEY}=${theme}; path=/; max-age=${age}; samesite=lax`;
-  applyTheme(theme);
+  show();
   drawTheme();
-  document.dispatchEvent(new CustomEvent('kit-theme', { detail: theme }));
-}
-
-function applyTheme(theme) {
-  if (theme) document.documentElement.dataset.theme = theme;
-  else delete document.documentElement.dataset.theme;
 }
 
 /** Mark the chosen theme on every theme switch on the page (the bar's, Settings'). */
@@ -54,10 +82,43 @@ document.addEventListener('click', (event) => {
   if (button) setTheme(button.dataset.themeChoice);
 });
 
-// A page that is not the kit's has no head script to apply the stored choice; a fixed
-// theme (data-fixed-theme) is the app's, and the bar's stylesheet applies it.
-if (!document.querySelector('[data-fixed-theme]')) applyTheme(currentTheme());
+// A page that is not the kit's has no head script to apply the stored choice: this is it.
+show();
 drawTheme();
+// System follows the system as it changes (an iPhone turning dark at sunset).
+systemDark.addEventListener('change', show);
+
+// --- The tabs ---------------------------------------------------------------------
+
+function mark(link) {
+  for (const tab of document.querySelectorAll('.kit-nav-tabs a')) {
+    if (tab === link) tab.setAttribute('aria-current', 'page');
+    else tab.removeAttribute('aria-current');
+  }
+}
+
+// A page that draws some of the bar's paths itself (the clinic app's dashboards: every
+// workspace is a panel of one Dash page) claims a tab's click: it hears `kit-navigate`
+// (cancelable, `detail.href`), shows that path without a load, and cancels the event.
+// The bar then moves its mark. Unclaimed, a tab is a link like any other, and a new tab,
+// a bookmark or a reload still loads the address (0019 D1).
+const markedAt = new Map([[location.pathname, document.querySelector('.kit-nav-tabs [aria-current="page"]')]]);
+
+document.addEventListener('click', (event) => {
+  const link = event.target.closest('.kit-nav-tabs a');
+  if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const claim = new CustomEvent('kit-navigate', { detail: { href: link.href }, cancelable: true });
+  if (document.dispatchEvent(claim)) return;
+  event.preventDefault();
+  markedAt.set(new URL(link.href).pathname, link);
+  mark(link);
+});
+
+// Back and forward between claimed paths: the page hears popstate too and shows the path;
+// the bar marks the tab it marked there.
+window.addEventListener('popstate', () => {
+  if (markedAt.has(location.pathname)) mark(markedAt.get(location.pathname));
+});
 
 // On a phone the tabs scroll sideways; open them with the current one in view.
 const current = document.querySelector('.kit-nav-tabs [aria-current="page"]');

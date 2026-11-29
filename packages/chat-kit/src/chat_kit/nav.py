@@ -6,8 +6,9 @@ person asking and the page they are on: the app's name, its tabs with the curren
 marked, and one menu (Settings, the theme, the app's own links, Admin, Log out). The
 kit's pages include it from their templates; an app's Jinja pages call `kit_nav()` from
 their base template; Dash calls `bar` from its `interpolate_index`. There is no client
-fetch and no second implementation: `static/js/nav.js` only applies a theme choice and
-scrolls the current tab into view on a phone.
+fetch and no second implementation: `static/js/nav.js` only applies a theme choice,
+scrolls the current tab into view on a phone, and lets a page claim the tabs whose paths
+it draws itself (0019).
 
 The markup is self-contained: `static/nav.css` styles it under `.kit-nav` with the kit's
 own tokens, so it looks the same on a page that loads none of the kit's other CSS (a
@@ -22,8 +23,9 @@ from markupsafe import Markup
 from chat_kit import config
 from chat_kit.config import Tab
 
-# The cookie a theme choice is also written to (nav.js), so a page drawn on the server
-# can draw in it: the clinic app's charts are made with the palette of the theme showing.
+# The cookie nav.js keeps the theme showing in, the system's resolved in the browser when
+# the choice is System (0019 D2), so a page drawn on the server draws what the browser
+# shows: the clinic app's charts are made with the palette of the theme showing.
 THEME_COOKIE = "theme"
 THEMES = ("light", "dark")
 # The kit's own pages that belong to the chat tab: a project's home.
@@ -84,8 +86,10 @@ def current_tab(tabs: tuple[Tab, ...], path: str) -> Tab | None:
 
 def chosen_theme() -> str:
     """
-    The theme this page is drawn in: the app's fixed one, else the person's choice
-    ("light", "dark"), else "" for the system's, which only the browser knows.
+    The theme this page is drawn in: the app's fixed one, else the one showing in this
+    browser when nav.js last ran ("light", "dark", the system's when the choice is
+    System), else "" before it has run here once. A page drawn in the wrong one hears
+    `kit-theme` as soon as nav.js runs, and redraws.
     """
     fixed = config.current().theme
     if fixed:

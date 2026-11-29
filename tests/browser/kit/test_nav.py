@@ -72,3 +72,106 @@ def test_on_a_phone_the_tabs_scroll_and_the_chat_fits_under_them(browser, house_
     expect(page.get_by_role("menuitem", name="Admin")).to_be_visible()
     context.close()
     assert not errors, errors
+
+
+# An app's own page drawn on the server, as the clinic app's dashboards are: two of the
+# bar's paths are panels of this one page (0019 D1), and it is drawn in the theme the
+# cookie names, stamped on <html> (0019 D2).
+HOST_PAGE = """<!doctype html>
+<html data-theme="{{ drawn }}"><head>{{ kit_nav_head() }}</head>
+<body>{{ kit_nav() }}<main id="shown" data-drawn="{{ drawn }}">{{ shown }}</main>
+<script>
+  window.loaded = (window.loaded || 0) + 1;
+  window.heard = [];
+  document.addEventListener('kit-theme', (event) => window.heard.push(event.detail));
+  const show = () => { document.getElementById('shown').textContent = location.pathname.split('/')[2]; };
+  document.addEventListener('kit-navigate', (event) => {
+    const path = new URL(event.detail.href).pathname;
+    if (!path.startsWith('/board/')) return;
+    event.preventDefault();
+    history.pushState({}, '', path);
+    show();
+  });
+  window.addEventListener('popstate', show);
+</script></body></html>"""
+
+BOARDS = replace(
+    TEST_CONFIG,
+    nav=(Tab("Ask", "/"), Tab("One", "/board/one/"), Tab("Two", "/board/two/")),
+)
+
+
+@pytest.fixture(scope="module")
+def boards_url():
+    from flask import Flask, render_template_string
+
+    from chat_kit import nav
+    from chat_kit.app import init_app
+
+    server = Flask(__name__, static_folder=None)
+    init_app(server, BOARDS)
+    server.config.update(TESTING=True, SESSION_COOKIE_SECURE=False)
+
+    @server.get("/board/<name>/")
+    def board(name):
+        return render_template_string(HOST_PAGE, shown=name, drawn=nav.chosen_theme() or "light")
+
+    http = make_server("127.0.0.1", 0, server, threaded=True)
+    with patch("flask_login.utils._get_user", return_value=User(dict(USER))):
+        threading.Thread(target=http.serve_forever, daemon=True).start()
+        yield f"http://127.0.0.1:{http.server_port}"
+        http.shutdown()
+    config.configure(TEST_CONFIG)
+
+
+def test_a_page_shows_the_tabs_it_claims_without_a_load(browser, boards_url):
+    page = browser.new_page()
+    page.goto(f"{boards_url}/board/one/")
+    current = page.locator('.kit-nav-tabs [aria-current="page"]')
+    expect(current).to_have_text("One")
+
+    page.get_by_role("link", name="Two").click()
+    expect(page.locator("#shown")).to_have_text("two")
+    expect(current).to_have_text("Two")
+    assert page.url == f"{boards_url}/board/two/"
+    page.go_back()
+    expect(page.locator("#shown")).to_have_text("one")
+    expect(current).to_have_text("One")
+    assert page.evaluate("() => window.loaded") == 1
+
+    # A tab the page does not draw is a link like any other.
+    page.locator(".kit-nav-tabs a", has_text="Ask").click()
+    page.wait_for_url(f"{boards_url}/")
+    page.close()
+
+
+@pytest.mark.parametrize(
+    ("system", "stored", "showing"),
+    [
+        # System on a dark phone: the server cannot know, the browser tells it.
+        ("dark", None, "dark"),
+        # A choice made before the cookie existed (0017): in storage, no cookie behind it.
+        ("light", "dark", "dark"),
+    ],
+)
+def test_a_page_drawn_on_the_server_draws_the_theme_showing(browser, boards_url, system, stored, showing):
+    context = browser.new_context(color_scheme=system)
+    if stored:
+        context.add_init_script(f"localStorage.setItem('theme', '{stored}')")
+    page = context.new_page()
+    page.goto(f"{boards_url}/board/one/")
+    # Drawn light, for want of a cookie: the page is told, and the next load is right.
+    page.wait_for_function("() => window.heard.length === 1")
+    assert page.evaluate("() => window.heard") == [showing]
+    page.reload()
+    expect(page.locator("#shown")).to_have_attribute("data-drawn", showing)
+    assert page.evaluate("() => document.documentElement.dataset.theme") == showing
+    page.wait_for_timeout(200)
+    assert page.evaluate("() => window.heard") == []
+
+    # A choice in the menu redraws the page in it.
+    page.locator(".kit-nav-account").click()
+    other = "light" if showing == "dark" else "dark"
+    page.get_by_role("button", name=other.title()).click()
+    assert page.evaluate("() => window.heard") == [other]
+    context.close()

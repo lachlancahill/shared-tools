@@ -4,6 +4,8 @@
 - Status: accepted, built in chat-kit. Apps move onto it at their next pin, deleting their
   own nav (`HANDOVER.md` 3a A): the clinic app first, then fitness, moving-house, legal, chat.
 - Supersedes 0011 D3 (`AppConfig.pages` in the sidebar).
+- D2 superseded in part and D6 superseded by 0019 (2026-11-30): a page may claim a tab's
+  click for a path it draws itself, and the cookie holds the theme showing, not the choice.
 
 ## Context
 
