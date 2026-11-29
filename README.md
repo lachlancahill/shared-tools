@@ -20,9 +20,6 @@ Python libraries, and the chat kit every chat app is built on:
 - **photo-ocr**: reads the text in phone photos of printed pages, and packages a
   non-default agent tool. It is the only package that calls a model itself
   ([research/0004](research/0004-photo-ocr.md)).
-- **chat-ui**: a chat page's transcript, as static ES modules and one stylesheet
-  ([research/0006](research/0006-chat-ui.md)). **Frozen**: its modules are now chat-kit's
-  (`chat_kit/ui/`), and it is deleted once legal and fitness have moved to the kit.
 
 The legal libraries were extracted from the private legal-assistant project. The code is
 public; **no corpus, judgment PDFs, NZLII cache or credentials are included**.
@@ -140,5 +137,5 @@ consumer lock that still names a path outside its Docker build context.
 
 No licence has been selected yet; public visibility is not a licence grant. The exception is
 the bundled classifier in `packages/photo-ocr/src/photo_ocr/models/`, which is Apache-2.0 and
-keeps its own licence beside it, and what chat-ui vendors, whose licences are in
-`packages/chat-ui/src/chat_ui/static/vendor/LICENSES.md`.
+keeps its own licence beside it, and what chat-kit vendors, whose licences are in
+`packages/chat-kit/src/chat_kit/ui/vendor/LICENSES.md`.

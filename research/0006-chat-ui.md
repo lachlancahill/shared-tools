@@ -2,8 +2,8 @@
 
 - Date: 2026-11-25
 - Status: **D1 superseded by 0007** (the composer, sending and the sidebar are shared after
-  all, in chat-kit, which absorbed these modules). The package is frozen until legal and
-  fitness move; then deleted. Was: accepted, built. Consumers: legal-assistant (its 0043), fitness (its 0015) and,
+  all, in chat-kit, which absorbed these modules). The package was deleted on 2026-11-29, once legal
+  and fitness were on the kit. Was: accepted, built. Consumers: legal-assistant (its 0043), fitness (its 0015) and,
   since 2026-11-26, the chat app it came from (its 0078; see D5).
 
 ## Context

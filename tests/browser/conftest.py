@@ -2,7 +2,7 @@
 The transcript's modules in a real browser, on a page with nothing else on it.
 
 They were chat-ui's and are now chat-kit's (research/0007 D3), served from the kit's copy:
-the chat-ui package is frozen until its last consumer moves. The whole chat page's tests are
+the chat-ui package was deleted once its last consumer moved (2026-11-29). The whole chat page's tests are
 in `kit/`, and share this file's one browser.
 
 Opt-in, because it needs Playwright and a browser:

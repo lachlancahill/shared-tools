@@ -9,7 +9,6 @@ resolution-markers = [
 [manifest]
 members = [
     "chat-kit",
-    "chat-ui",
     "chatgpt-plan",
     "legal-core",
     "legal-corpus",
@@ -306,11 +305,6 @@ requires-dist = [
     { name = "pypdfium2", specifier = ">=5.0.0" },
     { name = "python-docx", specifier = ">=1.2.0" },
 ]
-
-[[package]]
-name = "chat-ui"
-version = "0.1.0"
-source = { editable = "packages/chat-ui" }
 
 [[package]]
 name = "chatgpt-plan"
@@ -1859,7 +1853,6 @@ version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
     { name = "chat-kit" },
-    { name = "chat-ui" },
     { name = "chatgpt-plan" },
     { name = "legal-core" },
     { name = "legal-corpus" },
@@ -1882,7 +1875,6 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "chat-kit", editable = "packages/chat-kit" },
-    { name = "chat-ui", editable = "packages/chat-ui" },
     { name = "chatgpt-plan", editable = "packages/chatgpt-plan" },
     { name = "legal-core", editable = "packages/legal-core" },
     { name = "legal-corpus", editable = "packages/legal-corpus" },

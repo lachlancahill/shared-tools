@@ -5,7 +5,6 @@ description = "Shared legal citation parsers, a read-only legal corpus reader, t
 requires-python = ">=3.13"
 dependencies = [
     "chat-kit",
-    "chat-ui",
     "chatgpt-plan",
     "legal-core",
     "legal-corpus",
@@ -17,7 +16,6 @@ dependencies = [
 [tool.uv.workspace]
 members = [
     "packages/chat-kit",
-    "packages/chat-ui",
     "packages/chatgpt-plan",
     "packages/legal-core",
     "packages/legal-corpus",
@@ -28,7 +26,6 @@ members = [
 
 [tool.uv.sources]
 chat-kit = { workspace = true }
-chat-ui = { workspace = true }
 llm-catalogue = { git = "https://github.com/lachlancahill/llm-catalogue", branch = "main" }
 chatgpt-plan = { workspace = true }
 legal-core = { workspace = true }
@@ -66,5 +63,5 @@ known-first-party = ["chat_kit", "nz_law_service"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-# chat-ui's tests need Playwright: run them by naming tests/browser.
+# The transcript's tests need Playwright: run them by naming tests/browser.
 norecursedirs = ["browser", ".*", "*.egg"]

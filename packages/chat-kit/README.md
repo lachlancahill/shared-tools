@@ -100,8 +100,8 @@ holds the rules that cost a bug (the live turn, Stop, the queue, the whole threa
 that carry tools, the static files' hashes, the workspace and image safety rules) and
 applies to this code unchanged.
 
-- `ui/` is chat-ui's transcript modules, served at `/chat-ui/`. The `chat-ui` package is
-  frozen until legal and fitness move here; change the transcript in `ui/`.
+- `ui/` is the transcript's modules (once the `chat-ui` package, deleted 2026-11-29), served
+  at `/chat-ui/`.
 - `scripts/build_icons.py`, `build_fonts.py` and `build_ui_vendor.sh` rebuild the sprite,
   the fonts and the vendored markdown, highlighting and maths libraries.
 
