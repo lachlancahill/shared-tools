@@ -73,6 +73,11 @@ import:
 
 The ChatGPT plan connection is shared by every app (`constants.PLAN_*`, shared-tools 0005).
 
+## Deploying an app on it
+
+Before an app's first deploy on the kit, create the composite indexes its queries need in
+the app's database: `packages/chat-kit/scripts/deploy_indexes.sh <project> <database>`.
+
 ## Reading the code
 
 The code came from the chat app (`lachlancahill-com-chat`) on 2026-11-29 with its
