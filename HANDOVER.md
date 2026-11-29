@@ -18,7 +18,7 @@ appendix**: `../lachlancahill-com-chat/HANDOVER-chat-kit.md`.
 | legal-assistant | yes | `legal-assistant-00028-vt8` (legal `290d899`, shared-tools `1cce2bf`) | legal 0045 |
 | fitness | yes | `fitness-00020-gmg` (fitness `8cd2976`, shared-tools `eeafa09`); coach at `/coach`, 22 threads migrated | fitness 0016 |
 | moving-house | yes | `moving-house-00044-b4m` (moving-house `b346102`, shared-tools `1d9be64`); chat at `/assistant/`, every chat shared, 12 conversations migrated | moving-house 0034 (0033) |
-| the clinic app | yes | `caci-metrics-00168-p4r` (`f9af8be`, shared-tools `893caf6`); Ask at `/ask/`, its own sandbox (egress off), 186 conversations, 3 projects and 15 attachments migrated | its 0208; two gaps, see 3a |
+| the clinic app | yes | `caci-metrics-00168-p4r` (`f9af8be`, shared-tools `893caf6`); Ask at `/ask/`, its own sandbox (egress off), 186 conversations, 3 projects and 15 attachments migrated. `-00173-lij` (`701b9dd`, shared-tools `4413f0c`: the bar and the pills) at the `pills` tag, no traffic | its 0208, 0209, 0210; switch after Lachlan's check, see 3a B |
 
 Shared infrastructure: project `shared-services-lc` (us-central1) runs `nz-law` (chat
 production, legal) and `nz-law-testing` (chat testing). `services/nz-law/README.md`.
@@ -33,8 +33,10 @@ app. Work fast; a clinic issue will be fixed before its staff use it again.
 1. ~~**The clinic app, in its own session** (section 3)~~: switched 2026-11-29; the migration
    rerun on 2026-11-30 found nothing left to copy.
 2. ~~**One nav for every app, the kit's**~~: built 2026-11-30 (section 3a, A); every app
-   is pinned to it and pushed, **none deployed**: each goes out with its next deploy.
-3. **The clinic app's data-driven pills**, one session (section 3a, B).
+   is pinned to it and pushed, **none deployed** (the clinic app's is on the `pills` tag): each
+   goes out with its next deploy.
+3. ~~**The clinic app's data-driven pills**~~: built 2026-11-30 (section 3a, B); **deployed
+   with no traffic** on the `pills` tag, waiting for Lachlan's click-through and the switch.
 4. **Then a checks session**: Lachlan's signed-in checks on every production app
    (section 1), with section 2's small items alongside; fix what they turn up.
 5. Then section 4's clean-up, and delete this file.
@@ -96,6 +98,25 @@ app's own nav is deleted and it is pinned to `80a747d`: the clinic app `ba4e011`
 workspaces at `/dashboards/<workspace>/`, the Dash header and toggle gone, the data date in
 the bar, the theme the kit's cookie), fitness `75f5035` (its 0017), moving-house `0adf7e1`
 (its 0035), legal `663bcd7` (its 0046), chat `4096b16` on `testing`.
+
+**B. The pills: built 2026-11-30, deployed with no traffic.** shared-tools 0018: chat-kit
+`4413f0c` gives an app's page module a slot on a new chat (`newChat(host, { ask })`) and
+`ask({ question, skills, title })`; `starters` is gone. The clinic app `701b9dd` (its 0210):
+`ask.js` draws the pills from `/api/ask/templates`, the server fills and checks the question,
+`templates.py` is the old one ported with the bodies verbatim, the saved questions are no longer
+skills. Found on the way: a period counted as finished from a refresh on its last day (November
+offered at 06:00 on the 30th); `is_past` now uses the dashboards' split (its 0124). Clicked
+through locally against the live extract, wide and at 390 px, with the chat request intercepted.
+Revision `caci-metrics-00173-lij` serves it at the `pills` tag with no traffic; its start-up log
+is clean. **Not switched**: the tag is behind IAP (the proxy is refused too), so the click-through
+as its staff would is Lachlan's. Then, from the clinic repo:
+`gcloud run services update-traffic caci-metrics --to-tags=pills=100 --region=australia-southeast1
+--project=caci-metrics`, move the two refresh jobs to image tag `701b9dd` (`deploy.sh`'s last
+step), and rerun the migration (its dry run on 2026-11-30 found nothing to copy, and the old Ask
+has not served since the switch, so no project can have changed there). That deploy also ships
+3a A to the clinic app.
+
+The brief as written, kept for the record:
 
 **B. The pills, the clinic app's own (one session, its repo; anything the kit lacks to host
 them is a small kit hook built first).** Their purpose is a well-defined prompt for a
