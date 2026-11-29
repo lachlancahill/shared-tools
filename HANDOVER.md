@@ -32,7 +32,7 @@ app. Work fast; a clinic issue will be fixed before its staff use it again.
 
 1. ~~**The clinic app, in its own session** (section 3)~~: switched 2026-11-29; the migration
    rerun on 2026-11-30 found nothing left to copy.
-2. **The kit's top nav**, one session (section 3a, A).
+2. **One nav for every app, the kit's**, one session (section 3a, A).
 3. **The clinic app's data-driven pills**, one session (section 3a, B).
 4. **Then a checks session**: Lachlan's signed-in checks on every production app
    (section 1), with section 2's small items alongside; fix what they turn up.
@@ -81,19 +81,33 @@ because two things built for it are missing. **Not reverting** (it is not used t
 are added instead, keeping the kit's look. Its staff should not be pointed at it until both
 have shipped.
 
-**A. A top nav in the kit (one session, shared-tools).** Every app can use it. The clinic's
-Ask page has lost the Dash bar across the top (its workspaces, by grant), and is reached only
-from one sidebar link. Build in `packages/chat-kit`:
-- An `AppConfig` setting giving the tabs across the top of the kit's pages for the signed-in
-  person: a callable of the user id returning (label, url) in order, the current one marked,
-  because the clinic's tabs follow each person's grants. Drawn in the kit's style, not Dash's.
-- Decide in a record (shared-tools research, next number) whether it replaces `pages` (the
-  sidebar links, 0011 D3) or sits beside it: one way of linking to an app's other pages is
-  the aim, so check what each app passes in `pages` today and fold it in if nothing needs both.
-- Tests in `tests/kit` and `tests/browser/kit` (a phone width included: the bar must not take
-  the composer's room). Commit, push, and move each app that has other pages onto it at its
-  next pin; the clinic app first, passing the same workspaces its Dash bar shows, Ask a tab
-  among them.
+**A. One nav for every app, the kit's (one session, shared-tools).** Lachlan (2026-11-30): all
+his apps may use the kit's nav if it is well designed; the aim is that moving between the chat
+and an app's other pages feels like one app. Today each app has *two* navs that disagree: its
+own hand-written bar on its pages (fitness's and legal's `base.html`, moving-house's pages, the
+clinic's Dash header and workspace switcher) and `AppConfig.pages` in the kit's sidebar on the
+chat page. Build in `packages/chat-kit`:
+- **One definition.** `AppConfig.nav`: the app's tabs in order, the chat one of them; a
+  callable of the user id where tabs follow grants (the clinic's). It **replaces `pages`**
+  (0011 D3) and every app's own `<nav>`.
+- **Rendered on the server, one function.** The person and the current path in, the bar's
+  markup out, with the current tab marked. Jinja pages include it from their base template;
+  Dash gets it by overriding `interpolate_index` (it runs per request, so per-person tabs
+  work). No client fetch, no second implementation.
+- **The same bar everywhere.** App name left, tabs, and on the right one menu for what every
+  app has: settings, theme, feedback, admin (for admins), sign out. That menu takes in
+  fitness's footer links and legal's Settings, Feedback, Admin and Corpus links. The kit's
+  theme tokens on every page; its CSS namespaced so it cannot fight Dash's or an app's.
+- **Two levels in the clinic app.** The kit bar is the top level (Ask and the workspaces, by
+  grant); Dash keeps its page tabs and filter bar under it. Dash's own header and switcher go.
+  Its refresh date needs a home: decide whether the bar gets a small slot for app text.
+- **Phones decided with mocks, in the session**: a top bar that scrolls sideways, or a
+  bottom tab bar (fitness and moving-house are used mostly on a phone, and the chat's
+  composer is also at the bottom). Draw both at phone width, choose, record why.
+- A record (shared-tools research, next number) with these decisions; tests in `tests/kit`
+  and `tests/browser/kit`, a phone width included. Commit, push, then move every app onto it
+  at its next pin, deleting its own nav: the clinic app first (it blocks its staff), then
+  fitness, moving-house, legal and chat.
 
 **B. The pills, the clinic app's own (one session, its repo; anything the kit lacks to host
 them is a small kit hook built first).** Their purpose is a well-defined prompt for a
