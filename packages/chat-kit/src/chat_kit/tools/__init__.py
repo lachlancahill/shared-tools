@@ -497,11 +497,14 @@ def use(app: config.AppConfig) -> None:
     """
     Register the app's own tools after the kit's (shared-tools 0010).
 
-    A name the kit already uses is refused: one name would dispatch to one of the two
-    and the model would be told about the other.
+    A name of a kit tool the app offers is refused: one name would dispatch to one of
+    the two and the model would be told about the other. A family the app does not offer
+    leaves its names free (legal's own `web_search` and `fetch_url` need no sandbox,
+    shared-tools 0011 D4); the app's tool is registered after it, so it is the one found.
     """
     global TOOLS, TOOLS_WITH_CODE
-    clashes = sorted({t.name for t in app.app_tools} & {t.name for t in KIT_TOOLS + CODE_TOOLS})
+    offered = {t.name for t in KIT_TOOLS + CODE_TOOLS if t.offered}
+    clashes = sorted({t.name for t in app.app_tools} & offered)
     if clashes:
         raise ValueError(f"The app's tools reuse names the kit has: {clashes}")
     TOOLS = KIT_TOOLS + tuple(app.app_tools)

@@ -133,3 +133,75 @@ def test_a_new_chat_starts_with_the_skills_it_was_opened_with(signed_in):
         refused = signed_in.post("/api/chat", json={"message": "Hi", "skills": ["no-such-skill"]})
     assert b"does not exist" in refused.data
     create.assert_not_called()
+
+
+# --- What an app with a corpus and pages of its own needs (shared-tools 0011) ---
+
+
+@pytest.fixture
+def restore():
+    """Each test below installs its own app; the kit's test app is put back after."""
+    yield
+    config.configure(TEST_CONFIG)
+
+
+def test_an_apps_own_check_replaces_nz_and_keeps_its_links(restore):
+    from chat_kit import legal
+
+    citation = {
+        "text": "R v Oakes",
+        "kind": "case",
+        "target": "scc/1986/oakes",
+        "name": "R v Oakes",
+        "link": "/cases/scc/1986/oakes",
+        "status": "verified",
+        "badges": [],
+        "end": 9,
+        "covered": [],
+    }
+    seen = []
+
+    def check(messages):
+        seen.append(messages)
+        return "2026-11-01", [None, [citation]]
+
+    config.configure(replace(TEST_CONFIG, tools=(config.FEEDBACK,), check_answers=check))
+    assert legal.checks_answers(())
+    messages = [{"role": "user", "content": "Q"}, {"role": "assistant", "content": "R v Oakes."}]
+    with patch.object(legal, "service", side_effect=AssertionError("NZ was asked")):
+        results = legal.check_messages("c1", messages)
+    assert seen == [messages]
+    assert results[1]["citations"][0]["link"] == "/cases/scc/1986/oakes"
+
+
+def test_a_group_always_on_is_in_every_conversation(restore):
+    from chat_kit import tool_groups
+
+    config.configure(replace(TEST_CONFIG, always_on=(config.NZ_LAW,)))
+    assert tool_groups.enabled((), "sam") == (config.NZ_LAW,)
+    assert "`nz-law`" in skills.index(tool_groups.enabled((), "sam"))
+    with pytest.raises(ValueError):
+        config.configure(replace(TEST_CONFIG, tools=(config.FEEDBACK,), always_on=(config.NZ_LAW,)))
+
+
+def test_a_family_that_is_off_leaves_its_names_to_the_app(restore):
+    """Legal's own web tools need no sandbox; the kit's need one."""
+    own = replace(LOOK_UP, name="web_search", display=None)
+    config.configure(replace(TEST_CONFIG, tools=(config.FEEDBACK,), app_tools=(own,)))
+    context = ToolContext(user_id="u1", username="sam", conversation_id="c1")
+    ran = run_tool(ToolCall("1", "web_search", {"topic": "bail"}), context)
+    assert ran.content == "bail, for sam"
+    assert [t.name for t in tools_for(False)].count("web_search") == 1
+
+
+def test_the_apps_pages_are_in_the_sidebar(restore):
+    page = ("Drills", "/drills", "list")
+    from chat_kit.app import create_app
+
+    shown = create_app(replace(TEST_CONFIG, pages=(page,)))
+    user = User({"id": "u1", "username": "sam", "password": "x"})
+    with patch("flask_login.utils._get_user", return_value=user):
+        html = shown.test_client().get("/").get_data(as_text=True)
+    assert 'href="/drills"' in html
+    with pytest.raises(ValueError):
+        config.configure(replace(TEST_CONFIG, pages=(("Drills", "/drills", "no-such-icon"),)))

@@ -26,7 +26,7 @@ from collections.abc import Iterator
 from datetime import UTC, datetime
 from uuid import uuid4
 
-from chat_kit import constants, legal, tool_groups
+from chat_kit import constants, legal
 from chat_kit.data import conversations, live
 from chat_kit.data.conversations import Conversation
 from chat_kit.data.users import User
@@ -962,8 +962,8 @@ class Turn:
 
     @property
     def _checks_citations(self) -> bool:
-        """Only NZ law has a checker; any other group's turn must not load the corpus."""
-        return tool_groups.NZ_LAW in self.tool_context.tool_groups
+        """The app's own check, or NZ law's; any other turn must not load a corpus."""
+        return legal.checks_answers(self.tool_context.tool_groups)
 
     def _spent_so_far(self) -> float:
         """Everything this turn has cost: closed messages, the open one, its tools."""

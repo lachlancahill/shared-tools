@@ -45,6 +45,11 @@ how the page names it. A tool naming a skill is carried by it. A page starts a c
 purpose by linking to `/?skill=<name>&q=<words>`: the skill is loaded before the first
 answer, and the words wait in the composer.
 
+**An app with its own corpus and pages** (shared-tools 0011). `check_answers=` checks every
+answer with the app's own corpus in place of the kit's NZ-only check; `always_on=` names
+groups every conversation has without a project; `pages=` puts the app's other pages in the
+sidebar. A family the app does not offer leaves its tool names free for the app's own.
+
 **Sign-in** (shared-tools 0009). Passwords by default: the kit's login, signup and invitation
 code. An app behind IAP passes `iap_allows=`, a callable taking the lowercased address and
 saying whether it may come in (its allow-list or staff record): the user is IAP's

@@ -35,8 +35,12 @@ def available(username: str) -> tuple[str, ...]:
 
 
 def enabled(groups: tuple[str, ...], username: str) -> tuple[str, ...]:
-    """The frozen groups still permitted for this account, in registry order."""
-    return tuple(name for name in available(username) if name in groups)
+    """
+    The frozen groups still permitted for this account, in registry order, and the
+    groups this app has on in every conversation (`AppConfig.always_on`, 0011 D2).
+    """
+    wanted = set(groups) | set(config.current().always_on)
+    return tuple(name for name in available(username) if name in wanted)
 
 
 def validate(value: object, username: str) -> tuple[str, ...]:

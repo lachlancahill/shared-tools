@@ -72,6 +72,18 @@ class AppConfig:
     # is carried by it, as the kit's are. Each tool's `display` names it on the page.
     app_tools: tuple["ToolSpec", ...] = ()
     app_skills: tuple["Skill", ...] = ()
+    # The app's own citation check, in place of the kit's NZ-only one (shared-tools 0011
+    # D1): given a conversation's stored messages, the corpus snapshot it checked against
+    # and each message's citations as `legal_corpus.verify.Citation.as_dict` gives them
+    # (None for a message not checked). The links in them are the app's own pages. Set,
+    # every conversation's answers are checked.
+    check_answers: Callable[[list[dict]], tuple[str, list[list[dict] | None]]] | None = None
+    # Tool groups every conversation has, without a project turning them on (0011 D2):
+    # legal's student is NZ-qualified, so NZ law is always in reach. Each must be in `tools`.
+    always_on: tuple[str, ...] = ()
+    # The app's pages that are not the chat, as (label, url, icon) in the sidebar
+    # (0011 D3); icon is one of the kit's.
+    pages: tuple[tuple[str, str, str], ...] = ()
 
 
 _current: AppConfig | None = None
@@ -84,6 +96,8 @@ def configure(config: AppConfig) -> None:
         raise ValueError(f"Unknown tool families in the app's config: {unknown}")
     from chat_kit import constants
 
+    if not set(config.always_on) <= set(config.tools):
+        raise ValueError("A group that is always on must be one the app offers (`tools`).")
     if NZ_LAW in config.tools and not constants.NZ_LAW_URL:
         raise ValueError("The app offers nz-law, so it needs NZ_LAW_URL: the NZ law service.")
     global _current
@@ -97,6 +111,7 @@ def configure(config: AppConfig) -> None:
     tools.use(config)
     skills.use(config)
     _check_app_registry(config)
+    _check_icons(config)
 
 
 def _check_app_registry(config: AppConfig) -> None:
@@ -118,6 +133,18 @@ def _check_app_registry(config: AppConfig) -> None:
         carrier = skills.SKILLS_BY_NAME.get(spec.skill) if spec.skill else None
         if spec.skill and (carrier is None or spec.name not in carrier.tools):
             raise ValueError(f"Tool {spec.name!r} names skill {spec.skill!r}, which lacks it.")
+
+
+def _check_icons(config: AppConfig) -> None:
+    """Every icon the app names is in the kit's sprite, or it would draw as nothing."""
+    from chat_kit import constants
+
+    sprite = (constants.PACKAGE_DIR / "static" / "icons.svg").read_text()
+    named = [icon for _, _, icon in config.pages]
+    named += [spec.display.icon for spec in config.app_tools if spec.display is not None]
+    missing = sorted({icon for icon in named if f'id="{icon}"' not in sprite})
+    if missing:
+        raise ValueError(f"No such icons in the kit's sprite: {missing}")
 
 
 def current() -> AppConfig:

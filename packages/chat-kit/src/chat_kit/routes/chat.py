@@ -223,7 +223,7 @@ def get_conversation(conversation_id: str):
     # Checked again after the page is drawn: the first check after the NZ law service
     # has been idle waits for it to load the corpus, and opening a chat waited 18
     # seconds for that when the corpus was in this process (research/0063).
-    if tool_groups.NZ_LAW in groups:
+    if legal.checks_answers(groups):
         checking = {"type": "citation_check", "status": "checking", "citations": []}
         messages = [
             {**m, "segments": legal.checked_segments(m, checking)}
@@ -271,7 +271,7 @@ def get_conversation(conversation_id: str):
             "live": live.get(conversation.id),
             "context_tokens": estimate_tokens(context_chars),
             # Whether the answers' citations are still to be checked, by the route below.
-            "checks_citations": tool_groups.NZ_LAW in groups,
+            "checks_citations": legal.checks_answers(groups),
             "messages": [
                 {
                     # What Edit names when it replaces a user turn (research/0054).
@@ -319,7 +319,7 @@ def conversation_citations(conversation_id: str):
     if conversation is None:
         abort(404)
     groups = tool_groups.enabled(conversation.tool_groups, current_user.username)
-    if tool_groups.NZ_LAW not in groups:
+    if not legal.checks_answers(groups):
         abort(404)
     messages = conversations.get_messages(conversation_id)
     checks = legal.check_messages(conversation_id, messages)

@@ -20,6 +20,10 @@
       <div class="sidebar-nav">
         <button id="new-chat-button" type="button" class="row">{{ ui.icon('square-pen') }}<span>New chat</span></button>
         <button id="search-button" type="button" class="row">{{ ui.icon('search') }}<span>Search</span></button>
+        {# The app's pages that are not the chat (AppConfig.pages, shared-tools 0011 D3). #}
+        {% for label, url, icon in app_config.pages %}
+        <a class="row" href="{{ url }}">{{ ui.icon(icon) }}<span>{{ label }}</span></a>
+        {% endfor %}
       </div>
       <div class="sidebar-scroll" id="sidebar-scroll">
         {# Projects sit above the chats (research/0052). Drawn only when the sandbox

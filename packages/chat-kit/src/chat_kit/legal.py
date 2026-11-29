@@ -1,4 +1,10 @@
-"""NZ law through the shared service (shared-tools research/0008): client and citation check."""
+"""
+NZ law through the shared service (shared-tools research/0008): client and citation check.
+
+An app with a corpus of its own checks answers itself (`AppConfig.check_answers`,
+shared-tools 0011 D1), merging NZ's in as it needs; this module shows either check the
+same way.
+"""
 
 import logging
 from functools import cache
@@ -6,7 +12,7 @@ from urllib.parse import urlencode
 
 from nz_law.client import NZLaw
 
-from chat_kit import constants
+from chat_kit import config, constants, tool_groups
 
 logger = logging.getLogger(__name__)
 
@@ -22,12 +28,18 @@ def service() -> NZLaw:
     return NZLaw(constants.NZ_LAW_URL)
 
 
+def checks_answers(groups: tuple[str, ...]) -> bool:
+    """Whether a conversation's answers are checked: the app checks its own, or NZ law is on."""
+    return config.current().check_answers is not None or tool_groups.NZ_LAW in groups
+
+
 def check_messages(conversation_id: str, messages: list[dict]) -> list[dict | None]:
     """Check answers in order, with read history; a failure is visibly unchecked."""
     if not any(message["role"] == "assistant" for message in messages):
         return [None] * len(messages)
+    own = config.current().check_answers
     try:
-        snapshot, checked = service().check(messages)
+        snapshot, checked = own(messages) if own else service().check(messages)
     except Exception:
         # This is a user-facing boundary: preserve the paid answer, but never
         # mistake a failed checker for an answer with no problems.
@@ -51,16 +63,11 @@ def check_messages(conversation_id: str, messages: list[dict]) -> list[dict | No
             # emoji earlier in the answer would otherwise put every mark off by one.
             before = message["content"][: citation["end"]]
             row["end"] = len(before.encode("utf-16-le")) // 2
-            # Reader URLs in a corpus profile belong to the tutor. Chat has an
-            # owned-conversation source route instead; never send broken links.
-            reference = citation["target"] or ""
-            if citation["kind"] == "case" and citation["covered"]:
-                reference += f" at [{citation['covered'][0]}]"
-            row["link"] = (
-                f"/api/conversations/{conversation_id}/law?" + urlencode({"citation": reference})
-                if citation["target"]
-                else None
-            )
+            # Reader URLs in a corpus profile are the tutor's pages: an app checking its
+            # own answers has them. Any other has the owned-conversation source route
+            # instead; never send broken links.
+            if not own:
+                row["link"] = _source_link(conversation_id, citation)
             rows.append(row)
         results.append(
             {
@@ -71,6 +78,16 @@ def check_messages(conversation_id: str, messages: list[dict]) -> list[dict | No
             }
         )
     return results
+
+
+def _source_link(conversation_id: str, citation: dict) -> str | None:
+    """The kit's own page for an NZ source an answer cited, served as plain text."""
+    if not citation["target"]:
+        return None
+    reference = citation["target"]
+    if citation["kind"] == "case" and citation["covered"]:
+        reference += f" at [{citation['covered'][0]}]"
+    return f"/api/conversations/{conversation_id}/law?" + urlencode({"citation": reference})
 
 
 def checked_segments(message: dict, result: dict | None) -> list[dict]:
