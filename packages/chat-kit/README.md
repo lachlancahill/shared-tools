@@ -7,6 +7,10 @@ uploads, projects, sign-in and the admin console. Every chat app is built on it
 
 ## An app on the kit
 
+An app that already owns a Flask server can call `chat_kit.app.init_app(server, config)`.
+Reserve `/static/` for the kit (`Flask(..., static_folder=None)`); serve host assets at
+another path. Host forms and machine APIs keep their own authentication and request checks.
+
 ```python
 import os
 

@@ -10,7 +10,17 @@ import secrets
 from datetime import timedelta
 from pathlib import Path
 
-from flask import Flask, abort, g, jsonify, redirect, request, send_from_directory, url_for
+from flask import (
+    Blueprint,
+    Flask,
+    abort,
+    g,
+    jsonify,
+    redirect,
+    request,
+    send_from_directory,
+    url_for,
+)
 from flask_login import LoginManager, login_required
 
 from chat_kit import config, constants
@@ -44,11 +54,33 @@ def iap_email(header: str) -> str | None:
 
 def create_app(app_config: AppConfig) -> Flask:
     """Create and configure the Flask application for one app."""
+    app = Flask(__name__, static_folder=None)
+    _install(app, app_config, hosted=False)
+    return app
+
+
+def init_app(server: Flask, app_config: AppConfig) -> None:
+    """Install the kit on a host Flask server. Its own pages keep their request policies.
+
+    Reserve /static/ for the kit: construct the host with static_folder=None and serve
+    its assets from a blueprint or Dash's /assets/. Install before serving any requests.
+    """
+    _install(server, app_config, hosted=True)
+
+
+def _install(app: Flask, app_config: AppConfig, *, hosted: bool) -> None:
     config.configure(app_config)
-    app = Flask(
-        __name__,
-        template_folder=str(constants.PACKAGE_DIR / "templates"),
-        static_folder=str(constants.PACKAGE_DIR / "static"),
+    previous = set(app.view_functions)
+    if "static" in previous:
+        raise ValueError(
+            "Reserve /static/ for chat-kit: construct the server with static_folder=None"
+        )
+    app.static_folder = str(constants.PACKAGE_DIR / "static")
+    app.add_url_rule("/static/<path:filename>", endpoint="static", view_func=app.send_static_file)
+    app.register_blueprint(
+        Blueprint(
+            "kit_templates", __name__, template_folder=str(constants.PACKAGE_DIR / "templates")
+        )
     )
 
     app.config.update(
@@ -159,7 +191,11 @@ def create_app(app_config: AppConfig) -> Flask:
     def csrf():
         return jsonify({"token": get_csrf_token()})
 
-    app.before_request(verify_csrf)
+    @app.before_request
+    def kit_csrf():
+        if not hosted or request.endpoint in kit_endpoints:
+            return verify_csrf()
+        return None
 
     # Make the CSRF token available to every template without each view
     # having to pass it.
@@ -196,13 +232,17 @@ def create_app(app_config: AppConfig) -> Flask:
                 return url_for(endpoint, filename=path.removeprefix(prefix))
         raise ValueError(f"{path} is in no served folder")
 
-    app.after_request(compress)
+    @app.after_request
+    def kit_compress(response):
+        return compress(response) if not hosted or request.endpoint in kit_endpoints else response
 
     # Every script and style is served from our own origin now that marked and
     # DOMPurify are vendored, so the policy can forbid external sources
     # outright. That matters because this app renders untrusted model output.
     @app.after_request
     def set_security_headers(response):
+        if hosted and request.endpoint not in kit_endpoints:
+            return response
         # Only pages that rendered a template have a nonce; API and static
         # responses carry no inline script and so need no allowance.
         nonce = f"'nonce-{g.script_nonce}' " if hasattr(g, "script_nonce") else ""
@@ -252,6 +292,7 @@ def create_app(app_config: AppConfig) -> Flask:
     app.register_blueprint(prompts_bp)
     app.register_blueprint(stream_bp)
     app.register_blueprint(uploads_bp)
+    kit_endpoints = set(app.view_functions) - previous
 
     # Log what actually got wired up. This was previously reported as a model
     # count but was counting providers, which made a misconfigured deployment
@@ -265,4 +306,3 @@ def create_app(app_config: AppConfig) -> Flask:
         len(providers),
         ", ".join(providers) or "none",
     )
-    return app
