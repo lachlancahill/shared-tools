@@ -299,6 +299,7 @@ def chat() -> Response:
         project=conversation.project_context,
         tool_groups=groups,
         profile=user.profile,
+        user_id=user.id,
     )
 
     # The whole conversation is sent (research/0046), so the one thing that

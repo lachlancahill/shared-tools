@@ -365,6 +365,7 @@ def build_system_prompt(
     project: dict | None = None,
     tool_groups: tuple[str, ...] = (),
     profile: str = "",
+    user_id: str = "",
 ) -> str:
     """
     The full system prompt: the app's preamble, the code variant, the skills
@@ -389,6 +390,10 @@ def build_system_prompt(
     `project` is the conversation's frozen project context, or None outside a
     project. Its layer follows the profile: fixed for the conversation, and
     ahead of the skills a conversation loads as it goes.
+
+    The app's status layer (`AppConfig.status`, shared-tools 0013), for `user_id`, comes
+    last of all: it changes whenever the app's data does, and only what follows a change
+    loses the cache. Fixed for a turn, because the caller builds this once per turn.
     """
     app = config.current()
     start = app.preamble if app.preamble is not None else preamble(app.tools)
@@ -413,4 +418,6 @@ def build_system_prompt(
     user_prompt = user_prompt.strip()
     if user_prompt:
         parts.append(f"# Your instructions\n\n{user_prompt}\n")
+    if app.status is not None:
+        parts.append(f"# Now\n\n{app.status(user_id).strip()}\n")
     return "\n".join(parts)

@@ -9,6 +9,7 @@ import * as api from './api.js';
 import { openConversation } from './conversation.js';
 import { el } from './dom.js';
 import { icon } from './icons.js';
+import { pageSettings } from './models.js';
 import { loadNames } from './search-names.js';
 import { closeDrawer } from './shell.js';
 import { NEW_CONVERSATION, state } from './state.js';
@@ -56,7 +57,8 @@ function actions() {
       label: `Open project ${project.name}`,
       run: () => { window.location.href = `/projects/${project.id}`; },
     })),
-    { icon: 'sun', label: `Theme: ${next[1]}`, run: () => setTheme(next[0]) },
+    // Not offered where the app fixes the theme (AppConfig.theme, shared-tools 0013).
+    ...(pageSettings.theme ? [] : [{ icon: 'sun', label: `Theme: ${next[1]}`, run: () => setTheme(next[0]) }]),
     { icon: 'settings', label: 'Settings', run: () => { window.location.href = '/settings'; } },
   ];
 }

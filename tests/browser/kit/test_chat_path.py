@@ -1,6 +1,6 @@
 """
-A chat page that is not at `/` (shared-tools 0012): fitness's home and the clinic app's
-dashboards keep `/`, so the chat's own addresses must follow it.
+A fitness-shaped app: the chat page not at `/` (shared-tools 0012), because fitness's home
+and the clinic app's dashboards keep `/`, and the theme fixed dark (0013).
 """
 
 import threading
@@ -21,7 +21,7 @@ from tests.kit.conftest import TEST_CONFIG
 def coach_url():
     from chat_kit.app import create_app
 
-    app = create_app(replace(TEST_CONFIG, chat_path="/coach"))
+    app = create_app(replace(TEST_CONFIG, chat_path="/coach", theme="dark"))
     app.config.update(TESTING=True, SESSION_COOKIE_SECURE=False)
     server = make_server("127.0.0.1", 0, app, threaded=True)
     with patch("flask_login.utils._get_user", return_value=User(dict(USER))):
@@ -45,5 +45,8 @@ def test_a_new_chat_takes_its_address_under_the_chat_path(browser, coach_url):
     expect(page.locator("#account-name")).to_have_text(USER["username"])
     chat.start("Hello")
     expect(page).to_have_url(f"{coach_url}/coach?c={CONVERSATION}")
+    # Dark whatever was chosen before, and nowhere to choose another.
+    assert page.evaluate("() => document.documentElement.dataset.theme") == "dark"
+    assert page.locator("[data-theme-choice]").count() == 0
     context.close()
     assert not errors, errors

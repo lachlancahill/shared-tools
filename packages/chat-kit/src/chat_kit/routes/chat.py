@@ -98,6 +98,7 @@ def index():
             # The app's own tools' names on the page, and what to call a skill a chat
             # was started with (shared-tools 0010).
             "tool_display": display_table(),
+            "theme": config.current().theme,
             "skill_titles": {skill.name: skill.title or skill.name for skill in skills.SKILLS},
             **_new_chat_settings(None),
         },
@@ -239,6 +240,7 @@ def get_conversation(conversation_id: str):
         project=conversation.project_context,
         tool_groups=groups,
         profile=current_user.profile,
+        user_id=current_user.id,
     )
     # Counted as the model is sent it, replayed tool work included (research/0074).
     tools = offered(get_model(conversation.model_id), tools_for(conversation.code_enabled))

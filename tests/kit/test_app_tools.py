@@ -210,3 +210,13 @@ def test_the_apps_pages_are_in_the_sidebar(restore):
     assert 'href="/drills"' in html
     with pytest.raises(ValueError):
         config.configure(replace(TEST_CONFIG, pages=(("Drills", "/drills", "no-such-icon"),)))
+
+
+def test_the_apps_status_is_the_last_layer_and_is_the_users(restore):
+    """Fitness's session in progress changes often: last, so only it loses the cache."""
+    from chat_kit import prompt
+
+    config.configure(replace(TEST_CONFIG, status=lambda user_id: f"{user_id} is mid-session."))
+    built = prompt.build_system_prompt("Be brief.", profile="Trains at home.", user_id="u1")
+    assert built.endswith("# Now\n\nu1 is mid-session.\n")
+    assert built.index("Be brief.") < built.index("# Now")

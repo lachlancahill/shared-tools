@@ -53,6 +53,9 @@ sidebar. A family the app does not offer leaves its tool names free for the app'
 `chat_path=` puts the chat page somewhere other than `/` when the app's own home is there
 (shared-tools 0012); the kit's other routes (`/api/`, `/settings`, `/admin/`) stay at the root.
 
+`status=` adds what the app's data says now at the foot of the prompt, once per turn;
+`theme="dark"` fixes the theme (shared-tools 0013).
+
 **Sign-in** (shared-tools 0009). Passwords by default: the kit's login, signup and invitation
 code. An app behind IAP passes `iap_allows=`, a callable taking the lowercased address and
 saying whether it may come in (its allow-list or staff record): the user is IAP's

@@ -87,6 +87,13 @@ class AppConfig:
     # Where the chat page is (shared-tools 0012). `/` unless the app's own home is there:
     # fitness's workout logger, the clinic app's dashboards. The API stays under /api/.
     chat_path: str = "/"
+    # What the app's data says now, as a layer at the foot of the prompt (shared-tools
+    # 0013): fitness's session in progress, last session and next in the rotation. Given
+    # the user's id; computed once per turn, so it is fixed for the turn's tool loop.
+    status: Callable[[str], str] | None = None
+    # "" lets each person choose light, dark or the system's on Settings; "light" or
+    # "dark" fixes it (shared-tools 0013): fitness is dark only, used on a phone in a gym.
+    theme: str = ""
 
 
 _current: AppConfig | None = None
@@ -99,6 +106,8 @@ def configure(config: AppConfig) -> None:
         raise ValueError(f"Unknown tool families in the app's config: {unknown}")
     from chat_kit import constants
 
+    if config.theme not in ("", "light", "dark"):
+        raise ValueError(f"No such theme: {config.theme!r}")
     if not set(config.always_on) <= set(config.tools):
         raise ValueError("A group that is always on must be one the app offers (`tools`).")
     if NZ_LAW in config.tools and not constants.NZ_LAW_URL:

@@ -47,6 +47,7 @@
   </div>
 </section>
 
+{% if not app_config.theme %}
 <section class="panel-card card" aria-labelledby="theme-heading">
   <h2 id="theme-heading">Theme</h2>
   <div class="theme-options" role="group" aria-labelledby="theme-heading">
@@ -55,6 +56,7 @@
     <button type="button" class="quiet-button" data-theme-choice="dark">{{ ui.icon('moon') }}Dark</button>
   </div>
 </section>
+{% endif %}
 
 {% if not app_config.iap_allows %}
 <section class="panel-card card" aria-labelledby="password-heading" id="password">

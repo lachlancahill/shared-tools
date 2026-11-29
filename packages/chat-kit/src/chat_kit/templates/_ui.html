@@ -20,7 +20,7 @@
   <script nonce="{{ script_nonce }}">
     try {
       const root = document.documentElement;
-      const theme = localStorage.getItem('theme');
+      const theme = {{ app_config.theme|tojson }} || localStorage.getItem('theme');
       if (theme) root.dataset.theme = theme;
       for (const side of ['sidebar', 'panel']) {
         const width = Number(localStorage.getItem(`${side}-width`));
