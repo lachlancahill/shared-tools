@@ -185,9 +185,14 @@ def test_a_group_always_on_is_in_every_conversation(restore):
 
 
 def test_a_family_that_is_off_leaves_its_names_to_the_app(restore):
-    """Legal's own web tools need no sandbox; the kit's need one."""
+    """Legal's own web tools need no sandbox, and its `feedback` skill is its backlog."""
     own = replace(LOOK_UP, name="web_search", display=None)
-    config.configure(replace(TEST_CONFIG, tools=(config.FEEDBACK,), app_tools=(own,)))
+    backlog = replace(SET_DRILL, name="log_suggestion", skill="feedback")
+    feedback = Skill("feedback", "Its backlog.", "Log it here.", ("log_suggestion",))
+    config.configure(
+        replace(TEST_CONFIG, tools=(), app_tools=(own, backlog), app_skills=(feedback,))
+    )
+    assert skills.carrying("log_suggestion") is feedback
     context = ToolContext(user_id="u1", username="sam", conversation_id="c1")
     ran = run_tool(ToolCall("1", "web_search", {"topic": "bail"}), context)
     assert ran.content == "bail, for sam"

@@ -414,12 +414,19 @@ SKILLS_BY_NAME: dict[str, Skill] = {skill.name: skill for skill in SKILLS}
 
 
 def use(app: config.AppConfig) -> None:
-    """Register the app's own skills after the kit's (shared-tools 0010)."""
+    """
+    Register the app's own skills after the kit's (shared-tools 0010).
+
+    A kit skill of a family the app does not offer is left out, so its name is free for
+    the app's own (legal's `feedback` is its backlog, shared-tools 0011 D4); any other
+    name the kit has is refused.
+    """
     global SKILLS
-    clashes = sorted({s.name for s in app.app_skills} & {s.name for s in KIT_SKILLS})
+    kept = tuple(s for s in KIT_SKILLS if s.name not in config.TOOL_FAMILIES or s.name in app.tools)
+    clashes = sorted({s.name for s in app.app_skills} & {s.name for s in kept})
     if clashes:
         raise ValueError(f"The app's skills reuse names the kit has: {clashes}")
-    SKILLS = KIT_SKILLS + tuple(app.app_skills)
+    SKILLS = kept + tuple(app.app_skills)
     SKILLS_BY_NAME.clear()
     SKILLS_BY_NAME.update({skill.name: skill for skill in SKILLS})
 
