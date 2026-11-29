@@ -32,7 +32,8 @@ app. Work fast; a clinic issue will be fixed before its staff use it again.
 
 1. ~~**The clinic app, in its own session** (section 3)~~: switched 2026-11-29; the migration
    rerun on 2026-11-30 found nothing left to copy.
-2. **One nav for every app, the kit's**, one session (section 3a, A).
+2. ~~**One nav for every app, the kit's**~~: built 2026-11-30 (section 3a, A); every app
+   is pinned to it and pushed, **none deployed**: each goes out with its next deploy.
 3. **The clinic app's data-driven pills**, one session (section 3a, B).
 4. **Then a checks session**: Lachlan's signed-in checks on every production app
    (section 1), with section 2's small items alongside; fix what they turn up.
@@ -51,6 +52,12 @@ run locally against production data.
 - **fitness**: a coach turn and Debrief; a real iPhone home-screen check (dark only).
 - **moving-house**: both people see the same chats; Sol on the plan; Stop; a queued
   follow-up; "Research this" on a budget line ends in a finding that links its chat.
+- **The bar on every app** (shared-tools 0017; nothing deployed has it yet): on each, the
+  tabs between the chat and the app's pages, the menu (Settings, theme, Admin, the app's
+  links), and on a real phone the tabs scrolling with the current one in view. Fitness:
+  no bar on a session in progress. Legal: Feedback opens the note on a tutor page and
+  lands on the backlog from the chat. The clinic app: a workspace per address, the data
+  date in the bar, a theme choice reloading the dashboards.
 - **the clinic app** (nobody has signed in since the switch): Ask from `/` for a person with
   it and the dashboards for one without; a stored conversation with a chart and an export
   (the link builds the file); a project's `PROJECT.md` read by a turn; an attachment's
@@ -81,33 +88,14 @@ because two things built for it are missing. **Not reverting** (it is not used t
 are added instead, keeping the kit's look. Its staff should not be pointed at it until both
 have shipped.
 
-**A. One nav for every app, the kit's (one session, shared-tools).** Lachlan (2026-11-30): all
-his apps may use the kit's nav if it is well designed; the aim is that moving between the chat
-and an app's other pages feels like one app. Today each app has *two* navs that disagree: its
-own hand-written bar on its pages (fitness's and legal's `base.html`, moving-house's pages, the
-clinic's Dash header and workspace switcher) and `AppConfig.pages` in the kit's sidebar on the
-chat page. Build in `packages/chat-kit`:
-- **One definition.** `AppConfig.nav`: the app's tabs in order, the chat one of them; a
-  callable of the user id where tabs follow grants (the clinic's). It **replaces `pages`**
-  (0011 D3) and every app's own `<nav>`.
-- **Rendered on the server, one function.** The person and the current path in, the bar's
-  markup out, with the current tab marked. Jinja pages include it from their base template;
-  Dash gets it by overriding `interpolate_index` (it runs per request, so per-person tabs
-  work). No client fetch, no second implementation.
-- **The same bar everywhere.** App name left, tabs, and on the right one menu for what every
-  app has: settings, theme, feedback, admin (for admins), sign out. That menu takes in
-  fitness's footer links and legal's Settings, Feedback, Admin and Corpus links. The kit's
-  theme tokens on every page; its CSS namespaced so it cannot fight Dash's or an app's.
-- **Two levels in the clinic app.** The kit bar is the top level (Ask and the workspaces, by
-  grant); Dash keeps its page tabs and filter bar under it. Dash's own header and switcher go.
-  Its refresh date needs a home: decide whether the bar gets a small slot for app text.
-- **Phones decided with mocks, in the session**: a top bar that scrolls sideways, or a
-  bottom tab bar (fitness and moving-house are used mostly on a phone, and the chat's
-  composer is also at the bottom). Draw both at phone width, choose, record why.
-- A record (shared-tools research, next number) with these decisions; tests in `tests/kit`
-  and `tests/browser/kit`, a phone width included. Commit, push, then move every app onto it
-  at its next pin, deleting its own nav: the clinic app first (it blocks its staff), then
-  fitness, moving-house, legal and chat.
+**A. One nav for every app: done 2026-11-30, not deployed.** shared-tools 0017: chat-kit
+`80a747d` draws one bar on every page from `AppConfig.nav` (`Tab`s, or a callable of the
+viewer for grants) and `AppConfig.menu` (`MenuLink`); `pages` is gone. Phones: a top bar
+scrolling sideways, chosen over bottom tabs with mocks (six-tab apps, the composer). Each
+app's own nav is deleted and it is pinned to `80a747d`: the clinic app `ba4e011` (its 0209:
+workspaces at `/dashboards/<workspace>/`, the Dash header and toggle gone, the data date in
+the bar, the theme the kit's cookie), fitness `75f5035` (its 0017), moving-house `0adf7e1`
+(its 0035), legal `663bcd7` (its 0046), chat `4096b16` on `testing`.
 
 **B. The pills, the clinic app's own (one session, its repo; anything the kit lacks to host
 them is a small kit hook built first).** Their purpose is a well-defined prompt for a
@@ -203,4 +191,6 @@ yet, its data migrated on a copy; (e) the switch.
   `run_python` line. (Done 2026-11-29: moving-house 0027, fitness 0001 D7 and 0015, legal
   0043, llm-catalogue 0001, the clinic's 0060 retention line.)
 - ~~Delete `packages/chat-ui`~~: deleted 2026-11-29.
+- **The clinic app's `preferences` collection** in its default database: its theme store
+  until 0209, read by nothing now. Delete with the old Ask data (section 1).
 - Delete this file and the private appendix; update 0007's status.
