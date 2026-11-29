@@ -18,7 +18,7 @@ appendix**: `../lachlancahill-com-chat/HANDOVER-chat-kit.md`.
 | legal-assistant | `legal-assistant-00028-vt8` | the kit's bar, legal `663bcd7` | legal 0045, 0046 |
 | fitness | `fitness-00020-gmg` | the kit's bar, fitness `75f5035` | fitness 0016, 0017 |
 | moving-house | `moving-house-00044-b4m` | the kit's bar, moving-house `0adf7e1` | moving-house 0034, 0035 |
-| the clinic app | `caci-metrics-00168-p4r` (`f9af8be`) | the bar, the pills and the bar's three fixes, `ac6dbbf` (chat-kit `4dfbfba`), on revision `-00174-yuv` at the `tabs` tag with **no traffic** | its 0208–0211 |
+| the clinic app | `-00174-yuv` (`ac6dbbf`, chat-kit `4dfbfba`): the bar, the pills, the bar's fixes | — | its 0208–0211 |
 
 Shared infrastructure: project `shared-services-lc` (us-central1) runs `nz-law` (chat
 production, legal) and `nz-law-testing` (chat testing). `services/nz-law/README.md`.
@@ -32,44 +32,17 @@ cookie is the theme showing). The other apps' bars pick up 0019 at their next pi
 
 ## Next sessions (Lachlan, 2026-11-30)
 
-1. **The clinic app**: fixed and on the `tabs` tag (section A); Lachlan's click-through,
-   then traffic.
+1. **The clinic app**: done and serving (section A).
 2. **Then the checks session**: Lachlan's signed-in checks on every production app
    (section B), each app's bar deployed with it, and section C's small items alongside.
 3. Then section D's clean-up, and delete this file.
 
-## A. The clinic app: fixed and on a tag, waiting for Lachlan's click-through
+## A. The clinic app: done, serving
 
-The three faults Lachlan found on the `pills` tag (2026-11-30) are fixed (its 0211, the
-kit's 0019) and on revision `-00174-yuv` at the `tabs` tag with **no traffic** (clinic
-`ac6dbbf`, chat-kit `4dfbfba`). Start-up clean; the image's suite passed against the bucket.
-
-- **Filters carry and a switch does not reload.** The bar's workspace tabs are claimed by
-  the Dash page (the kit's cancelable `kit-navigate`) and set its `dcc.Location`
-  (`refresh=False`); `show_active_workspace` still resolves the path against the grants.
-  Every control stays as it was across a switch. The Clinic slicers also survive a load in
-  the same browser tab (Dash `persistence`, session), so Ask and back keeps them. The Finance
-  month, the Commission period and a cross-filter click carry across switches, not across a load.
-- **The theme.** The kit's `theme` cookie now holds the theme *showing* (System resolved in
-  the browser), and a page drawn in another hears `kit-theme`; the dashboards reload once.
-  A choice still reloads the dashboards; redrawing in place was not worth it.
-- Checked locally against the bucket in Chromium (switches in one document, filters across
-  Finance, Ask and a reload, dark System, a Light choice), not yet on Safari or through IAP.
-
-**Before switching traffic**, `-00173-lij` at `pills` is superseded by this tag and can be
-left or removed. Then:
-
-1. Lachlan opens the `tabs` tag through IAP (nothing else can: the proxy is refused) and
-   clicks through as its staff would: the filters across tabs and after Ask, back and forward,
-   the theme both ways and on System with the phone dark, each pill, Ask from `/` and the
-   dashboards for a person without it.
-2. `gcloud run services update-traffic caci-metrics --to-tags=tabs=100` (region
-   `australia-southeast1`, project in the clinic repo's `deploy/deploy.sh`).
-3. Move both refresh jobs to the image tag `ac6dbbf` (`deploy.sh`'s last step: the jobs run
-   the image they were last pointed at).
-4. Rerun the migration (`scripts/migrate_ask_to_chat_kit.py`, dry run first). Its 2026-11-30
-   dry run found nothing, and the old Ask has not served since 2026-11-29.
-5. Update 0209, 0210 and 0211's status lines with the revision.
+The bar, the pills and the bar's three fixes (its 0209–0211, the kit's 0019) serve on
+`-00174-yuv` since 2026-11-30, the refresh jobs on the same image; the migration's rerun
+found nothing. Switched without a click-through of the tag: Lachlan develops on production
+now, to keep it simple and fast. His checks of it are in section B.
 
 ## B. Owed by Lachlan (needs his browser, phone or account): the checks session
 
