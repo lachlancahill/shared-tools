@@ -18,7 +18,7 @@ appendix**: `../lachlancahill-com-chat/HANDOVER-chat-kit.md`.
 | legal-assistant | yes | `legal-assistant-00028-vt8` (legal `290d899`, shared-tools `1cce2bf`) | legal 0045 |
 | fitness | yes | `fitness-00020-gmg` (fitness `8cd2976`, shared-tools `eeafa09`); coach at `/coach`, 22 threads migrated | fitness 0016 |
 | moving-house | yes | `moving-house-00044-b4m` (moving-house `b346102`, shared-tools `1d9be64`); chat at `/assistant/`, every chat shared, 12 conversations migrated | moving-house 0034 (0033) |
-| the clinic app | **no** | `caci-metrics-00167-52s` (`5d1512f`, its own chat) | see 3 |
+| the clinic app | yes | `caci-metrics-00168-p4r` (`f9af8be`, shared-tools `893caf6`); Ask at `/ask/`, its own sandbox (egress off), 186 conversations, 3 projects and 15 attachments migrated | its 0208 |
 
 Shared infrastructure: project `shared-services-lc` (us-central1) runs `nz-law` (chat
 production, legal) and `nz-law-testing` (chat testing). `services/nz-law/README.md`.
@@ -30,8 +30,9 @@ app. Work fast; a clinic issue will be fixed before its staff use it again.
 
 ## Next sessions (Lachlan, 2026-11-29)
 
-1. **The clinic app, in its own session** (section 3). Nothing else in that session.
-2. **Then a checks session**: Lachlan's signed-in checks on every production app
+1. ~~**The clinic app, in its own session** (section 3)~~: switched 2026-11-29; the migration
+   rerun on 2026-11-30 found nothing left to copy.
+2. **Next, a checks session**: Lachlan's signed-in checks on every production app
    (section 1), with section 2's small items alongside; fix what they turn up.
 3. Then section 4's clean-up, and delete this file.
 
@@ -48,6 +49,14 @@ run locally against production data.
 - **fitness**: a coach turn and Debrief; a real iPhone home-screen check (dark only).
 - **moving-house**: both people see the same chats; Sol on the plan; Stop; a queued
   follow-up; "Research this" on a budget line ends in a finding that links its chat.
+- **the clinic app** (nobody has signed in since the switch): Ask from `/` for a person with
+  it and the dashboards for one without; a stored conversation with a chart and an export
+  (the link builds the file); a project's `PROJECT.md` read by a turn; an attachment's
+  `upload_N` table; `run_python` on the sandbox (its first cold start); the mic; a starter
+  loading a saved question; its staff's own device (`light-dark()` needs Safari 17.5).
+  The old `conversations`, `projects`, `uploads` and `suggestions` in its default database,
+  and the old uploads bucket's originals, stay until this passes; then delete them and its
+  `scripts/migrate_ask_to_chat_kit.py`.
 - **GitHub Support**: ask it to purge the cached old commits from the billing-id history
   rewrite (old `ab776fe`, `d6989fa`, `9b13d16` are still resolvable by SHA). Then re-verify
   from a fresh mirror, and delete `.git/chat-rollout-scrub-path` and the directory it names.
@@ -63,7 +72,7 @@ run locally against production data.
 - The chat project's Compute Engine default account still has `editor` there: chat's own
   open item.
 
-## 3. The clinic app: next session, on its own (the largest; its staff use it daily)
+## 3. The clinic app: done 2026-11-29 (its 0208), kept for the record until clean-up
 
 Size (2026-11-29): `webapp/chat` is ~16,000 lines (its tools: SQL over the semantic layer,
 charts, Excel exports, Word/PDF/email/workbook readers, projects; `views.py` alone ~3,000)
