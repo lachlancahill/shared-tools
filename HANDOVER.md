@@ -15,7 +15,7 @@ appendix**: `../lachlancahill-com-chat/HANDOVER-chat-kit.md`.
 | App | Serving | Built, not deployed | Record |
 |---|---|---|---|
 | chat | production `-00081-sf6` (chat `0740974`, kit `4dfbfba`); testing `-testing-00242-8g7` still the old menus | — | chat 0079, 0080 |
-| legal-assistant | `legal-assistant-00029-pbd` (legal `79e523f`, kit `4dfbfba`) | — | legal 0045, 0046 |
+| legal-assistant | `legal-assistant-00029-pbd` (legal `79e523f`, kit `4dfbfba`); its 15 migrated chats lacked `id` and broke the chat list, backfilled 2026-11-30 (legal `47ebf08`) | — | legal 0045, 0046, debug/2026-11-30 |
 | fitness | `fitness-00021-5jv` (fitness `efa605b`, kit `4dfbfba`) | — | fitness 0016, 0017 |
 | moving-house | `moving-house-00045-2wh` (moving-house `6ba92c8`, kit `4dfbfba`) | — | moving-house 0034, 0035 |
 | the clinic app | `-00174-yuv` (`ac6dbbf`, chat-kit `4dfbfba`): the bar, the pills, the bar's fixes | — | its 0208–0211 |
