@@ -163,7 +163,7 @@ propagate: both initially returned 403 before those checks passed.
 |---|---|---|
 | Moving-house | `moving-house-00046-xwf` | Kit web tools and 32 migrated feedback entries |
 | Legal | `legal-assistant-00030-vbv` | Kit web tools and 12 migrated backlog entries |
-| Chat | `-00082-c8l` | Sandbox `-00007-gg7`, built from this repository; duplicate removed in chat PR 57 |
+| Chat | `-00083-jmt` | Sandbox `-00007-gg7`, built from this repository; duplicate removed in chat PR 57 |
 | Fitness | `fitness-00022-642` | Feedback menu opens the kit's page |
 | The clinic app | `-00171-nq4` | Sandbox `-00002-pzl`, still with all traffic routed to its egress-off network; no separate live backlog |
 
