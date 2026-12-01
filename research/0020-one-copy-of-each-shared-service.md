@@ -1,7 +1,7 @@
 # 0020 — One copy of each shared service, and what a link's mark says
 
 - Date: 2026-12-01
-- Status: accepted and implemented. Production cutover tracked in the rollout notes below.
+- Status: accepted, built and deployed on 2026-12-01. See the rollout below.
 
 ## Context
 
@@ -136,7 +136,7 @@ because that is exactly how this bug arose.
 | 2. D3 one tools service code | `deploy.sh` takes callers from other projects | deploy from here; delete `services/sandbox` | — | — | — | redeploy from the new script, egress off |
 | 3. D2 the shared deployment | deploy in `shared-services-lc` | — | grant its account | grant its account | — | — |
 | 4. D1 web family on | — | — | `web` on; delete `run_web_search`/`run_fetch_url` and the Brave key's use | `web` on; delete `assistant/web.py`, `kit.search`/`fetch` | — | — |
-| 5. D4 one backlog (own session) | build the gaps | — | migrate `backlog` | migrate `feedback`; the tab and `/agent` read the kit's | — | check whether it has its own |
+| 5. D4 one backlog | build the gaps | — | migrate `backlog` | migrate `feedback`; the tab and `/agent` read the kit's | — | check whether it has its own |
 
 Each app deploys straight to production once its suite passes (Lachlan develops on
 production). Steps 1–4 close moving-house's backlog entry on the orange globe.
@@ -150,6 +150,29 @@ production). Steps 1–4 close moving-house's backlog entry on the orange globe.
   sliced the body only after downloading it.
 - Fitness and the clinic app did not offer web tools before 0020 and are not web consumers
   in its work order. They retain their app settings, including the clinic's closed egress.
+
+## Production rollout — 2026-12-01
+
+Kit pin `8e15c7b` serves in all five apps. `web-tools-00001-blf` serves in
+`shared-services-lc`. A job running as each consumer fetched and browsed a public
+page, with the final URL in both results. Anonymous access returned 403; the same
+authenticated callers got 404 from `/run`. Allow time for new invoker grants to
+propagate: both initially returned 403 before those checks passed.
+
+| App | Serving revision | Relevant change |
+|---|---|---|
+| Moving-house | `moving-house-00046-xwf` | Kit web tools and 32 migrated feedback entries |
+| Legal | `legal-assistant-00030-vbv` | Kit web tools and 12 migrated backlog entries |
+| Chat | `-00082-c8l` | Sandbox `-00007-gg7`, built from this repository; duplicate removed in chat PR 57 |
+| Fitness | `fitness-00022-642` | Feedback menu opens the kit's page |
+| The clinic app | `-00171-nq4` | Sandbox `-00002-pzl`, still with all traffic routed to its egress-off network; no separate live backlog |
+
+Moving-house's runtime reproduced both reported sources (Canada Post delivery standards
+and the GDTA resupply page); both registered as opened and a real Brave search carried a
+US$0.005 charge. The original two stored marks were restored from successful fetch
+records, without changing the answer text or guessing which other old pages were opened.
+The orange-globe backlog entry is done. Browser tests check the live and stored marks;
+no signed-in production model turn was needed for these checks.
 
 ## Consequences
 
