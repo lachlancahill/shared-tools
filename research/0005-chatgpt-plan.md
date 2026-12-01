@@ -89,3 +89,21 @@ A fourth package, `chatgpt-plan` (module `chatgpt_plan`), holding the one implem
   the API key side after a fallback.
 - The sign-in replaces the tokens every consumer shares. Run it only when the connection is
   logged as broken.
+
+## Forwarding bytes, for a proxy (2026-12-01)
+
+personal-agent's Kevin runs on hermes, which calls OpenAI itself, so the plan has to be
+chosen in a proxy between them (personal-agent research/0075). A proxy holds the request
+as JSON bytes and must return OpenAI's stream unchanged, so `open_responses`' SDK event
+objects don't fit it. `Plan.forward_responses(body, api_key, client)` makes the same
+choice on the wire: the plan first, with the process's `session_id`; the key when there
+is no token, on any answer but a 200 (a 400 without resting the plan), on a broken
+connection, or on an `error` / `response.failed` event before the first `.delta`. It
+reads the server-sent events only to find that point and replays the chunks exactly as
+they came. Both openers share `_ends_the_wait`, so "the first words" has one definition.
+
+| Option | One rule for both | Bytes untouched | Chosen | Why / why not |
+|---|---|---|---|---|
+| `forward_responses` here | ✅ | ✅ | ✅ | The rule stays in this package |
+| The proxy calls `access_token`/`pause` and reads the stream itself | ❌ a copy | ✅ | ❌ | Two copies drift; this one has already changed twice |
+| The proxy uses `open_responses` and re-serialises the SDK's events | ✅ | ❌ | ❌ | Re-serialising may drop fields hermes reads |
