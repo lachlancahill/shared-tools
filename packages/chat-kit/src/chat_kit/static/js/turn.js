@@ -4,6 +4,7 @@
 
 import { offerAnswerActions } from './answer-actions.js';
 import * as api from './api.js';
+import { nameChatState } from './chat-state.js';
 import { scheduleFilesRefresh, syncFilesToggle } from './chat-panel.js';
 import { showCitationCheck } from './citations.js';
 import {
@@ -39,6 +40,7 @@ import {
   showTurnError,
   updateLiveAnswer,
 } from './message.js';
+import { chatUrl } from './paths.js';
 import { refineName, refreshLists, showNewConversation, showSpend, updateName } from './sidebar.js';
 import { ENTER_MAKES_NEWLINE, NEW_CONVERSATION, state } from './state.js';
 import { streamChat } from './stream.js';
@@ -191,6 +193,7 @@ function startTurn(sent, fields) {
       // reload mid-answer comes back to it.
       setUrl(data.conversation_id);
       if (data.is_new) {
+        nameChatState(chatUrl({ c: data.conversation_id }));
         state.startSkills = [];
         state.startTitle = '';
         drawSettings();
@@ -475,20 +478,23 @@ async function queueFollowUp() {
     return;
   }
 
+  const conversationId = state.conversationId;
   const entry = { id: '', text, bubble: queuedBubble(text) };
   state.queued.push(entry);
   setDraft('');
   pin();
 
   try {
-    ({ id: entry.id } = await api.queueMessage(state.conversationId, text));
+    ({ id: entry.id } = await api.queueMessage(conversationId, text));
   } catch (error) {
     console.error(error);
     // Undo the optimism rather than leave a bubble the model will never answer.
     const index = state.queued.indexOf(entry);
     if (index !== -1) state.queued.splice(index, 1);
     turnOf(entry.bubble).remove();
-    setDraft([text, el.input.value.trim()].filter(Boolean).join('\n\n'));
+    if (state.conversationId === conversationId && !state.navigating) {
+      setDraft([text, el.input.value.trim()].filter(Boolean).join('\n\n'));
+    }
     showToast('Could not queue that message.');
   }
 }

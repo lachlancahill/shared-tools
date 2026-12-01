@@ -202,12 +202,12 @@ def chat() -> Response:
             conversation,
             system_prompt=system_prompt,
             temperature=temperature,
-            model_id=model.id,
-            effort=effort,
+            # A send from a stale picker must not undo someone else's model choice.
+            effort=effort if model.id == get_model(conversation.model_id).id else None,
             code_enabled=code_enabled,
         )
 
-    user.remember_settings(model.id, temperature, system_prompt)
+    user.remember_settings(temperature, system_prompt)
     if project is not None:
         projects.touch(user.id, project.id)
 

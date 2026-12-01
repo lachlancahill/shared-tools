@@ -285,6 +285,9 @@ def _install(app: Flask, app_config: AppConfig, *, hosted: bool) -> None:
         # cold start each such question is a request to an instance still booting.
         if request.endpoint in folders and "v" in request.args:
             response.cache_control.immutable = True
+        elif request.endpoint == "static" and request.view_args["filename"].endswith(".js"):
+            # A host's bar has no import map. Revalidate its unversioned imports.
+            response.cache_control.max_age = 0
         response.headers.setdefault("Referrer-Policy", "same-origin")
         return response
 

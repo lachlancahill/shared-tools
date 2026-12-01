@@ -10,11 +10,15 @@ model was the retired one must land on the default.
 
 import json
 import re
-from unittest.mock import patch
+from dataclasses import replace
+from unittest.mock import MagicMock, patch
 
 import pytest
 
 from tests.kit.conftest import TEST_CONFIG
+from tests.kit.test_live_turn import make_conversation, make_user, signed_in_client
+
+MODEL = "anthropic/claude-opus-5-5"
 
 SETTINGS = re.compile(r'<script type="application/json" id="settings-data">(.*?)</script>', re.S)
 
@@ -141,10 +145,6 @@ def test_a_conversation_on_a_retired_model_opens_on_the_one_it_will_run_on(app, 
     is no option there: nothing is selected, and the conversation fails to open
     ("Could not open that conversation"). So the GET sends the resolved id.
     """
-    from dataclasses import replace
-
-    from tests.kit.test_live_turn import make_conversation, make_user, signed_in_client
-
     with (
         patch("flask_login.utils._get_user", return_value=make_user()),
         patch(
@@ -157,3 +157,51 @@ def test_a_conversation_on_a_retired_model_opens_on_the_one_it_will_run_on(app, 
         body = signed_in_client(app).get("/api/conversations/conv-1").get_json()
 
     assert body["model_id"] == opened_on
+
+
+def test_picking_a_model_updates_the_person_and_the_shared_chat_together(app):
+    user = make_user()
+    chat = replace(make_conversation(), user_id="household", effort="old-model-only")
+    db = MagicMock()
+    db.collection.side_effect = lambda collection: MagicMock(
+        document=lambda doc_id: (collection, doc_id)
+    )
+    with (
+        patch("flask_login.utils._get_user", return_value=user),
+        patch("chat_kit.data.conversations.get_conversation", return_value=chat),
+        patch("chat_kit.data.conversations.get_db", return_value=db),
+    ):
+        response = signed_in_client(app).put(
+            "/api/model",
+            json={"model_id": MODEL, "conversation_id": chat.id},
+            headers={"X-CSRF-Token": "token"},
+        )
+
+    assert response.json == {"model_id": MODEL}
+    batch = db.batch.return_value
+    writes = dict(call.args for call in batch.update.call_args_list)
+    assert writes == {
+        ("users", user.id): {"last_model_id": MODEL},
+        ("conversations", chat.id): {"model_id": MODEL, "effort": ""},
+    }
+    batch.commit.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    ("payload", "status"),
+    [
+        ({"model_id": "not-an-offered-model"}, 400),
+        ({"model_id": MODEL, "conversation_id": "somebody-elses-chat"}, 404),
+    ],
+)
+def test_a_refused_model_change_does_not_update_even_the_personal_default(app, payload, status):
+    with (
+        patch("flask_login.utils._get_user", return_value=make_user()),
+        patch("chat_kit.data.conversations.get_conversation", return_value=None),
+        patch("chat_kit.data.conversations.get_db") as db,
+    ):
+        response = signed_in_client(app).put(
+            "/api/model", json=payload, headers={"X-CSRF-Token": "token"}
+        )
+    assert response.status_code == status
+    db.assert_not_called()

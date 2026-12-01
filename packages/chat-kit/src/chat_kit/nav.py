@@ -6,15 +6,16 @@ person asking and the page they are on: the app's name, its tabs with the curren
 marked, and one menu (Settings, the theme, the app's own links, Admin, Log out). The
 kit's pages include it from their templates; an app's Jinja pages call `kit_nav()` from
 their base template; Dash calls `bar` from its `interpolate_index`. There is no client
-fetch and no second implementation: `static/js/nav.js` only applies a theme choice,
-scrolls the current tab into view on a phone, and lets a page claim the tabs whose paths
-it draws itself (0019).
+fetch and no second implementation: `static/js/nav.js` applies the theme, lets a page
+claim the tabs whose paths it draws itself (0019), and keeps tab and page state (0021).
 
 The markup is self-contained: `static/nav.css` styles it under `.kit-nav` with the kit's
 own tokens, so it looks the same on a page that loads none of the kit's other CSS (a
 Dash page, fitness's logger) and an app's element rules cannot reach in, because none of
 its elements is a `nav` or a `header`.
 """
+
+from hashlib import sha256
 
 from flask import g, render_template, request, session
 from flask_login import current_user
@@ -108,7 +109,8 @@ def bar(path: str | None = None, note: str | Markup = "") -> Markup:
     """
     path = request.path if path is None else path
     app_config = config.current()
-    tabs = tabs_for(viewer_id())
+    viewer = viewer_id()
+    tabs = tabs_for(viewer)
     user = _signed_in_user()
     # On the chat page everyone is signed in, whether or not the user was loaded.
     on_chat = request.endpoint == "chat.index"
@@ -125,6 +127,10 @@ def bar(path: str | None = None, note: str | Markup = "") -> Markup:
             # when who this is is not yet known (`_signed_in_user`).
             admin="yes" if user is not None and user.is_admin else ("later" if on_chat else ""),
             note=note,
+            # A second person using this browser must not inherit the first's drafts.
+            state_scope=sha256(
+                f"{app_config.name}\0{viewer or (user.id if user else '')}".encode()
+            ).hexdigest()[:24],
         )
     )
 

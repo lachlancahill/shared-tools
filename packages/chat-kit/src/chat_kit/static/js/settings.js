@@ -8,6 +8,7 @@
  */
 
 import * as api from './api.js';
+import { address, beforeLeaving, restoreFields, saveFields } from './page-state.js';
 
 const el = {
   list: document.getElementById('prompt-list'),
@@ -24,6 +25,13 @@ const el = {
 
 // The prompt currently open, or null for an unsaved new one.
 let openId = null;
+let editorAddress = '';
+const editorFields = [el.name, el.text];
+
+function saveEditor() {
+  if (editorAddress) saveFields(`prompt-editor:${editorAddress}`, editorFields);
+}
+beforeLeaving(saveEditor);
 
 function showToast(message, tone = 'error') {
   el.toast.textContent = message;
@@ -39,7 +47,7 @@ function highlight() {
   el.remove.hidden = openId === null;
 }
 
-async function refreshList(selectId = null) {
+async function refreshList() {
   const { items } = await api.listPrompts();
   el.list.replaceChildren(
     ...items.map((prompt) => {
@@ -52,29 +60,33 @@ async function refreshList(selectId = null) {
       return button;
     }),
   );
-  if (selectId) {
-    const chosen = items.find((p) => p.id === selectId);
-    if (chosen) open(chosen);
-  }
   highlight();
+  return items;
 }
 
 function open(prompt) {
-  openId = prompt.id;
-  el.name.value = prompt.name;
-  el.text.value = prompt.text;
+  saveEditor();
+  openId = prompt?.id ?? null;
+  const url = new URL(location.href);
+  if (openId === null) url.searchParams.delete('prompt');
+  else url.searchParams.set('prompt', openId);
+  if (url.href !== location.href) history.replaceState(null, '', url);
+  editorAddress = address();
+  el.name.defaultValue = el.name.value = prompt?.name ?? '';
+  el.text.defaultValue = el.text.value = prompt?.text ?? '';
+  restoreFields(`prompt-editor:${editorAddress}`, editorFields);
+  el.name.disabled = el.text.disabled = el.save.disabled = false;
   highlight();
 }
 
 function startNew() {
-  openId = null;
-  el.name.value = '';
-  el.text.value = '';
-  highlight();
+  open(null);
   el.name.focus();
 }
 
 async function save() {
+  if (el.save.disabled) return;
+  const editing = editorAddress;
   const name = el.name.value.trim();
   if (!name) {
     showToast('Give the prompt a name first.');
@@ -82,13 +94,11 @@ async function save() {
     return;
   }
 
+  let saved;
   try {
-    if (openId === null) {
-      const created = await api.createPrompt(name, el.text.value);
-      openId = created.id;
-    } else {
-      await api.updatePrompt(openId, { name, text: el.text.value });
-    }
+    saved = openId === null
+      ? await api.createPrompt(name, el.text.value)
+      : await api.updatePrompt(openId, { name, text: el.text.value });
   } catch (error) {
     // A failed save is the one error on this page worth interrupting for: the
     // text only exists in the textarea until it succeeds.
@@ -97,19 +107,29 @@ async function save() {
     return;
   }
 
-  await refreshList(openId);
+  // The old address's draft was sent; the server's copy is now the baseline.
+  if (editorAddress === editing) {
+    el.name.defaultValue = el.name.value = saved.name;
+    el.text.defaultValue = el.text.value = saved.text;
+    open(saved);
+  }
+  await refreshList();
   showToast('Saved.', 'info');
 }
 
 async function remove() {
   if (openId === null) return;
   const id = openId;
-  startNew();
   try {
     await api.deletePrompt(id);
   } catch (error) {
     showToast('Could not delete that prompt.');
     console.error(error);
+  }
+  if (openId === id) {
+    el.name.value = el.name.defaultValue;
+    el.text.value = el.text.defaultValue;
+    startNew();
   }
   refreshList();
 }
@@ -124,7 +144,7 @@ function countProfile() {
 async function saveProfile() {
   try {
     const { profile } = await api.saveProfile(el.profile.value);
-    el.profile.value = profile;
+    el.profile.defaultValue = el.profile.value = profile;
   } catch (error) {
     showToast(`Could not save About you. ${error.message}`);
     console.error(error);
@@ -151,4 +171,10 @@ document.addEventListener('keydown', (event) => {
   }
 });
 
-refreshList();
+const requested = new URLSearchParams(location.search).get('prompt');
+refreshList().then((items) => {
+  if (!editorAddress) open(items.find((prompt) => prompt.id === requested));
+}).catch((error) => {
+  console.error(error);
+  showToast('Could not load saved prompts.');
+});

@@ -106,9 +106,11 @@ export function createTranscript({ scroller, turns, jump }) {
       pin();
       return;
     }
+    pinned = false;
     const top = scroller.getBoundingClientRect().top;
     scroller.scrollTop += turn.getBoundingClientRect().top - top - where.offset;
     lastTop = scroller.scrollTop;
+    syncJump();
   }
 
   // What holds a pinned view at the end, whatever changed the height: words arriving,

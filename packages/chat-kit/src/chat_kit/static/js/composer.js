@@ -6,6 +6,7 @@
  */
 
 import * as api from './api.js';
+import { saveChatDraft } from './chat-state.js';
 import { el } from './dom.js';
 import { describeBytes, formatTokens } from './format.js';
 import { icon, iconButton } from './icons.js';
@@ -53,9 +54,16 @@ export const selectedModel = () => modelById(settings.modelId);
 
 /* ------------------------------------------------------------------ settings */
 
+let newChatSettings = pageSettings;
+
 /** Take what a new chat starts with, once it is known (startup.js). */
-export function useNewChatSettings({ model_id: modelId, temperature, system_prompt: systemPrompt }) {
-  Object.assign(settings, { modelId, temperature, systemPrompt });
+export function useNewChatSettings(defaults) {
+  newChatSettings = defaults;
+  if (state.conversationId === NEW_CONVERSATION) useNewChatDefaults();
+}
+
+export function useNewChatDefaults() {
+  useSettingsOf(newChatSettings);
 }
 
 /** Take a stored conversation's settings. */
@@ -67,14 +75,40 @@ export function useSettingsOf(conversation) {
   // A stored effort the model no longer offers falls back to none chosen, which
   // is what the server does with it.
   settings.effort = selectedModel().efforts.includes(conversation.effort) ? conversation.effort : '';
+  el.temperature.defaultValue = settings.temperature;
+  el.systemPrompt.defaultValue = settings.systemPrompt;
   drawSettings();
 }
 
-function chooseModel(id) {
+let savingModel = false;
+
+async function chooseModel(id) {
+  if (state.starting || state.navigating || savingModel || id === settings.modelId) return;
+  const conversationId = state.conversationId;
+  const previous = { modelId: settings.modelId, effort: settings.effort };
+  const previousDefault = newChatSettings.model_id;
+  savingModel = true;
+  newChatSettings = { ...newChatSettings, model_id: id };
   settings.modelId = id;
   if (!selectedModel().efforts.includes(settings.effort)) settings.effort = '';
   drawSettings();
   warnIfImagesAreInvisible();
+  try {
+    await api.saveModel(id, conversationId === NEW_CONVERSATION ? null : conversationId);
+  } catch (error) {
+    console.error(error);
+    newChatSettings.model_id = previousDefault;
+    if (state.conversationId === conversationId) Object.assign(settings, previous);
+    else if (state.conversationId === NEW_CONVERSATION) settings.modelId = previousDefault;
+    drawSettings();
+    showToast('Could not save the model choice. Try again.');
+  } finally {
+    // Only one write at a time, so a slower request cannot undo a newer choice.
+    const focused = el.modelOptions.contains(document.activeElement);
+    savingModel = false;
+    drawModels();
+    if (focused) el.modelOptions.querySelector('[aria-checked="true"]')?.focus();
+  }
 }
 
 // A project's files are reached through tools, so a model without them could not
@@ -201,7 +235,7 @@ function modelItem(model) {
   item.className = 'menu-item';
   item.setAttribute('role', 'menuitemradio');
   item.setAttribute('aria-checked', String(model.id === settings.modelId));
-  item.setAttribute('aria-disabled', String(!usable(model)));
+  item.setAttribute('aria-disabled', String(savingModel || !usable(model)));
   item.dataset.model = model.id;
   const text = document.createElement('span');
   text.className = 'menu-text';
@@ -326,6 +360,7 @@ export function setDraft(text) {
   fitInput();
   el.input.setSelectionRange(text.length, text.length);
   syncSend();
+  if (!text) saveChatDraft();
 }
 
 function fitInput() {

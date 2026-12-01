@@ -66,6 +66,11 @@ def test_static_responses_are_cached_for_a_year(client):
     assert f"max-age={constants.STATIC_CACHE_SECONDS}" in response.headers["Cache-Control"]
 
 
+def test_a_host_bars_unversioned_import_is_revalidated(client):
+    response = client.get("/static/js/page-state.js")
+    assert response.cache_control.max_age == 0
+
+
 def _nonce_of(response):
     body = response.get_data(as_text=True)
     return body.split('nonce="')[1].split('"')[0]
@@ -173,7 +178,10 @@ def test_every_import_is_one_the_page_list_can_read():
     for path in (Path(constants.PACKAGE_DIR) / "static" / "js").glob("*.js"):
         source = path.read_text()
         names = set(re.findall(r"""from ['"]([^'"]+)['"]""", source))
-        assert all(re.fullmatch(r"(?:\./|/chat-ui/)[\w-]+\.js", name) for name in names), path.name
+        assert all(
+            re.fullmatch(r"(?:\./|/chat-ui/(?:vendor/)?)[\w-]+(?:\.min)?\.js", name)
+            for name in names
+        ), path.name
 
 
 def test_a_static_file_is_sent_compressed(client):

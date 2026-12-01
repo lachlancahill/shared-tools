@@ -153,6 +153,11 @@ class Backend:
                 }
             case ("GET", "csrf"):
                 return 200, {"token": "fresh"}
+            case ("PUT", "model"):
+                self.model_id = body["model_id"]
+                if body["conversation_id"] is not None:
+                    self.conversations[body["conversation_id"]]["model_id"] = self.model_id
+                return 200, {"model_id": self.model_id}
             case ("GET", "conversations", _, "citations"):
                 return 200, {"checks": self.checks}
             case ("GET", "conversations"):

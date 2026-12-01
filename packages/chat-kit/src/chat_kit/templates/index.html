@@ -8,7 +8,7 @@
   {# Data, not script: nothing runs it, so the policy has nothing to allow. #}
   <script type="application/json" id="settings-data">{{ settings|tojson }}</script>
 </head>
-<body data-navigating>
+<body data-navigating data-kit-state-managed>
 {{ kit_nav() }}
 <div class="layout" id="layout">
 
@@ -62,7 +62,7 @@
        (shared-tools 0018): the clinic app's saved questions. #}
     {% if app_config.page_module %}<div class="new-chat-app" id="new-chat-app"></div>{% endif %}
 
-    <div id="messages" class="messages" role="region" aria-label="Conversation" tabindex="0">
+    <div id="messages" class="messages" role="region" aria-label="Conversation" tabindex="0" data-kit-scroll-managed>
       <div id="turns" class="turns"></div>
     </div>
 
@@ -70,7 +70,7 @@
       <form id="composer" class="composer">
         <button type="button" id="jump-button" class="jump" title="Jump to latest" aria-label="Jump to latest" hidden>{{ ui.icon('arrow-down') }}</button>
         <div id="attachment-list" class="composer-files"></div>
-        <textarea id="message-input" rows="1" placeholder="Message" aria-label="Message" autocomplete="off"></textarea>
+        <textarea id="message-input" rows="1" placeholder="Message" aria-label="Message" autocomplete="off" data-kit-field-managed></textarea>
         <div class="composer-bar">
           <button type="button" id="add-button" class="icon-button round" popovertarget="add-menu" aria-haspopup="menu" title="Add files and options" aria-label="Add files and options">{{ ui.icon('plus') }}</button>
           <input id="attachment-input" type="file" multiple hidden aria-label="Attach files">

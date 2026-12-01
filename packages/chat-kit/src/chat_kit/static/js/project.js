@@ -61,6 +61,7 @@ async function rename() {
   try {
     const project = await api.updateProject(PROJECT_ID, { name });
     projectName = project.name;
+    el.name.defaultValue = project.name;
     el.title.textContent = project.name;
     document.title = `${project.name} · Project`;
     el.confirm.placeholder = `Type “${project.name}” to confirm`;
@@ -76,8 +77,10 @@ async function rename() {
 
 async function saveInstructions() {
   el.saveInstructions.disabled = true;
+  const instructions = el.instructions.value;
   try {
-    await api.updateProject(PROJECT_ID, { instructions: el.instructions.value });
+    await api.updateProject(PROJECT_ID, { instructions });
+    el.instructions.defaultValue = instructions;
     showToast('Saved. New chats in this project will use them.', 'info');
   } catch (error) {
     console.error(error);
@@ -240,7 +243,10 @@ async function refreshChats() {
 el.composer.addEventListener('submit', (event) => {
   event.preventDefault();
   const text = el.message.value.trim();
-  if (text) leaveDraft(PROJECT_ID, text);
+  if (text) {
+    leaveDraft(PROJECT_ID, text);
+    el.message.value = '';
+  }
   window.location.href = chatUrl({ p: PROJECT_ID });
 });
 el.message.addEventListener('keydown', (event) => {

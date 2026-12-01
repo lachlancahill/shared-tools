@@ -18,8 +18,10 @@ from chat_kit.constants import CONVERSATION_PAGE_SIZE
 from chat_kit.data import live
 from chat_kit.data.firestore import get_db
 from chat_kit.data.message_payloads import read_message, write_message
+from chat_kit.data.users import USERS
 from chat_kit.lazy import firestore
 from chat_kit.llm import ChatMessage, ToolCall, ToolResult
+from chat_kit.llm.models import ModelSpec
 
 logger = logging.getLogger(__name__)
 
@@ -263,7 +265,6 @@ def update_conversation_settings(
     name: str | None = None,
     system_prompt: str | None = None,
     temperature: float | None = None,
-    model_id: str | None = None,
     effort: str | None = None,
     code_enabled: bool | None = None,
 ) -> None:
@@ -289,8 +290,6 @@ def update_conversation_settings(
         updates["system_prompt"] = system_prompt
     if temperature is not None:
         updates["temperature"] = float(temperature)
-    if model_id is not None:
-        updates["model_id"] = model_id
     # "" is meaningful here - it clears the effort back to the provider default -
     # so this checks for None rather than falsiness.
     if effort is not None:
@@ -300,6 +299,20 @@ def update_conversation_settings(
         updates["code_enabled"] = bool(code_enabled)
 
     get_db().collection(CONVERSATIONS).document(conversation.id).update(updates)
+
+
+def save_model_choice(user_id: str, model: ModelSpec, conversation: Conversation | None) -> None:
+    """Commit the person's default and, if open, the shared chat's model together."""
+    db = get_db()
+    batch = db.batch()
+    batch.update(db.collection(USERS).document(user_id), {"last_model_id": model.id})
+    if conversation is not None:
+        updates = {"model_id": model.id}
+        if conversation.effort not in model.supported_efforts:
+            updates["effort"] = ""
+        # This is not a new message: leave the conversation's position in the list alone.
+        batch.update(db.collection(CONVERSATIONS).document(conversation.id), updates)
+    batch.commit()
 
 
 def claim_title(conversation: Conversation) -> str | None:

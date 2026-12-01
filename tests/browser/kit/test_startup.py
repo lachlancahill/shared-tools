@@ -5,7 +5,7 @@ import json
 from playwright.sync_api import expect
 
 from tests.browser.kit.conftest import CONVERSATION, USER
-from tests.browser.kit.test_turns import answer, user
+from tests.browser.kit.test_turns import LONG, answer, user
 
 
 def test_typing_is_open_before_the_settings_and_sending_is_not(chat, backend):
@@ -37,6 +37,58 @@ def test_a_chat_that_opens_first_keeps_its_own_settings(chat, backend):
     chat.send("More")
     chat.wait_for_turn()
     assert chat.payload()["model_id"] == "anthropic/claude-sonnet-5-5"
+
+
+def test_chat_restores_folds_and_reading_position_after_its_transcript_loads(chat, backend):
+    backend.conversation(
+        messages=[
+            user("First question"),
+            answer(
+                LONG,
+                segments=[
+                    {"type": "thinking", "text": "Considering."},
+                    {"type": "text", "text": LONG},
+                ],
+            ),
+            user("Next question", message_id="m2"),
+            answer(LONG, message_id="a2"),
+        ],
+    )
+    chat.open(CONVERSATION)
+    fold = chat.answers.first.locator("details.activity")
+    fold.evaluate("(fold) => { fold.open = true; }")
+    scroller = chat.page.locator("#messages")
+    # Wait for the actual scroll event, not just for the scrollTop setter,
+    # so WebKit has switched the transcript from following to reading.
+    scroller.evaluate("""m => new Promise(resolve => {
+      m.addEventListener('scroll', resolve, { once: true });
+      m.dispatchEvent(new Event('wheel'));
+      m.scrollTop = 320;
+    })""")
+    expect(scroller).to_have_js_property("scrollTop", 320)
+
+    chat.page.reload()
+    expect(fold).to_have_js_property("open", True)
+    expect(scroller).to_have_js_property("scrollTop", 320)
+
+
+def test_the_prompt_editor_never_restores_a_draft_into_a_different_prompt(chat):
+    chat.page.goto(f"{chat.base}/settings")
+    prompt = chat.page.get_by_role("button", name="Terse")
+    editor = chat.page.get_by_role("textbox", name="Prompt text")
+    prompt.click()
+    editor.fill("An unfinished change to Terse")
+    chat.page.get_by_role("button", name="New", exact=True).click()
+    expect(editor).to_have_value("")
+    editor.fill("A different, unsaved prompt")
+    prompt.click()
+    expect(editor).to_have_value("An unfinished change to Terse")
+    profile = chat.page.get_by_role("textbox", name="About you")
+    profile.fill("An independent draft")
+    chat.page.reload()
+    expect(prompt).to_have_attribute("aria-current", "true")
+    expect(editor).to_have_value("An unfinished change to Terse")
+    expect(profile).to_have_value("An independent draft")
 
 
 def test_a_stale_page_gets_a_new_token_and_sends_again(chat, backend):

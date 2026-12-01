@@ -27,11 +27,11 @@
   <div class="prompts-layout">
     <nav class="prompts-list" id="prompt-list" aria-label="Saved prompts" data-empty="Nothing saved yet."></nav>
     <div class="prompt-editor">
-      <input id="prompt-name" class="field" placeholder="Name this prompt" maxlength="60" aria-label="Prompt name">
-      <textarea id="prompt-text" class="field" rows="16" spellcheck="true" aria-label="Prompt text"
+      <input id="prompt-name" class="field" placeholder="Name this prompt" maxlength="60" aria-label="Prompt name" data-kit-field-managed disabled>
+      <textarea id="prompt-text" class="field" rows="16" spellcheck="true" aria-label="Prompt text" data-kit-field-managed disabled
                 placeholder="Write the instructions this prompt should give the model…"></textarea>
       <div class="card-actions">
-        <button type="button" id="prompt-save" class="primary-button">Save</button>
+        <button type="button" id="prompt-save" class="primary-button" disabled>Save</button>
         <button type="button" id="prompt-delete" class="link-button danger" hidden>Delete</button>
       </div>
       <p class="note">

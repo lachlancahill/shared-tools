@@ -147,10 +147,10 @@ if (!ENTER_MAKES_NEWLINE) {
 // starts with those skills loaded and the words ready to send (shared-tools 0010).
 const opening = new URLSearchParams(window.location.search);
 state.startSkills = opening.getAll('skill');
-if (opening.get('q')) setDraft(opening.get('q'));
 
 drawSettings();
 const opened = openConversation(conversationIdFromUrl(), { projectId: projectIdFromUrl() });
+if (opening.get('q')) setDraft(opening.get('q'));
 start().then(async (started) => {
   await opened;
   if (!started) return;
@@ -160,4 +160,4 @@ start().then(async (started) => {
   setDraft(draft);
   submitComposer();
 });
-el.input.focus();
+el.input.focus({ preventScroll: true });

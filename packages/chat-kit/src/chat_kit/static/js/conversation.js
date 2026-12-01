@@ -5,7 +5,8 @@
 import { offerAnswerActions } from './answer-actions.js';
 import * as api from './api.js';
 import { closePanel, setProject } from './chat-panel.js';
-import { drawSettings, setGenerating, setNavigating, syncContextMeter, useSettingsOf } from './composer.js';
+import { clearAttachments, drawSettings, setGenerating, setNavigating, syncContextMeter, useNewChatDefaults, useSettingsOf } from './composer.js';
+import { drawChatState, openChatState } from './chat-state.js';
 import { el } from './dom.js';
 import { showCitationCheck } from './citations.js';
 import { createAnswer, createQuestion, markCitations, markStopped } from './message.js';
@@ -39,9 +40,13 @@ export function projectIdFromUrl() {
   return new URLSearchParams(window.location.search).get('p');
 }
 
+function addressFor(id, projectId) {
+  if (id !== NEW_CONVERSATION) return chatUrl({ c: id });
+  return projectId ? chatUrl({ p: projectId }) : chatUrl();
+}
+
 export function setUrl(id, push = false) {
-  let url = id === NEW_CONVERSATION ? chatUrl() : chatUrl({ c: id });
-  if (id === NEW_CONVERSATION && state.project) url = chatUrl({ p: state.project.id });
+  const url = addressFor(id, state.project?.id);
   if (window.location.pathname + window.location.search === url) return;
   window.history[push ? 'pushState' : 'replaceState'](null, '', url);
 }
@@ -70,7 +75,7 @@ export async function loadConversation(
   { push = false, preserveScroll = false, project = null, token = ++state.loadToken } = {},
 ) {
   setNavigating(true);
-  const same = id === state.conversationId;
+  const same = id === state.conversationId && (id !== NEW_CONVERSATION || project === state.project);
   // An open file belongs to the conversation it was opened from, or to its
   // project's folder, and neither is the next one's.
   if (!same) closePanel();
@@ -90,13 +95,15 @@ export async function loadConversation(
     state.conversationId = NEW_CONVERSATION;
     state.contextTokens = null;
     setProject(project);
-    drawSettings();
+    if (same) drawSettings();
+    else useNewChatDefaults();
     clearTurns();
     pin();
     setTitle('');
     setGenerating(false);
     highlightActive();
     setNavigating(false);
+    if (!state.starting) drawChatState();
     return;
   }
 
@@ -135,7 +142,7 @@ export async function loadConversation(
   if (same) settleQueued(conversation);
   else dropQueued();
 
-  returnToPlace(place);
+  if (!drawChatState()) returnToPlace(place);
   setNavigating(false);
   if (conversation.title_pending) refineName(conversation.id);
   if (conversation.checks_citations) checkCitations(conversation.id);
@@ -193,6 +200,7 @@ export async function openConversation(id, options = {}) {
   // must win over a slower lookup already in flight.
   const token = ++state.loadToken;
   setNavigating(true);
+  if (openChatState(addressFor(id, options.project?.id || options.projectId))) clearAttachments();
   detachStream();
   stopWatching();
   try {

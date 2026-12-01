@@ -24,6 +24,14 @@ async function request(url, options = {}) {
 // Everything the page shows that is the user's own (startup.js).
 export const bootstrap = () => request('/api/bootstrap');
 
+export const saveModel = (modelId, conversationId) =>
+  request('/api/model', {
+    method: 'PUT',
+    body: JSON.stringify({ model_id: modelId, conversation_id: conversationId }),
+    // Switching tabs right after opening the picker must not cancel the write.
+    keepalive: true,
+  });
+
 // Returns { items, next_cursor }; pass next_cursor back for the following page.
 export const listConversations = (before = null) =>
   request(before ? `/api/conversations?before=${encodeURIComponent(before)}` : '/api/conversations');

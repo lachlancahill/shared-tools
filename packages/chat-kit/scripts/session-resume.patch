@@ -1,0 +1,81 @@
+--- index.js
++++ index.js
+@@ -1,6 +1,6 @@
+ let submittedForm = null;
+-function shouldResumeField(field, filter) {
+-    return !!field.id && filter(field) && field.form !== submittedForm;
++function shouldResumeField(field, filter, fieldKey) {
++    return !!fieldKey(field) && filter(field) && (!submittedForm || field.form !== submittedForm);
+ }
+ function valueIsUnchanged(field) {
+     if (field instanceof HTMLSelectElement) {
+@@ -43,11 +43,17 @@
+-    let fields = resumables
+-        .filter(field => shouldResumeField(field, storageFilter))
++    const fieldKey = options?.fieldKey ?? (field => field.id);
++    let fields = resumables
++        .filter(field => shouldResumeField(field, storageFilter, fieldKey))
+         .map(field => {
+         if (field instanceof HTMLSelectElement) {
+-            return [field.id, Array.from(field.selectedOptions).map(option => option.value)];
++            return [fieldKey(field), Array.from(field.selectedOptions).map(option => option.value)];
+         }
+         else {
+-            return [field.id, field.value];
++            return [fieldKey(field), isHTMLCheckableInputElement(field) ? field.checked : field.value];
+         }
+     });
++    if (options?.snapshot) {
++        if (fields.length) storage.setItem(key, JSON.stringify(fields));
++        else storage.removeItem(key);
++        return;
++    }
+     if (fields.length) {
+@@ -88,11 +94,19 @@
+     const changedFields = [];
+     const storedFieldsNotFound = [];
+-    for (const [fieldId, value] of JSON.parse(fields)) {
++    let records;
++    try {
++        records = JSON.parse(fields);
++    }
++    catch {
++        return;
++    }
++    if (!Array.isArray(records)) return;
++    for (const [fieldId, value] of records) {
+         const resumeEvent = new CustomEvent('session:resume', {
+             bubbles: true,
+             cancelable: true,
+             detail: { targetId: fieldId, targetValue: value }
+         });
+         if (document.dispatchEvent(resumeEvent)) {
+-            const field = document.getElementById(fieldId);
++            const field = options?.snapshot ? options.fieldsByKey.get(fieldId) : document.getElementById(fieldId);
+             if (isPersistableElement(field)) {
+@@ -99,14 +113,15 @@
+                 if (field instanceof HTMLSelectElement) {
++                    if (!Array.isArray(value)) continue;
+                     for (const option of field.options) {
+                         option.selected = value.includes(option.value);
+                     }
+                     changedFields.push(field);
+                 }
+                 else if (isHTMLCheckableInputElement(field)) {
+-                    field.checked = !field.defaultChecked;
++                    field.checked = typeof value === 'boolean' ? value : !field.defaultChecked;
+                     changedFields.push(field);
+                 }
+-                else if (field.value === field.defaultValue) {
++                else if (options?.snapshot || field.value === field.defaultValue) {
+                     field.value = value;
+                     changedFields.push(field);
+                 }
+@@ -116,6 +131,7 @@
+             }
+         }
+     }
++    if (options?.snapshot) return changedFields;
+     if (storedFieldsNotFound.length === 0) {
+         try {
+             storage.removeItem(key);

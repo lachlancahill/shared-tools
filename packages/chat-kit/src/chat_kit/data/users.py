@@ -29,8 +29,7 @@ class User(UserMixin):
         self.estimated_cost: float = float(data.get("estimated_cost", 0.0))
         self.prompt_tokens: int = int(data.get("prompt_tokens", 0))
         self.completion_tokens: int = int(data.get("completion_tokens", 0))
-        # Most recently used settings, so a new chat picks up where the user
-        # left off instead of resetting to the hardcoded defaults.
+        # The last model picked and other settings last sent, for new chats.
         self.last_model_id: str | None = data.get("last_model_id")
         self.last_temperature: float | None = data.get("last_temperature")
         self.last_system_prompt: str | None = data.get("last_system_prompt")
@@ -133,14 +132,7 @@ class User(UserMixin):
         logger.info("Usage cap for %s set to %.2f", self.username, usage_cap)
 
     def set_last_model(self, model_id: str) -> None:
-        """
-        Change the model this user's next new chat opens with.
-
-        The same field `remember_settings` writes on every send, set from the
-        admin console instead - for moving someone off a model that is being
-        retired or that they never meant to be on. It holds until their next
-        message, which remembers whatever the composer had selected.
-        """
+        """Set this person's next new-chat model from the admin console."""
         self.last_model_id = model_id
         get_db().collection(USERS).document(self.id).update({"last_model_id": model_id})
         logger.info("Default model for %s set to %s", self.username, model_id)
@@ -160,14 +152,12 @@ class User(UserMixin):
         self.password_hash = password_hash
         get_db().collection(USERS).document(self.id).update({"password": password_hash})
 
-    def remember_settings(self, model_id: str, temperature: float, system_prompt: str) -> None:
-        """Remember the settings used, as defaults for the user's next new chat."""
-        self.last_model_id = model_id
+    def remember_settings(self, temperature: float, system_prompt: str) -> None:
+        """Remember the other settings on send. Only the picker remembers the model."""
         self.last_temperature = temperature
         self.last_system_prompt = system_prompt
         get_db().collection(USERS).document(self.id).update(
             {
-                "last_model_id": model_id,
                 "last_temperature": temperature,
                 "last_system_prompt": system_prompt,
             }

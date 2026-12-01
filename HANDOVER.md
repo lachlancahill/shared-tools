@@ -30,7 +30,16 @@ The kit's records from the last three sessions: 0017 (one bar on every page), 00
 own controls on a new chat; `starters` is gone), 0019 (a page drawing its own tabs; the theme
 cookie is the theme showing). Every app serves the kit's bar at `4dfbfba` (0017-0019) since 2026-11-30, deployed with traffic: Lachlan develops on production for all of them now.
 
-## Next sessions (Lachlan, 2026-11-30)
+## Next: moving-house's feedback, two streams (Lachlan, 2026-12-01)
+
+1. **Here first**: 0020 (one copy of each shared service; the globe's words) is built and
+   rolled out (its record has the state). 0021 (every tab keeps its state) is built in the
+   kit; each app's pin and deploy is at the record's foot. 0020 replaces section D's
+   sandbox item.
+2. **Then moving-house's own**: its research/0036 (the Plan page round four, the resupply
+   facts).
+
+## Before that (Lachlan, 2026-11-30)
 
 1. **The clinic app**: done and serving (section A).
 2. **Then the checks session**: Lachlan's signed-in checks on every production app
@@ -85,10 +94,8 @@ run locally against production data. Each app's bar is deployed (table above); i
 
 ## D. Clean-up
 
-- **The sandbox's code** from the chat repo's `services/sandbox` into `services/sandbox`
-  here, with a deploy script taking a project and an egress setting. The clinic app has its
-  own (egress off). Lachlan's personal apps could share one in `shared-services-lc` (0007 D7,
-  "possible later"; moving-house would then drop its own search and fetch).
+- ~~The sandbox's code into one place, a shared one in `shared-services-lc`~~: now 0020 D2
+  and D3.
 - Superseded markers still to write: the clinic app's 0058 D5, 0060 §1.3 and its
   `run_python` line.
 - Delete this file and the private appendix; update 0007's status.

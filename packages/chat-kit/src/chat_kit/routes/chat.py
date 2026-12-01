@@ -161,6 +161,31 @@ def bootstrap():
     )
 
 
+@chat_bp.put("/api/model")
+@login_required
+def choose_model():
+    """Save an offered model for this person, and for their open chat if named."""
+    payload = request.get_json(silent=True)
+    model_id = payload.get("model_id") if isinstance(payload, dict) else None
+    if not isinstance(model_id, str) or (model := get_model(model_id)).id != model_id:
+        abort(400, description="Choose a model from the picker.")
+
+    user_id = current_user.id
+    conversation_id = payload.get("conversation_id")
+    conversation = None
+    if conversation_id is not None:
+        if not isinstance(conversation_id, str) or not conversation_id or "/" in conversation_id:
+            abort(400, description="Invalid conversation id.")
+        conversation = conversations.get_conversation(conversation_id, user_id)
+        if conversation is None:
+            abort(404)
+        if conversation.project_id and not model.supports_tools:
+            abort(400, description="A project needs a model that can use tools.")
+
+    conversations.save_model_choice(user_id, model, conversation)
+    return jsonify({"model_id": model.id})
+
+
 def _parse_cursor(raw: str) -> datetime | None:
     """
     Parse a pagination cursor, or None if it is not a timestamp.

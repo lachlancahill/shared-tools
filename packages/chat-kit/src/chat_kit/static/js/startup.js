@@ -6,9 +6,10 @@
  */
 
 import * as api from './api.js';
+import { drawChatState } from './chat-state.js';
 import { drawSettings, syncSend, useNewChatSettings } from './composer.js';
 import { drawConversations, drawProjects, showAccount } from './sidebar.js';
-import { NEW_CONVERSATION, state } from './state.js';
+import { state } from './state.js';
 import { showToast } from './ui.js';
 
 /** Returns whether it arrived. */
@@ -24,13 +25,14 @@ export async function start() {
   }
   showAccount(user);
   state.prompts = user.prompts;
-  // A chat that opened first has brought its own settings.
-  if (state.conversationId === NEW_CONVERSATION) useNewChatSettings(user.settings);
+  // Remember the user's defaults even if a chat opened first with its own model.
+  useNewChatSettings(user.settings);
   // A chat created or renamed meanwhile has asked for a newer list.
   if (token === state.sidebarToken) drawConversations(user.conversations);
   drawProjects(user.projects);
   state.starting = false;
   drawSettings();
+  if (!state.navigating) drawChatState();
   syncSend();
   return true;
 }
