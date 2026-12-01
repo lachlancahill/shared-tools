@@ -10,15 +10,12 @@ billing ids or keys here or in any commit. The clinic app is "the clinic app" an
 people are "its staff". The names and paths this file leaves out are in the **private
 appendix**: `../lachlancahill-com-chat/HANDOVER-chat-kit.md`.
 
-## Where things stand (2026-11-30)
+## Where things stand (2026-12-01)
 
-| App | Serving | Built, not deployed | Record |
-|---|---|---|---|
-| chat | production `-00081-sf6` (chat `0740974`, kit `4dfbfba`); testing `-testing-00242-8g7` still the old menus | — | chat 0079, 0080 |
-| legal-assistant | `legal-assistant-00029-pbd` (legal `79e523f`, kit `4dfbfba`); its 15 migrated chats lacked `id` and broke the chat list, backfilled 2026-11-30 (legal `47ebf08`) | — | legal 0045, 0046, debug/2026-11-30 |
-| fitness | `fitness-00021-5jv` (fitness `efa605b`, kit `4dfbfba`) | — | fitness 0016, 0017 |
-| moving-house | `moving-house-00045-2wh` (moving-house `6ba92c8`, kit `4dfbfba`) | — | moving-house 0034, 0035 |
-| the clinic app | `-00174-yuv` (`ac6dbbf`, chat-kit `4dfbfba`): the bar, the pills, the bar's fixes | — | its 0208–0211 |
+Every app is on kit `e1acfdb` (moving-house `df75327`): research/0021 and 0022, deployed
+with traffic. Revisions are in 0022's rollout table. Chat's testing deployment still has
+the old menus. The clinic app's traffic is pinned to a revision, so after its
+`deploy/deploy.sh`, move traffic by hand (`update-traffic --to-revisions`).
 
 Shared infrastructure: project `shared-services-lc` (us-central1) runs `nz-law` (chat
 production, legal) and `nz-law-testing` (chat testing). `services/nz-law/README.md`.
@@ -30,7 +27,58 @@ The kit's records from the last three sessions: 0017 (one bar on every page), 00
 own controls on a new chat; `starters` is gone), 0019 (a page drawing its own tabs; the theme
 cookie is the theme showing). Every app serves the kit's bar at `4dfbfba` (0017-0019) since 2026-11-30, deployed with traffic: Lachlan develops on production for all of them now.
 
-## Next: moving-house's feedback, two streams (Lachlan, 2026-12-01)
+## Next: the feedback triage's remaining items (Lachlan, 2026-12-01)
+
+The first cross-app triage (research/0022) closed or declined 13 rows and built the kit's
+and moving-house's fixes. Everything below was agreed and left for later sessions. Row ids
+are in each app's `suggestions` collection. Verdicts are typed beside Declined
+(`/feedback/`), because a declined row without one tells the next model nothing.
+
+**Chat**
+- `30ea8aa0` (legislation.govt.nz blocks cloud servers; planned). 0022 D5 has the model
+  tell the person to turn NZ law on. Check that happen live in a chat without the group.
+  Then check whether the NZ law service holds the instruments the row names (the Criminal
+  Procedure Rules 2012, the High Court Rules before 2016). Close it, or narrow it to what
+  is missing.
+
+**Legal**
+- Build `bY2pMvE6` (4 raises): marking an answer pasted into an ordinary chat.
+  `get_attempt` and `save_marking` refuse it as "not marking an attempt", so the mark is
+  given but never saved to mastery.
+- `GUDshFQL` (6, the top legal row): older Supreme Court of Canada readings have only
+  internal passage numbers, so no pinpoint can be checked. Find a source with the reports'
+  original page markers.
+- Merge `WuDnwhT5` into `fHLX3aCt` and decline both: textbook chapters and articles the
+  corpus cannot hold. Verdict: "Not held; upload the reading as a file."
+- GPT-6.1 Sol is legal's default, and the kit's blurb for it is "The previous Sol". Give
+  it words that do not read as outdated where it is the app's main model.
+
+**Fitness**
+- Fix `fX7brfg8`: logging a set while the rest timer is still green leaves the timer
+  showing the rest as overdue (red).
+- GPT-6.1 Terra (0022 D1) needs an OpenAI key in fitness's project, which it has never
+  had. Lachlan's call.
+- The `fitness-dev` database holds 2 stale rows. Ignore it or delete it.
+
+**The clinic app** (the last triage was its 0203)
+- `c7faf9c7` (planned): check that 0203's two-step deploy happened (its frames moved from
+  `NEW_FRAME_NAMES` to `FRAME_NAMES`), then close it.
+- `208ba4a8`: customer emails say "Anti-Wrinkle plan", not "injectable plan", for
+  neuromodulator plans only. One line in the prompt or the email skill.
+- The eleventh triage, in its own style: check each premise against the source system
+  first, because "the data does not have X" has usually been about the views. Rows
+  `851f0128`, `a8e292a3`, `290566e1`, `a128d815`, `4c5c36ed`, `efde0989`, `d5298ae2`.
+  `d5298ae2` (a Word or PDF letter to attach) may be a kit feature rather than the app's.
+- Set `AppConfig.icon` to its own tab icon (legal too): both still show chat's.
+- 0021's part (`persistence` on its Dash inputs) is still owed.
+
+**Moving-house**
+- Nothing in code. The household's plan still holds the model's old "shift each Bookings
+  row 14 days earlier" notes in the three permit details and in
+  `item-check-earlier-gdt-booking-dates`. They are false (moving-house research/README,
+  session 23) and are the household's to clear.
+
+## Then: moving-house's feedback, two streams (Lachlan, 2026-12-01)
 
 1. **Here first**: 0020 (one copy of each shared service; the globe's words) is built and
    rolled out (its record has the state). 0021 (every tab keeps its state) is built in the

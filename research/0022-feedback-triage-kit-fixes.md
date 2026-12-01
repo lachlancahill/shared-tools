@@ -1,7 +1,7 @@
 # 0022 — The first cross-app feedback triage: what the kit fixed
 
 - Date: 2026-12-01
-- Status: accepted, built and deployed on 2026-12-01 (see HANDOVER.md for revisions)
+- Status: accepted, built and deployed on 2026-12-01 (rollout below)
 
 ## Context
 
@@ -132,3 +132,22 @@ step's request from the segment's `arguments` (D4).
   `465dc975` (wrong UTC offset) was wrong too. Alberta has been on UTC−6 all year since
   November 2026, but the assistant's 1 Dec edits had pinned three openings to `-07:00` and
   "4:00 am NZDT". The edits were corrected to 03:00 NZDT through the plan's own changelog.
+
+## Rollout (2026-12-01)
+
+Kit `e1acfdb`, moving-house on `df75327` (it offers no tool group, so D5's follow-up
+changes nothing there). The tools services went first. The kit no longer sends
+`refresh`, so an old service behind a new kit would never re-read a warm workspace.
+
+| Service | Revision | Notes |
+|---|---|---|
+| chat's tools service | `lachlancahill-com-sandbox-00008-n5v` | D6 |
+| the clinic app's tools service | `caci-sandbox-00003-gcs` | D6, egress off |
+| chat | `-00084-g9h` (chat `0d527f4`) | testing's sandbox and app untouched |
+| legal | `legal-assistant-00031-rc7` (legal `84ee2fa`) | Terra added |
+| fitness | `fitness-00023-lxn` (fitness `64b3045`) | pin only; no OpenAI key |
+| moving-house | `moving-house-00048-wpq` (moving-house `6674668`) | Terra, the house icon |
+| the clinic app | `-00172-vbn` (`3c0921e`), Terra added | its traffic was pinned to a revision, so a deploy does not move it: switched by hand |
+
+Every app except moving-house also took 0021 (every tab keeps its state) with this pin.
+Each start-up log was clean.
