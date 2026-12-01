@@ -47,7 +47,7 @@ def test_each_link_says_whether_the_model_saw_it(chat):
         "Opened in this chat",
         "Seen in search results",
         "You gave this address",
-        "Not searched for or opened here",
+        "Not opened in this chat",
     ]
     # A bare address is named by its host.
     expect(chat.page.get_by_role("link", name="kea.org", exact=True)).to_be_visible()

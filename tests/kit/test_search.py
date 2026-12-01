@@ -133,6 +133,7 @@ def test_the_per_turn_budget_runs_out_and_tells_the_model_what_to_do(monkeypatch
 
     first = search.web_search("one", turn)
     second = search.web_search("two", turn)
+    assert turn.charges == [constants.USD_PER_WEB_SEARCH]
 
     assert "Search results" in first
     assert "budget" in second

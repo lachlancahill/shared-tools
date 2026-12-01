@@ -44,6 +44,7 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
 
+from chat_kit import lazy
 from chat_kit.data.firestore import get_db
 
 logger = logging.getLogger(__name__)
@@ -66,6 +67,7 @@ FULL_LIST_LIMIT = 60
 # Keeps one suggestion from growing without bound as the same gap is hit again
 # and again.
 MAX_EXAMPLES = 12
+FEEDBACK_TEXT_CHARS = 4000
 
 # Words that carry no signal in a query. Without this, a search for "what could
 # not be read" matches every suggestion whose example contains "what" - which is
@@ -101,7 +103,13 @@ def _document(data: dict[str, Any], doc_id: str) -> dict[str, Any]:
         "times_raised": data.get("times_raised", 1),
         "raised_by": data.get("raised_by", []),
         "conversations": data.get("conversations", []),
+        "created_at": data.get("created_at"),
         "updated_at": updated,
+        "page": data.get("page", ""),
+        "page_title": data.get("page_title", ""),
+        "reported_answer": data.get("reported_answer", ""),
+        "done_by": data.get("done_by", ""),
+        "done_at": data.get("done_at"),
     }
 
 
@@ -127,8 +135,8 @@ def search(query: str = "") -> list[dict[str, Any]]:
     Done ones are left out: the model never needs them (see the module
     docstring), and the admin console reads `list_all` instead.
 
-    Matching is a plain substring test over the title, the description and the
-    examples. It is deliberately dumb, because it is not what stops duplicates -
+    Matching is a plain substring test over the title and description, not
+    private examples. It is deliberately dumb, because it is not what stops duplicates -
     see the module docstring. It exists so a long list can be narrowed once there
     is one.
     """
@@ -144,17 +152,7 @@ def search(query: str = "") -> list[dict[str, Any]]:
     matches = [
         suggestion
         for suggestion in everything
-        if any(
-            word
-            in " ".join(
-                [
-                    suggestion["title"],
-                    suggestion["missing"],
-                    " ".join(suggestion["example_questions"]),
-                ]
-            ).lower()
-            for word in words
-        )
+        if any(word in f"{suggestion['title']} {suggestion['missing']}".lower() for word in words)
     ]
     return matches[:FULL_LIST_LIMIT]
 
@@ -164,12 +162,45 @@ def get(suggestion_id: str) -> dict[str, Any] | None:
     return _document(doc.to_dict() or {}, doc.id) if doc.exists else None
 
 
+def open_items() -> list[dict[str, Any]]:
+    """The actionable backlog, for an app's briefing or an authorised agent."""
+    return [item for item in list_all() if item["status"] in (OPEN, PLANNED)]
+
+
+def feedback_title(text: str) -> str:
+    """Name a free-form note after its first nonempty line."""
+    return text.strip().splitlines()[0][:200]
+
+
+def submit(text: str, username: str, *, page: str = "", page_title: str = "") -> dict[str, Any]:
+    """Put a person's or an external agent's free-form note on the same backlog."""
+    text = text.strip()
+    if not text or len(text) > FEEDBACK_TEXT_CHARS:
+        raise ValueError(f"Feedback must be between 1 and {FEEDBACK_TEXT_CHARS} characters.")
+    return create(feedback_title(text), text, "", username, "", page=page, page_title=page_title)
+
+
+def import_legacy(db, collection: str, convert) -> int:
+    """Copy old rows by id without overwriting newer triage on a rerun."""
+    copied = 0
+    for source in db.collection(collection).stream():
+        try:
+            db.collection(SUGGESTIONS).document(source.id).create(convert(source.to_dict()))
+        except lazy.google_exceptions.AlreadyExists:
+            continue
+        copied += 1
+    return copied
+
+
 def create(
     title: str,
     missing: str,
     example_question: str,
     username: str,
     conversation_id: str,
+    *,
+    page: str = "",
+    page_title: str = "",
 ) -> dict[str, Any]:
     """
     Record a new suggestion.
@@ -192,6 +223,9 @@ def create(
         "created_at": now,
         "updated_at": now,
     }
+    if page.startswith("/") and not page.startswith("//") and "\\" not in page:
+        payload["page"] = page[:500]
+        payload["page_title"] = page_title[:200]
     _collection().document(suggestion_id).set(payload)
     logger.info("New suggestion %s from %s: %s", suggestion_id, username, title)
     return _document(payload, suggestion_id)
@@ -238,22 +272,38 @@ def update(
     return _document({**data, **payload}, suggestion_id)
 
 
-def set_status(suggestion_id: str, status: str, verdict: str = "") -> bool:
+def set_status(suggestion_id: str, status: str, verdict: str = "", *, username: str = "") -> bool:
     """
     A person's judgement on whether this gets built. Not reachable by the model.
 
-    `verdict` is written only with a decline, and only when one is given, so
-    pressing Declined again with the box empty keeps the reason already there.
+    Resolution text is optional; an empty field on a repeat does not clear it.
     """
     if status not in STATUSES:
         raise ValueError(f"{status!r} is not one of {STATUSES}")
     if not _collection().document(suggestion_id).get().exists:
         return False
-    payload: dict[str, Any] = {"status": status, "updated_at": datetime.now(UTC)}
-    if status == DECLINED and verdict.strip():
+    now = datetime.now(UTC)
+    payload: dict[str, Any] = {"status": status, "updated_at": now}
+    if status != OPEN and verdict.strip():
         payload["verdict"] = verdict.strip()
+    if status == DONE and username:
+        payload.update(done_by=username, done_at=now)
     _collection().document(suggestion_id).set(payload, merge=True)
     logger.info("Suggestion %s marked %s", suggestion_id, status)
+    return True
+
+
+def edit_text(suggestion_id: str, text: str) -> bool:
+    """Correct the text without counting it as another report."""
+    text = text.strip()
+    if not text or len(text) > FEEDBACK_TEXT_CHARS:
+        raise ValueError(f"Feedback must be between 1 and {FEEDBACK_TEXT_CHARS} characters.")
+    reference = _collection().document(suggestion_id)
+    if not reference.get().exists:
+        return False
+    reference.update(
+        {"title": feedback_title(text), "missing": text, "updated_at": datetime.now(UTC)}
+    )
     return True
 
 

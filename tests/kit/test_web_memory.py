@@ -59,10 +59,12 @@ def test_a_refused_host_is_not_fetched_again_this_turn(monkeypatch):
     monkeypatch.setattr(fetch_tool, "call", service)
     context = _context()
 
-    fetch_tool.fetch_url("https://blocked.test/a", context)
+    first = fetch_tool.fetch_url("https://blocked.test/a", context)
     other_path = fetch_tool.fetch_url("https://blocked.test/b", context)
 
     assert service.calls == ["https://blocked.test/a"]
+    assert "Some sites block cloud servers; try another source." in first
+    assert not context.sources
     assert "refusing an earlier fetch_url call" in other_path
     assert "Try browse" in other_path
 

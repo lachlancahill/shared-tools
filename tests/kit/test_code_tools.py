@@ -260,8 +260,9 @@ def test_only_workspace_calls_carry_a_token(monkeypatch):
     from chat_kit import constants, sandbox
 
     monkeypatch.setattr(constants, "SANDBOX_BASE_URL", "http://sandbox.test")
+    monkeypatch.setattr(constants, "WEB_TOOLS_BASE_URL", "http://web-tools.test")
     monkeypatch.setattr(constants, "WORKSPACE_BUCKET", "the-bucket")
-    monkeypatch.setattr(sandbox, "_identity_token", lambda: None)
+    monkeypatch.setattr(sandbox, "_identity_token", lambda audience: f"token-for-{audience}")
     monkeypatch.setattr(
         sandbox, "workspace_token", lambda workspace_id: f"token-for-{workspace_id}"
     )
@@ -282,7 +283,10 @@ def test_only_workspace_calls_carry_a_token(monkeypatch):
     sandbox.call("run", {"command": "ls"}, timeout=5, workspace_id="project-abc")
     sandbox.call("fetch", {"url": "https://example.com"}, timeout=5)
 
-    (_, run_body, run_headers), (_, fetch_body, fetch_headers) = sent
+    (run_url, run_body, run_headers), (fetch_url, fetch_body, fetch_headers) = sent
+    assert run_url == "http://sandbox.test/run"
+    assert fetch_url == "http://web-tools.test/fetch"
+    assert fetch_headers["Authorization"] == "Bearer token-for-http://web-tools.test"
     assert run_headers[sandbox.TOKEN_HEADER] == "token-for-project-abc"
     assert run_body["workspace_id"] == "project-abc"
     assert sandbox.TOKEN_HEADER not in fetch_headers

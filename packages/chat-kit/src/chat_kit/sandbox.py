@@ -54,7 +54,7 @@ class SandboxUnavailable(Exception):
     """The service could not be reached at all, as opposed to refusing the call."""
 
 
-def _identity_token() -> str | None:
+def _identity_token(audience: str) -> str | None:
     """
     An OIDC token for the sandbox service's URL, or None if one cannot be minted.
 
@@ -69,7 +69,7 @@ def _identity_token() -> str | None:
         from google.auth.transport.requests import Request
         from google.oauth2 import id_token
 
-        return id_token.fetch_id_token(Request(), constants.SANDBOX_BASE_URL)
+        return id_token.fetch_id_token(Request(), audience)
     except Exception as exc:
         logger.info("No identity token for the sandbox service (%s)", exc.__class__.__name__)
         return None
@@ -157,11 +157,14 @@ def call(endpoint: str, payload: dict, *, timeout: int, workspace_id: str | None
     `workspace_id` is set for the calls that touch a workspace, and is what the
     token is minted for. /fetch and /browse touch none and carry none.
     """
-    if not constants.SANDBOX_BASE_URL:
-        raise SandboxUnavailable("No code execution service is configured.")
+    web = endpoint in {"fetch", "browse"}
+    base_url = constants.WEB_TOOLS_BASE_URL if web else constants.SANDBOX_BASE_URL
+    if not base_url:
+        service = "web tools" if web else "code execution"
+        raise SandboxUnavailable(f"No {service} service is configured.")
 
     headers = {}
-    token = _identity_token()
+    token = _identity_token(base_url)
     if token:
         headers["Authorization"] = f"Bearer {token}"
     if workspace_id is not None:
@@ -172,7 +175,7 @@ def call(endpoint: str, payload: dict, *, timeout: int, workspace_id: str | None
             headers[TOKEN_HEADER] = workspace_token(workspace_id)
 
     read_timeout = timeout + constants.SANDBOX_BOOT_ALLOWANCE_SECONDS
-    url = f"{constants.SANDBOX_BASE_URL.rstrip('/')}/{endpoint}"
+    url = f"{base_url.rstrip('/')}/{endpoint}"
 
     # One retry, for the cold-start case only. An instance that is still booting
     # can refuse the connection outright; that is not a failure worth showing the

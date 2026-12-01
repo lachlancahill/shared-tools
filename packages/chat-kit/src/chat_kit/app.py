@@ -294,6 +294,7 @@ def _install(app: Flask, app_config: AppConfig, *, hosted: bool) -> None:
     from chat_kit.routes.chat import index as chat_index
     from chat_kit.routes.dashboards import dashboards_bp
     from chat_kit.routes.dictation import dictation_bp
+    from chat_kit.routes.feedback import feedback_bp
     from chat_kit.routes.projects import projects_bp
     from chat_kit.routes.prompts import prompts_bp
     from chat_kit.routes.stream import stream_bp
@@ -307,6 +308,8 @@ def _install(app: Flask, app_config: AppConfig, *, hosted: bool) -> None:
     app.add_url_rule(app_config.chat_path, "chat.index", chat_index)
     app.register_blueprint(dashboards_bp)
     app.register_blueprint(dictation_bp)
+    if config.FEEDBACK in app_config.tools:
+        app.register_blueprint(feedback_bp)
     app.register_blueprint(projects_bp)
     app.register_blueprint(prompts_bp)
     app.register_blueprint(stream_bp)

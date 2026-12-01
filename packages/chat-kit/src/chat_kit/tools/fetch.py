@@ -74,8 +74,14 @@ def fetch_url(url: str, context: ToolContext) -> str:
     text = result.get("result")
     if not text:
         return context.fail("Error: the fetch service returned nothing.")
+    status = result.get("status")
+    if status == 403:
+        text = (
+            f"Error: {url} refused the request (403). Some sites block cloud servers; "
+            "try another source."
+        )
     # `status` is absent from a tools service older than this change, and
     # `None` then means nothing is remembered as a refusal - the safe direction
     # for a deploy that lands one service before the other.
-    context.web.record("fetch_url", url, text, result.get("status"))
+    context.web.record("fetch_url", url, text, status)
     return text if record_opened(context, url, result) else context.fail(text)

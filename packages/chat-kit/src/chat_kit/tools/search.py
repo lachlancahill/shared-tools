@@ -71,6 +71,7 @@ def web_search(query: str, context: ToolContext) -> str:
             "page whose URL you already know."
         )
     context.searches_remaining[0] -= 1
+    context.charges.append(constants.USD_PER_WEB_SEARCH)
 
     response = httpx.get(
         constants.BRAVE_SEARCH_URL,

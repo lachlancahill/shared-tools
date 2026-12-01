@@ -27,6 +27,7 @@ if TYPE_CHECKING:
 # environment (on when a sandbox is configured) and the skill tools themselves are
 # not families: every app has them.
 WEB = "web"  # web_search, fetch_url, browse, and the preamble's guidance on them
+WEB_TOOL_NAMES = frozenset({"web_search", "fetch_url", "browse"})
 IMAGES = "images"  # generate_image, list_images
 DASHBOARDS = "dashboards"  # check_dashboard; needs the code environment
 FEEDBACK = "feedback"  # the suggestions loop a coding session triages
@@ -154,6 +155,9 @@ def configure(config: AppConfig) -> None:
     unknown = sorted(set(config.tools) - set(TOOL_FAMILIES))
     if unknown:
         raise ValueError(f"Unknown tool families in the app's config: {unknown}")
+    reserved = sorted(WEB_TOOL_NAMES.intersection(spec.name for spec in config.app_tools))
+    if reserved:
+        raise ValueError(f"Web tool names are reserved for the kit: {reserved}")
     from chat_kit import constants
 
     if config.theme not in ("", "light", "dark"):

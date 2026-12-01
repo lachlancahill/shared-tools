@@ -74,12 +74,11 @@ def test_a_real_query_narrows():
     assert [s["id"] for s in found] == ["bbb"]
 
 
-def test_search_matches_example_questions_as_well_as_titles():
-    """An example is often the only place the user's own vocabulary appears."""
+def test_model_search_does_not_reveal_private_example_questions():
     with _with_rows():
         found = suggestions.search("judgment")
 
-    assert [s["id"] for s in found] == ["bbb"]
+    assert not found
 
 
 # --- The tools ---
@@ -192,7 +191,7 @@ def test_a_declined_suggestion_is_its_reason_and_nothing_else():
     assert DECLINED["example_questions"][0] not in rendered
 
 
-def test_a_verdict_is_written_only_with_a_decline():
+def test_an_existing_resolution_survives_an_empty_field_or_reopening():
     with patch.object(suggestions, "_collection") as collection:
         reference = collection.return_value.document.return_value
         suggestions.set_status("eee", "declined", "  Too expensive.  ")

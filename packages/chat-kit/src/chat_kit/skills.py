@@ -193,10 +193,9 @@ is paid for."""
 
 
 _FEEDBACK_PROSE = """\
-You have `search_suggestions`, `log_suggestion` and `update_suggestion`. They
-record gaps in *your own tools and environment* so they can be built. This is the
-only record of them that exists, and nobody is going to ask you to write one -
-so log on your own initiative, in the same turn you hit the limit.
+You have `search_suggestions`, `log_suggestion` and `update_suggestion`. Use the
+app's backlog for limits of your tools and for problems in the app itself.
+Log on your own initiative in the same turn you encounter a real problem.
 
 Log when the limiting factor is what you have to work with:
 
@@ -205,7 +204,9 @@ Log when the limiting factor is what you have to work with:
   user has, remembering something across conversations;
 - a page you could not read because it needs JavaScript, a login or a subscription;
 - a class of source your search cannot reach;
-- a limit you ran into - a tool budget, a truncated result, a context window.
+- a limit you ran into - a tool budget, a truncated result, a context window;
+- an app bug or an apparently wrong fact in the app, including a concrete problem
+  reported by a person. Say what appears wrong and where to look.
 
 Do not log because you took a wrong turn, needed a few attempts, or got a
 search wrong that a better query would have fixed. Those are yours, not the
@@ -222,8 +223,9 @@ How to log without creating duplicates:
    counts the gap as hit again, which is what decides what gets built.
 3. Only call `log_suggestion` when nothing on the list is the same request.
 
-Then tell the user, in one clause, what you could not do and that you have
-recorded it. Do not turn the answer into a report about your own limitations."""
+Keep private information out of the title and description. Then tell the user,
+in one clause, what you recorded. Do not turn the answer into a report about your
+own limitations."""
 
 
 # Written for research/0060. The example is the longest part on purpose: a model
@@ -418,7 +420,7 @@ def use(app: config.AppConfig) -> None:
     Register the app's own skills after the kit's (shared-tools 0010).
 
     A kit skill of a family the app does not offer is left out, so its name is free for
-    the app's own (legal's `feedback` is its backlog, shared-tools 0011 D4); any other
+    the app's own (shared-tools 0011 D4); any other
     name the kit has is refused.
     """
     global SKILLS

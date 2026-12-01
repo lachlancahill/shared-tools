@@ -2,18 +2,17 @@
 #
 # Build and deploy one code execution service (chat-kit's sandbox, research/0007 D7).
 #
-# One implementation, deployed per GCP project: an app's model code runs in its own
-# project, beside its own data. The values are an app's, so they are arguments rather
-# than names written here (this repository is public); each app's own deploy calls this.
+# One implementation: workspace services run beside their apps; the shared web
+# deployment has neither workspace access nor code endpoints.
 #
 # Usage:
-#   ./services/sandbox/deploy.sh PROJECT REGION SERVICE CALLER_SERVICE BUCKET EGRESS [--bootstrap]
+#   ./services/sandbox/deploy.sh PROJECT REGION SERVICE CALLERS BUCKET EGRESS [--bootstrap]
 #
 #   PROJECT         the app's GCP project
 #   REGION          where the app runs; the sandbox runs beside it
 #   SERVICE         this sandbox's Cloud Run service name
-#   CALLER_SERVICE  the app's Cloud Run service, whose account is the only invoker
-#   BUCKET          the app's workspace bucket (no gs://), created by --bootstrap
+#   CALLERS         a local Cloud Run service name or comma-separated service account emails
+#   BUCKET          the app's workspace bucket (no gs://), or `-` for the shared web service
 #   EGRESS          `open`: model code reaches the internet (and fetch_url, browse).
 #                   `off`: it reaches nothing but Google's APIs, for an app whose
 #                   workspaces hold data that must not leave (research/0007 D7)
@@ -31,10 +30,36 @@ fi
 PROJECT="$1"
 REGION="$2"
 SERVICE="$3"
-CALLER_SERVICE="$4"
+IFS=, read -ra CALLERS <<< "$4"
 WORKSPACE_BUCKET="$5"
 EGRESS="$6"
 BOOTSTRAP="${7:-}"
+WEB_ONLY=false
+if [[ "${WORKSPACE_BUCKET}" == "-" ]]; then
+  if [[ "${EGRESS}" != "open" ]]; then
+    echo "The web-only service requires open egress." >&2
+    exit 1
+  fi
+  WEB_ONLY=true
+  WORKSPACE_BUCKET=""
+fi
+
+CALLER_ACCOUNTS=()
+for caller in "${CALLERS[@]}"; do
+  if [[ "${caller}" != *@* ]]; then
+    caller="$(gcloud run services describe "${caller}" --project="${PROJECT}" \
+      --region="${REGION}" --format='value(spec.template.spec.serviceAccountName)')"
+  fi
+  if [[ "${caller}" != *@*.gserviceaccount.com ]]; then
+    echo "Invalid caller service account: ${caller}" >&2
+    exit 1
+  fi
+  CALLER_ACCOUNTS+=("${caller}")
+done
+if [[ ${#CALLER_ACCOUNTS[@]} -eq 0 ]]; then
+  echo "At least one caller service account is required." >&2
+  exit 1
+fi
 
 # One conversation per instance, so this is also the cap on concurrent code users:
 # a cost circuit-breaker on the most expensive thing an app runs.
@@ -61,14 +86,16 @@ case "${EGRESS}" in
 esac
 
 if [[ "${BOOTSTRAP}" == "--bootstrap" ]]; then
-  echo "Creating the service account and workspace bucket..."
+  echo "Creating the service account and, for workspace deployments, the bucket..."
   gcloud iam service-accounts describe "${SANDBOX_SA}" --project="${PROJECT}" >/dev/null 2>&1 ||
     gcloud iam service-accounts create chat-sandbox --project="${PROJECT}" \
       --display-name="Code execution service" \
       --description="Runs model-authored code. Holds no keys and no grants."
-  gcloud storage buckets describe "gs://${WORKSPACE_BUCKET}" --project="${PROJECT}" >/dev/null 2>&1 ||
-    gcloud storage buckets create "gs://${WORKSPACE_BUCKET}" --project="${PROJECT}" \
-      --location="${REGION}" --uniform-bucket-level-access
+  if [[ "${WEB_ONLY}" == "false" ]]; then
+    gcloud storage buckets describe "gs://${WORKSPACE_BUCKET}" --project="${PROJECT}" >/dev/null 2>&1 ||
+      gcloud storage buckets create "gs://${WORKSPACE_BUCKET}" --project="${PROJECT}" \
+        --location="${REGION}" --uniform-bucket-level-access
+  fi
 fi
 
 if [[ "${EGRESS}" == "off" && "${BOOTSTRAP}" == "--bootstrap" ]]; then
@@ -120,7 +147,7 @@ awk -v file="${ANNOTATIONS}" '
   -e "s|__SANDBOX_SA__|${SANDBOX_SA}|g" \
   -e "s|__SANDBOX_IMAGE__|${IMAGE}|g" \
   -e "s|__WORKSPACE_BUCKET__|${WORKSPACE_BUCKET}|g" \
-  -e "s|__EGRESS__|${EGRESS}|g" > "${RENDERED}"
+  -e "s|__WEB_ONLY__|${WEB_ONLY}|g" > "${RENDERED}"
 if grep -q '__[A-Z_]*__' "${RENDERED}"; then
   echo "ERROR: unrendered placeholders remain:" >&2
   grep -o '__[A-Z_]*__' "${RENDERED}" | sort -u >&2
@@ -131,12 +158,20 @@ gcloud run services replace "${RENDERED}" --project="${PROJECT}" --region="${REG
 # --- Access: re-asserted on every deploy, because `services replace` leaves IAM alone ---
 gcloud run services remove-iam-policy-binding "${SERVICE}" --project="${PROJECT}" \
   --region="${REGION}" --member="allUsers" --role="roles/run.invoker" --quiet >/dev/null 2>&1 || true
-CALLER_SA="$(gcloud run services describe "${CALLER_SERVICE}" --project="${PROJECT}" \
-  --region="${REGION}" --format='value(spec.template.spec.serviceAccountName)')"
-gcloud run services add-iam-policy-binding "${SERVICE}" --project="${PROJECT}" \
-  --region="${REGION}" --member="serviceAccount:${CALLER_SA}" --role="roles/run.invoker" \
-  --quiet >/dev/null
-echo "Invoker: ${CALLER_SA}"
+for caller in "${CALLER_ACCOUNTS[@]}"; do
+  gcloud run services add-iam-policy-binding "${SERVICE}" --project="${PROJECT}" \
+    --region="${REGION}" --member="serviceAccount:${caller}" --role="roles/run.invoker" \
+    --quiet >/dev/null
+  echo "Invoker: ${caller}"
+done
+
+URL="$(gcloud run services describe "${SERVICE}" --project="${PROJECT}" --region="${REGION}" \
+  --format='value(status.url)')"
+echo "Deployed ${SERVICE} (egress ${EGRESS}): ${URL}"
+if [[ "${WEB_ONLY}" == "true" ]]; then
+  echo "Give the apps WEB_TOOLS_BASE_URL=${URL}."
+  exit 0
+fi
 
 # The sandbox's own account holds nothing on the bucket, or model code could mint its
 # token and read every workspace. The app holds object admin, so deleting a
@@ -150,11 +185,8 @@ if gcloud storage buckets get-iam-policy "gs://${WORKSPACE_BUCKET}" --format=jso
   exit 1
 fi
 gcloud storage buckets update "gs://${WORKSPACE_BUCKET}" --clear-soft-delete --quiet >/dev/null
-gcloud storage buckets add-iam-policy-binding "gs://${WORKSPACE_BUCKET}" \
-  --member="serviceAccount:${CALLER_SA}" --role="roles/storage.objectAdmin" --quiet >/dev/null
-
-URL="$(gcloud run services describe "${SERVICE}" --project="${PROJECT}" --region="${REGION}" \
-  --format='value(status.url)')"
-echo
-echo "Deployed ${SERVICE} (egress ${EGRESS}): ${URL}"
+for caller in "${CALLER_ACCOUNTS[@]}"; do
+  gcloud storage buckets add-iam-policy-binding "gs://${WORKSPACE_BUCKET}" \
+    --member="serviceAccount:${caller}" --role="roles/storage.objectAdmin" --quiet >/dev/null
+done
 echo "Give the app SANDBOX_BASE_URL=${URL} and WORKSPACE_BUCKET=${WORKSPACE_BUCKET}."

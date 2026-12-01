@@ -26,7 +26,7 @@
 #   0052): each call brings a token for one workspace. It holds no API keys and no
 #   Firestore access, so code the model wrote inherits nothing worth having. Do NOT
 #   reuse the app's account.
-# * **Egress** (`__EGRESS__` here). `open`: model code reaches the internet, as the
+# * **Egress**. `open`: model code reaches the internet, as the
 #   chat app's 0023 accepted. `off`: Direct VPC egress for all traffic into a network
 #   with no NAT, so only Google's APIs answer (Private Google Access, for the
 #   workspace in Cloud Storage). Model code beside a clinic's customer data cannot
@@ -102,7 +102,9 @@ __NETWORK_ANNOTATIONS__
               memory: 4Gi
           env:
             - name: WORKSPACE_BUCKET
-              value: __WORKSPACE_BUCKET__
+              value: "__WORKSPACE_BUCKET__"
+            - name: WEB_ONLY
+              value: "__WEB_ONLY__"
             - name: LOG_LEVEL
               value: INFO
   traffic:

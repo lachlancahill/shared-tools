@@ -1,0 +1,56 @@
+{% extends "page_base.html" %}
+{% set title = 'Feedback' %}
+{% block content %}
+<section class="panel-card card" id="feedback">
+  <h2>Leave a note</h2>
+  <p class="note">What should change? Everyone signed in to this app can read the backlog.</p>
+  <form method="post" action="{{ url_for('kit_feedback.index') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <textarea class="field" name="text" aria-label="What should change?" rows="3" maxlength="{{ max_text }}" required></textarea>
+    <button class="primary-button" type="submit">Send</button>
+  </form>
+</section>
+{% for label, items in groups %}
+<section class="panel-card card">
+  <h2>{{ label }} ({{ items|length }})</h2>
+  {% for item in items %}
+  <article id="item-{{ item.id }}">
+    <h3>{{ item.title }}</h3>
+    {% if item.missing and item.missing != item.title %}
+      <p>{{ item.missing }}</p>
+    {% endif %}
+    <p class="note">{{ item.status|capitalize }} · raised {{ item.times_raised }}×
+      {% if item.page %} · {{ item.page_title or item.page }}{% endif %}
+      {% for person in item.raised_by %} · {{ person.split('@')[0] }}{% endfor %}
+      {% if item.status == 'done' and item.done_by %} · closed by {{ item.done_by.split('@')[0] }}{% endif %}
+      {% if app_config.shared_chats %}
+        {% for chat in item.conversations|unique %} · <a href="{{ url_for('chat.index', c=chat) }}">Chat</a>{% endfor %}
+      {% endif %}
+    </p>
+    {% if item.verdict and item.status != 'open' %}<p>{{ item.verdict }}</p>{% endif %}
+    {% if can_manage %}
+      <details>
+        <summary>Manage</summary>
+        <form method="post" action="{{ url_for('kit_feedback.manage', item_id=item.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <select name="status" aria-label="Status">
+            {% for s in statuses %}<option{% if s == item.status %} selected{% endif %}>{{ s }}</option>{% endfor %}
+          </select>
+          <input class="field" name="verdict" aria-label="Resolution" placeholder="Resolution (optional)">
+          <button class="quiet-button" name="action" value="status">Save status</button>
+        </form>
+        <form method="post" action="{{ url_for('kit_feedback.manage', item_id=item.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <textarea class="field" name="text" aria-label="Edit note" maxlength="{{ max_text }}">{{ item.missing or item.title }}</textarea>
+          <button class="quiet-button" name="action" value="edit">Save text</button>
+          <button class="link-button danger" name="action" value="delete">Delete</button>
+        </form>
+      </details>
+    {% endif %}
+  </article>
+  {% else %}
+    <p class="note">Nothing here yet.</p>
+  {% endfor %}
+</section>
+{% endfor %}
+{% endblock %}

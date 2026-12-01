@@ -193,19 +193,12 @@ def test_a_group_always_on_is_in_every_conversation(restore):
         config.configure(replace(TEST_CONFIG, tools=(config.FEEDBACK,), always_on=(config.NZ_LAW,)))
 
 
-def test_a_family_that_is_off_leaves_its_names_to_the_app(restore):
-    """Legal's own web tools need no sandbox, and its `feedback` skill is its backlog."""
-    own = replace(LOOK_UP, name="web_search", display=None)
-    backlog = replace(SET_DRILL, name="log_suggestion", skill="feedback")
-    feedback = Skill("feedback", "Its backlog.", "Log it here.", ("log_suggestion",))
-    config.configure(
-        replace(TEST_CONFIG, tools=(), app_tools=(own, backlog), app_skills=(feedback,))
-    )
-    assert skills.carrying("log_suggestion") is feedback
-    context = ToolContext(user_id="u1", username="sam", conversation_id="c1")
-    ran = run_tool(ToolCall("1", "web_search", {"topic": "bail"}), context)
-    assert ran.content == "bail, for sam"
-    assert [t.name for t in tools_for(False)].count("web_search") == 1
+@pytest.mark.parametrize("name", ["web_search", "fetch_url", "browse"])
+def test_web_names_are_reserved_even_with_web_off(name):
+    """A same-named app tool could silently produce a false source record."""
+    own = replace(LOOK_UP, name=name)
+    with pytest.raises(ValueError, match="reserved for the kit"):
+        config.configure(replace(TEST_CONFIG, tools=(), app_tools=(own,)))
 
 
 def test_the_apps_status_is_the_last_layer_and_is_the_users(restore):

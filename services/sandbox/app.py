@@ -55,7 +55,7 @@ import time
 import tomllib
 from pathlib import Path
 
-from flask import Flask, jsonify, request
+from flask import Flask, abort, jsonify, request
 
 import tenancy
 import workspace
@@ -67,6 +67,9 @@ logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO"))
 logger = logging.getLogger(__name__)
 
 app = Flask(__name__)
+
+# Cross-project consumers need public-page tools, not code or workspace access.
+WEB_ONLY = os.environ.get("WEB_ONLY") == "true"
 
 # How long one command may run. The chat app's own turn budget is far larger
 # (1200s); this is per command, so a runaway loop costs one tool call rather
@@ -95,6 +98,12 @@ TOKEN_HEADER = "X-Workspace-Token"
 # is an ImportError the model has to diagnose; bounded, because a wedged resolve
 # must not eat the command's own budget.
 RESTORE_TIMEOUT_SECONDS = 120
+
+
+@app.before_request
+def _limit_web_service():
+    if WEB_ONLY and request.endpoint not in {"health", "fetch", "browse"}:
+        abort(404)
 
 
 def _limits() -> None:

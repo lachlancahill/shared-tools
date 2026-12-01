@@ -102,6 +102,7 @@ import:
 | `ACCOUNT_CREATION_SECRET` | required by a password app | The signup code; an IAP app never reads it |
 | `LOCAL_IAP_EMAIL` | unset | An IAP app run locally: who is signed in. Ignored on Cloud Run |
 | `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `DEEPINFRA_API_KEY`, `TOGETHER_API_KEY`, `BRAVE_API_KEY` | optional | A provider with no key has its models hidden |
+| `WEB_TOOLS_BASE_URL` | optional | Cloud Run URL for `fetch_url` and `browse`; defaults to `SANDBOX_BASE_URL`. It does not enable code or projects. |
 
 The ChatGPT plan connection is shared by every app (`constants.PLAN_*`, shared-tools 0005).
 

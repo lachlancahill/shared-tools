@@ -51,13 +51,13 @@ LOG_SUGGESTION_SCHEMA = {
         "missing": {
             "type": "string",
             "description": (
-                "What tool or capability is missing, in one or two sentences. Describe "
-                "the gap, not the question that hit it."
+                "What is wrong or missing in the app, in one or two sentences. "
+                "Describe the problem without private details."
             ),
         },
         "example_question": {
             "type": "string",
-            "description": "The question that could not be answered, in the user's words.",
+            "description": "An example, if it helps; use an empty string if none is needed.",
         },
     },
     "required": ["title", "missing", "example_question"],
@@ -93,8 +93,6 @@ def _format(suggestion: dict[str, Any]) -> str:
         return f"{line}: {suggestion['verdict'] or 'declined, no reason recorded.'}"
     if suggestion["missing"]:
         line += f"\n  {suggestion['missing']}"
-    if suggestion["example_questions"]:
-        line += "\n  e.g. " + "; ".join(f'"{e}"' for e in suggestion["example_questions"][:3])
     return line
 
 
@@ -104,7 +102,7 @@ def search_suggestions(query: str = "", *, context) -> str:
     if not found:
         if not query:
             return (
-                "Nothing is open, planned or declined. If you have hit a limit, log_suggestion it."
+                "Nothing is open, planned or declined. Use log_suggestion for a new problem."
             )
         return (
             f"Nothing matching {query!r}. There may still be a related one - call "

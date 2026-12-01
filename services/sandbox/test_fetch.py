@@ -10,6 +10,7 @@ reach it - so a model-chosen URL must never be able to.
 Run with `uv run --directory services/sandbox pytest`.
 """
 
+import httpx
 import pytest
 
 import fetch
@@ -89,26 +90,11 @@ def test_pdf_is_detected_by_magic_bytes_when_the_header_lies():
 
 
 def test_an_http_error_becomes_a_readable_result(monkeypatch):
-    class _Client:
-        def __init__(self, **kwargs):
-            pass
-
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *args):
-            return False
-
-    class _Response:
-        is_redirect = False
-        status_code = 404
-        reason_phrase = "Not Found"
-        content = b""
-        headers = {}
-        url = "https://gone.test/"
-
-    monkeypatch.setattr(fetch.httpx, "Client", _Client)
-    monkeypatch.setattr(fetch, "_get_with_validated_redirects", lambda client, url: _Response())
+    monkeypatch.setattr(
+        fetch,
+        "_get_with_validated_redirects",
+        lambda client, url: (httpx.Response(404), b""),
+    )
 
     result = fetch.fetch("https://gone.test/")
 
@@ -117,3 +103,17 @@ def test_an_http_error_becomes_a_readable_result(monkeypatch):
     # Carried as data too, so the chat app's per-turn memory can read it - a 404
     # is not a refusal, but a 403 from the same path would be.
     assert result.status == 404
+
+
+def test_response_is_not_drained_past_the_read_cap(monkeypatch):
+    class Body(httpx.SyncByteStream):
+        def __iter__(self):
+            yield b"x" * (64 * 1024)
+            pytest.fail("fetch read past the cap")
+
+    monkeypatch.setattr(fetch, "_assert_safe_url", lambda url: None)
+    monkeypatch.setattr(fetch, "MAX_RESPONSE_BYTES", 12)
+    transport = httpx.MockTransport(lambda request: httpx.Response(200, stream=Body()))
+    with httpx.Client(transport=transport) as client:
+        _, data = fetch._get_with_validated_redirects(client, "https://example.com")
+    assert data == b"x" * 12

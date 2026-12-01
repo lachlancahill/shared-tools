@@ -23,7 +23,7 @@ const STATES = {
   open: ['check', 'Opened in this chat', 'The model read this page before answering. Whether the page supports the sentence is for you to judge.'],
   search: ['search', 'Seen in search results', 'The model saw the title and a short extract. It did not open the page.'],
   given: ['message-square', 'You gave this address', 'It is in one of your messages. The model did not open it.'],
-  unseen: ['globe', 'Not searched for or opened here', 'The model did not find this address with its web tools in this chat, so it may be from memory. Open it and check.'],
+  unseen: ['globe', 'Not opened in this chat', 'The model did not search for or open this page here, so it may have written the address from memory. The link may well be fine: open it and check.'],
 };
 
 /* ------------------------------------------------------------------ addresses */

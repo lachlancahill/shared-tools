@@ -27,6 +27,7 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 from chat_kit import constants, legal
+from chat_kit.config import WEB_TOOL_NAMES
 from chat_kit.data import conversations, live
 from chat_kit.data.conversations import Conversation
 from chat_kit.data.users import User
@@ -57,11 +58,6 @@ SANDBOX_TOOL_NAMES = (frozenset(tool.name for tool in CODE_TOOLS) - {"view_image
     "fetch_url",
     "browse",
 }
-
-# The tools that show the model web addresses. Their segments always say which,
-# even when none, so an answer's links can be judged by a complete record: an
-# older segment has no `sources` at all and is never read as "not seen".
-WEB_TOOL_NAMES = frozenset({"web_search", "fetch_url", "browse"})
 
 # What the model is told when the loop has to end, by which budget ran out.
 #

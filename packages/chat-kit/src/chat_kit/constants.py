@@ -148,6 +148,7 @@ BRAVE_API_KEY = _secret("BRAVE_API_KEY", required=False)
 # independent index rather than a Google/Bing reseller, which is the privacy
 # property it was chosen for - queries are never funneled to Big Tech.
 BRAVE_SEARCH_URL = "https://api.search.brave.com/res/v1/web/search"
+USD_PER_WEB_SEARCH = 5 / 1000
 
 # --- Authorisation ---
 # There is exactly one admin, so the whole authorisation mechanism is this
@@ -512,6 +513,7 @@ LIVE_TURN_STALE_SECONDS = 600
 # unknown-tool error, which is the difference between the model explaining
 # itself and the model looking broken.
 SANDBOX_BASE_URL = os.environ.get("SANDBOX_BASE_URL", "")
+WEB_TOOLS_BASE_URL = os.environ.get("WEB_TOOLS_BASE_URL") or SANDBOX_BASE_URL
 
 # The NZ law service (shared-tools research/0008), which holds the New Zealand corpus
 # for every app. Required by an app offering the `nz-law` family (`config.configure`).

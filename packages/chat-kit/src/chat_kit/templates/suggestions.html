@@ -45,10 +45,17 @@
           {% if suggestion.missing %}
             <p class="suggestion-missing">{{ suggestion.missing }}</p>
           {% endif %}
-          {% if suggestion.status == 'declined' %}
+          {% if suggestion.status == 'declined' or (suggestion.status == 'done' and suggestion.verdict) %}
             <p class="suggestion-verdict">
-              <strong>Declined:</strong> {{ suggestion.verdict or 'no reason recorded - the model sees only that.' }}
+              <strong>{{ suggestion.status|capitalize }}:</strong> {{ suggestion.verdict or 'no reason recorded - the model sees only that.' }}
             </p>
+          {% endif %}
+          {% if suggestion.page %}<p class="note">Page: {{ suggestion.page_title or suggestion.page }} ({{ suggestion.page }})</p>{% endif %}
+          {% if suggestion.reported_answer %}
+            <details class="suggestion-examples">
+              <summary>Reported answer</summary>
+              <pre>{{ suggestion.reported_answer }}</pre>
+            </details>
           {% endif %}
 
           {% if suggestion.example_questions %}

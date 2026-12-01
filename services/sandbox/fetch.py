@@ -9,10 +9,9 @@ calls this endpoint.
 Two things are worth stating about running it here.
 
 **The SSRF check is ported even though this container holds no credentials.**
-The sandbox service account does hold object admin on the workspace bucket, and
-the metadata server would hand even that out to anything that could reach it -
-so a model-chosen URL must never be able to. Defense in depth rather than the
-load-bearing control it was in the app (research/0016, 0018).
+The sandbox service account holds no grant on the workspace bucket, but a
+model-chosen URL still must not be able to reach the metadata server or other
+private endpoints.
 
 **The note is a raw measurement, not a verdict.** A JavaScript shell, a
 Cloudflare challenge, a consent wall and a paywall all arrive as a successful
@@ -127,7 +126,7 @@ def _assert_safe_url(url: str) -> None:
             )
 
 
-def _get_with_validated_redirects(client: httpx.Client, url: str) -> httpx.Response:
+def _get_with_validated_redirects(client: httpx.Client, url: str) -> tuple[httpx.Response, bytes]:
     """
     GET a URL, re-validating the destination at every redirect.
 
@@ -137,17 +136,19 @@ def _get_with_validated_redirects(client: httpx.Client, url: str) -> httpx.Respo
     """
     for _ in range(MAX_REDIRECTS + 1):
         _assert_safe_url(url)
-        response = client.get(url)
-
-        if not response.is_redirect:
-            return response
-
-        location = response.headers.get("location", "")
-        if not location:
-            return response
-        # Relative redirects are normal, so resolve against the current URL.
-        url = str(response.url.join(location))
-        logger.info("fetch following redirect to %s", url)
+        with client.stream("GET", url) as response:
+            location = response.headers.get("location")
+            if response.is_redirect and location:
+                url = str(response.url.join(location))
+                logger.info("fetch following redirect to %s", url)
+                continue
+            raw = bytearray()
+            if response.status_code < 400:
+                for chunk in response.iter_bytes(chunk_size=64 * 1024):
+                    raw.extend(chunk[: MAX_RESPONSE_BYTES - len(raw)])
+                    if len(raw) >= MAX_RESPONSE_BYTES:
+                        break
+            return response, bytes(raw)
 
     raise UnsafeURLError(f"More than {MAX_REDIRECTS} redirects.")
 
@@ -205,7 +206,7 @@ def fetch(url: str) -> PageResult:
             follow_redirects=False,
             headers={"User-Agent": USER_AGENT},
         ) as client:
-            response = _get_with_validated_redirects(client, url)
+            response, raw = _get_with_validated_redirects(client, url)
     except UnsafeURLError as exc:
         return PageResult(f"Error: {exc}", None)
     except httpx.RequestError as exc:
@@ -217,7 +218,6 @@ def fetch(url: str) -> PageResult:
             response.status_code,
         )
 
-    raw = response.content[:MAX_RESPONSE_BYTES]
     content_type = response.headers.get("content-type", "").lower()
     is_pdf = _looks_like_pdf(raw, content_type)
 
