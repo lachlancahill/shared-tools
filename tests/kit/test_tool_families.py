@@ -81,6 +81,9 @@ def test_a_group_that_is_offered_but_off_is_named_so_the_person_can_turn_it_on(a
     assert "New Zealand law - " in skills.index()
     assert "New Zealand law - " not in skills.index(("nz-law",))
 
+    app_with(tools=(*config.DEFAULT_TOOLS, config.NZ_LAW), always_on=(config.NZ_LAW,))
+    assert "New Zealand law - " not in skills.index()
+
 
 def test_the_tool_lists_are_fixed_objects_per_app(app_with):
     """The cache needs the same list every time within an app, and the right one

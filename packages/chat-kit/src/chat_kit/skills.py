@@ -496,14 +496,16 @@ def _off_here(tool_groups: tuple[str, ...]) -> list[str]:
     Without this a chat with NZ law off hunted legislation.govt.nz, which blocks
     cloud servers, and logged the block as a gap (chat suggestion 30ea8aa0) when the
     corpus was one setting away. Only the group's name and what it holds: its
-    prose stays out of chats that do not have it (chat 0062). A group limited to
-    named accounts is left out, since this does not know who is asking.
+    prose stays out of chats that do not have it (chat 0062). A group the app has
+    always on is never off. A group limited to named accounts is left out, since
+    this does not know who is asking.
     """
     off = [
         name
         for name in groups.GROUPS
         if config.offers(name)
         and name not in tool_groups
+        and name not in config.current().always_on
         and name not in constants.TOOL_GROUP_USERS
     ]
     if not off:

@@ -79,8 +79,8 @@ the tool on — or perhaps simply be always on.
 | Name the groups that are offered but off, at the foot of the skills index | ✅ two lines, no prose | ✅ none | ✅ | The model tells the person to turn it on in the project's settings |
 
 The note lists each group by its project-page label and description (`tool_groups.DETAILS`).
-A group limited to named accounts (`TOOL_GROUP_USERS`) is left out, because the index does
-not know who is asking. The row stays planned until it is seen working.
+A group the app has always on (`always_on`) is never off. A group limited to named accounts
+(`TOOL_GROUP_USERS`) is left out, because the index does not know who is asking. The row stays planned until it is seen working.
 
 ### D6 — The tools service re-reads the bucket on every call
 
