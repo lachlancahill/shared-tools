@@ -315,7 +315,7 @@ def _storage():
     return workspace.client_for(token)
 
 
-def _land(refresh: bool) -> tuple[object, str, bool, list[str]]:
+def _land() -> tuple[object, str, bool, list[str]]:
     """
     Make this call's workspace resident: (client, workspace id, cold, restored).
 
@@ -325,21 +325,9 @@ def _land(refresh: bool) -> tuple[object, str, bool, list[str]]:
     """
     client = _storage()
     workspace_id = _workspace_id()
-    cold = workspace.ensure(client, workspace_id, refresh=refresh)
+    cold = workspace.ensure(client, workspace_id)
     restored = _restore(tenancy.WORKSPACE) if cold else []
     return client, workspace_id, cold, restored
-
-
-def _refresh_requested() -> bool:
-    """
-    Whether the caller wants the workspace re-read from GCS before this call.
-
-    Set by the chat app on the first code tool call of a turn. It matters because
-    the app writes the user's uploaded files straight into the bucket, and a warm
-    instance would otherwise never look there again - see workspace.ensure.
-    """
-    payload = request.get_json(silent=True) or {}
-    return bool(payload.get("refresh"))
 
 
 @app.errorhandler(ValueError)
@@ -370,7 +358,7 @@ def run():
     timeout = min(int(payload.get("timeout") or DEFAULT_TIMEOUT_SECONDS), MAX_TIMEOUT_SECONDS)
 
     started = time.monotonic()
-    client, workspace_id, cold, restored = _land(_refresh_requested())
+    client, workspace_id, cold, restored = _land()
     root = tenancy.WORKSPACE
     boot_ms = int((time.monotonic() - started) * 1000)
 
@@ -444,7 +432,7 @@ def write():
     if content is None:
         raise ValueError("No content was given.")
 
-    client, workspace_id, cold, _ = _land(_refresh_requested())
+    client, workspace_id, cold, _ = _land()
     target = workspace.resolve(payload.get("path") or "")
     if target == tenancy.WORKSPACE.resolve():
         raise ValueError("A file needs a name.")
@@ -473,7 +461,7 @@ def edit():
     if new is None:
         raise ValueError("No replacement text was given.")
 
-    client, workspace_id, cold, _ = _land(_refresh_requested())
+    client, workspace_id, cold, _ = _land()
     target = workspace.resolve(payload.get("path") or "")
     if not target.is_file():
         raise ValueError(f"No such file: {payload.get('path')!r}")
@@ -505,7 +493,7 @@ def read():
     offset = max(int(payload.get("offset") or 0), 0)
     limit = max(int(payload.get("limit") or DEFAULT_READ_LINES), 1)
 
-    _, _, cold, _ = _land(_refresh_requested())
+    _, _, cold, _ = _land()
     target = workspace.resolve(payload.get("path") or "")
     if not target.is_file():
         raise ValueError(f"No such file: {payload.get('path')!r}")
@@ -533,7 +521,7 @@ def listing():
     """List a directory in the workspace."""
     payload = request.get_json(silent=True) or {}
 
-    _, _, cold, _ = _land(_refresh_requested())
+    _, _, cold, _ = _land()
     target = workspace.resolve(payload.get("path") or "")
     if not target.exists():
         raise ValueError(f"No such directory: {payload.get('path')!r}")

@@ -66,7 +66,6 @@ def _context(enabled=True):
         workspace_id="project-p1",
         skills=["attachments"],
         tool_groups=("photo-ocr",) if enabled else (),
-        refresh=[],
     )
 
 
@@ -143,7 +142,6 @@ def test_parallel_ocr_keeps_page_identity_and_is_reused_on_later_turns(workspace
     assert peak == 4
     assert len(context.charges) == 4 and sum(context.charges) == pytest.approx(0.004)
     assert context.photo_reads_remaining == [16]
-    assert context.refresh == [True]  # Even after an earlier sandbox call consumed it.
     assert [p["status"] for p in manifest["pages"]] == ["text"] + ["ocr"] * 4
     combined = workspace[context.workspace_id, f"{root}/document.md"].decode()
     for number in range(2, 6):

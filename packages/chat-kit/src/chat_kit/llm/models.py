@@ -321,7 +321,7 @@ ALL_MODELS: tuple[ModelSpec, ...] = (
         "openai:gpt-6.2-sol",
         "GPT-6.2 Sol",
         efforts=("low", "medium", "high", "xhigh", "max"),
-        blurb="Everyday work at a lower price",
+        blurb="Smart: the right pick for most work",
         featured=True,
     ),
     _from_catalogue(
@@ -334,7 +334,10 @@ ALL_MODELS: tuple[ModelSpec, ...] = (
         "openai:gpt-6.1-terra",
         "GPT-6.1 Terra",
         efforts=("none", "low", "medium", "high", "xhigh", "max"),
-        blurb="Lighter work, quick answers",
+        # Featured beside Sol (2026-12-01): half its price, offered in every app with
+        # an OpenAI key.
+        blurb="Capable, at half Sol's price",
+        featured=True,
     ),
     _from_catalogue(
         "openai:gpt-5.6-luna",

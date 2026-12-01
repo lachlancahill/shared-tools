@@ -201,36 +201,40 @@ def test_a_landing_brings_the_workspace_down(client):
     assert not (tenancy.WORKSPACE / "x.csv").exists()
 
 
-def test_a_warm_workspace_is_left_alone_without_a_refresh(client):
-    """The commonest case by far, and the one the local cache exists for."""
+def test_a_warm_workspace_sees_what_another_instance_pushed(client):
+    """
+    Consecutive calls in one turn can land on different instances. Reading GCS
+    only on a turn's first call left the second instance's copy stale, so the
+    model's own file vanished between calls (research/0022).
+    """
     workspace.ensure(client, "mine")
-    client.store.put("workspaces/mine/uploads/late.csv", b"a,b\n")
+    client.store.put("workspaces/mine/scripts/build.py", b"print(1)")
 
     workspace.ensure(client, "mine")
 
-    assert not (tenancy.WORKSPACE / "uploads" / "late.csv").exists()
+    assert (tenancy.WORKSPACE / "scripts" / "build.py").read_bytes() == b"print(1)"
 
 
-def test_a_refresh_brings_down_what_the_app_added_and_nothing_twice(client):
+def test_a_reread_brings_down_what_the_app_added_and_nothing_twice(client):
     """The upload case: the app staged it into GCS after this instance went warm."""
     client.store.put("workspaces/mine/old.txt", b"old")
     workspace.ensure(client, "mine")
     client.store.put("workspaces/mine/uploads/new.csv", b"1,2\n")
     client.store.downloads.clear()
 
-    workspace.ensure(client, "mine", refresh=True)
+    workspace.ensure(client, "mine")
 
     assert (tenancy.WORKSPACE / "uploads" / "new.csv").read_bytes() == b"1,2\n"
     assert client.store.downloads == ["workspaces/mine/uploads/new.csv"]
 
 
-def test_a_refresh_brings_down_a_replaced_file(client):
+def test_a_reread_brings_down_a_replaced_file(client):
     """A new version uploaded from the project page has a new generation."""
     client.store.put("workspaces/mine/uploads/h.csv", b"v1")
     workspace.ensure(client, "mine")
     client.store.put("workspaces/mine/uploads/h.csv", b"v2")
 
-    workspace.ensure(client, "mine", refresh=True)
+    workspace.ensure(client, "mine")
 
     assert (tenancy.WORKSPACE / "uploads" / "h.csv").read_bytes() == b"v2"
 
@@ -244,18 +248,18 @@ def test_a_file_deleted_from_the_bucket_is_deleted_here_and_stays_deleted(client
     workspace.ensure(client, "mine")
     del client.store.objects["workspaces/mine/uploads/wrong.xlsx"]
 
-    workspace.ensure(client, "mine", refresh=True)
+    workspace.ensure(client, "mine")
     workspace.push(client, "mine")
 
     assert not (tenancy.WORKSPACE / "uploads" / "wrong.xlsx").exists()
     assert "workspaces/mine/uploads/wrong.xlsx" not in client.store.objects
 
 
-def test_a_refresh_never_deletes_local_work_gcs_never_had(client):
+def test_a_reread_never_deletes_local_work_gcs_never_had(client):
     workspace.ensure(client, "mine")
     (tenancy.WORKSPACE / "model-wrote-this.txt").write_bytes(b"x")
 
-    workspace.ensure(client, "mine", refresh=True)
+    workspace.ensure(client, "mine")
 
     assert (tenancy.WORKSPACE / "model-wrote-this.txt").exists()
 
@@ -318,7 +322,7 @@ def test_hydrating_over_a_planted_link_does_not_write_through_it(client, tmp_pat
     (tenancy.WORKSPACE / "report.csv").symlink_to(target)
     client.store.put("workspaces/mine/report.csv", b"from the bucket")
 
-    workspace.ensure(client, "mine", refresh=True)
+    workspace.ensure(client, "mine")
 
     assert target.read_text() == "original"
     assert (tenancy.WORKSPACE / "report.csv").read_bytes() == b"from the bucket"

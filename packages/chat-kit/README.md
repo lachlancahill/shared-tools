@@ -67,7 +67,8 @@ should draw in; the page hears `kit-theme` on the document when it changes.
 (shared-tools 0012); the kit's other routes (`/api/`, `/settings`, `/admin/`) stay at the root.
 
 `status=` adds what the app's data says now at the foot of the prompt, once per turn;
-`theme="dark"` fixes the theme (shared-tools 0013).
+`theme="dark"` fixes the theme (shared-tools 0013). `icon="/app-path/favicon.svg"` is the
+app's tab icon on the kit's pages (shared-tools 0022 D2); the kit's chat icon otherwise.
 
 **Cards, people and an app's own controls** (shared-tools 0016, 0018). `page_folder=` and
 `page_module=` give the chat page an ES module of the app's own, whose `segments` draw the

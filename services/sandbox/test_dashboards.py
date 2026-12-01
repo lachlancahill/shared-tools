@@ -29,7 +29,7 @@ def resident(tmp_path, monkeypatch):
     root.mkdir()
     (root / "page.html").write_text("<p>max=10</p>\n<p>max=20</p>\n", encoding="utf-8")
     monkeypatch.setattr(tenancy, "WORKSPACE", root)
-    monkeypatch.setattr(app, "_land", lambda refresh: (None, "ws", False, []))
+    monkeypatch.setattr(app, "_land", lambda: (None, "ws", False, []))
     pushed = []
     monkeypatch.setattr(workspace, "push", lambda client, workspace_id: pushed.append(workspace_id))
     return root, pushed

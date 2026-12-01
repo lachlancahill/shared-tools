@@ -18,10 +18,17 @@ So GCS is the source of truth and the local disk is a cache, with three rules:
   presses stop, the provider fails, the instance goes away - and whatever the
   model has already done to the workspace should survive it. The same reasoning
   as `_persist` in the chat app: work that was paid for is not thrown away.
+* **Every call re-reads GCS.** The service runs several instances, one
+  conversation each, so consecutive calls in one turn can land on different
+  warm instances. Re-reading only on a turn's first call (research/0026) let a
+  later call see an instance's stale copy: a file written on one instance was
+  missing on the next and back on the one after (chat suggestion 325ed302,
+  shared-tools research/0022). A re-read is one listing and downloads only what
+  changed.
 * **Each side's deletions reach the other.** The app writes here too - a file
   the user uploads, or deletes from a project's page - so this keeps a record of
   what it last saw of each file (its GCS generation, and its size and mtime on
-  disk). A refresh downloads what changed in GCS and deletes locally what was
+  disk). A re-read downloads what changed in GCS and deletes locally what was
   deleted there; a push uploads what changed on disk and deletes in GCS only
   what this instance itself had and the model has since removed. Before 0052
   hydration was additive and push mirrored the whole local tree, so a file the
@@ -144,7 +151,7 @@ def size_bytes() -> int:
     return sum(size for size, _ in _local_files().values())
 
 
-def ensure(client: storage.Client | None, workspace_id: str, *, refresh: bool = False) -> bool:
+def ensure(client: storage.Client | None, workspace_id: str) -> bool:
     """
     Make this workspace the resident one, returning whether it landed cold.
 
@@ -152,16 +159,15 @@ def ensure(client: storage.Client | None, workspace_id: str, *, refresh: bool = 
     feels: a cold landing pays for a download and a reinstall the warm one does
     not, and the UI says so instead of appearing to hang.
 
-    `refresh` is what the chat app sets on the first call of a turn: re-read GCS
-    on a warm instance, because the app may have written to the workspace since
-    (research/0026). A refresh is not a cold landing - the tenant keeps its venv.
+    A warm landing still re-reads GCS: the app may have written to the workspace
+    since (research/0026), and so may another instance of this service. It is not
+    a cold landing - the tenant keeps its venv.
     """
     global _resident
     _safe_id(workspace_id)
 
     if _resident == workspace_id:
-        if refresh:
-            _hydrate(client, workspace_id)
+        _hydrate(client, workspace_id)
         return False
 
     # Forgotten before the wipe, so a landing that fails part way leaves nothing

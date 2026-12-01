@@ -21,6 +21,22 @@ const UNKNOWN = {
   say: (n) => (n === 1 ? 'used a tool' : `used ${n} tools`),
 };
 
+/**
+ * A call's arguments as lines a person reads: `name: value`, and a value of several
+ * lines below its name. Without this a step showed only what came back, and a
+ * feedback note or a plan edit read as its receipt (moving-house's backlog,
+ * shared-tools 0022 D4).
+ */
+export function requestText(args) {
+  return Object.entries(args || {})
+    .filter(([, value]) => value !== undefined && value !== null && value !== '')
+    .map(([name, value]) => {
+      const text = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
+      return text.includes('\n') ? `${name}:\n${text}` : `${name}: ${text}`;
+    })
+    .join('\n');
+}
+
 function formatSeconds(seconds) {
   if (seconds < 1) return '<1s';
   const whole = Math.round(seconds);
@@ -193,7 +209,9 @@ export function createActivity({ tools, detail }) {
   /** A tool has started. Returns its step, for finishing it. */
   function addTool(message, { name, arguments: args }) {
     closeThinking(message);
-    return addStep(message, name, detail(args || {}, name));
+    const step = addStep(message, name, detail(args || {}, name));
+    step._args = args;
+    return step;
   }
 
   // Results arrive in the order the calls were made.
@@ -225,6 +243,14 @@ export function createActivity({ tools, detail }) {
 
     const body = document.createElement('div');
     body.className = 'step-body';
+    // What was asked for, then what came back, each under its name.
+    const request = requestText(step._args);
+    if (request) {
+      const asked = document.createElement('pre');
+      asked.className = 'step-output';
+      asked.textContent = request;
+      body.append(section('Request'), asked, section('Result'));
+    }
     const output = document.createElement('pre');
     output.className = 'step-output';
     output.textContent = preview || '(no output)';
@@ -238,6 +264,13 @@ export function createActivity({ tools, detail }) {
     }
     step.append(body);
     drawRun(step.closest('.activity'));
+  }
+
+  function section(name) {
+    const label = document.createElement('div');
+    label.className = 'step-section';
+    label.textContent = name;
+    return label;
   }
 
   /** The turn ended without a result for a call, and nothing is coming to finish it. */

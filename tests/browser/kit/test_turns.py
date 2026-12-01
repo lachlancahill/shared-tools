@@ -133,6 +133,9 @@ def test_a_dropped_stream_is_followed_and_opened_steps_stay_open(chat):
     expect(chat.toast).to_contain_text("Reconnected")
     step = chat.open_step("kea")
     expect(step).to_have_attribute("open", "")
+    # What was asked for shows above what came back (shared-tools 0022 D4).
+    expect(step.locator(".step-section")).to_have_text(["Request", "Result"])
+    expect(step.locator(".step-output")).to_have_text(["query: kea", "a result"])
     chat.backend.live[CONVERSATION] = {
         "part": 0,
         "segments": [*segments, {"type": "text", "text": "Found it."}],

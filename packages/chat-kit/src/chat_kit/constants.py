@@ -337,7 +337,11 @@ IMAGE_JPEG_QUALITY = 85
 # next real query - a self-inflicted DoS. A miss must become a differently
 # phrased query, and beyond this many searches the model should be consolidating
 # what it has rather than re-querying. See research/0028.
-MAX_SEARCHES_PER_TURN = 10
+#
+# 20 since 2026-12-01 (shared-tools 0022 D3): at 10, multi-provider financial and
+# legal research ran out before it found official sources (chat suggestion
+# 64397749, three people). Brave prices a search at well under a cent.
+MAX_SEARCHES_PER_TURN = 20
 
 # How many photos one turn may read, because the shared reader bounds a single call
 # but not how many calls are made. At its US$0.0026 worst case, this is about five

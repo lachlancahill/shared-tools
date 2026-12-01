@@ -32,7 +32,7 @@ from dataclasses import dataclass
 from nz_law import skill as nz_skill
 from photo_ocr import skill as photo_skill
 
-from chat_kit import config
+from chat_kit import config, constants
 from chat_kit import tool_groups as groups
 
 
@@ -484,4 +484,35 @@ def index(tool_groups: tuple[str, ...] = (), user_id: str = "") -> str:
         "",
     ]
     lines += [f"- `{skill.name}` - {skill.summary}" for skill in visible(tool_groups, user_id)]
+    lines += _off_here(tool_groups)
     return "\n".join(lines)
+
+
+def _off_here(tool_groups: tuple[str, ...]) -> list[str]:
+    """
+    The groups this app offers that this conversation does not have, so the model
+    can tell the person they exist (shared-tools 0022 D5).
+
+    Without this a chat with NZ law off hunted legislation.govt.nz, which blocks
+    cloud servers, and logged the block as a gap (chat suggestion 30ea8aa0) when the
+    corpus was one setting away. Only the group's name and what it holds: its
+    prose stays out of chats that do not have it (chat 0062). A group limited to
+    named accounts is left out, since this does not know who is asking.
+    """
+    off = [
+        name
+        for name in groups.GROUPS
+        if config.offers(name)
+        and name not in tool_groups
+        and name not in constants.TOOL_GROUP_USERS
+    ]
+    if not off:
+        return []
+    return [
+        "",
+        "Off in this conversation, and turned on in a project's settings for new chats "
+        "in that project. When a question needs one, answer as well as you can and tell "
+        "the person that turning it on would give a better answer:",
+        "",
+        *(f"- {groups.DETAILS[name][0]} - {groups.DETAILS[name][1]}" for name in off),
+    ]

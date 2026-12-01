@@ -85,6 +85,8 @@
 .chat-ui .step-body { margin: 2px 0 10px 24px; min-width: 0; }
 .chat-ui .step-body.prose { color: var(--cu-soft); font-family: inherit; font-size: 15.5px; line-height: 1.5; }
 .chat-ui .step-output { margin: 0; max-height: 320px; padding: 10px 14px; overflow: auto; border-radius: 10px; background: var(--cu-code); font-family: var(--cu-mono); font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-ui .step-section { margin: 8px 0 4px; color: var(--cu-soft); font-size: 13px; font-weight: 600; }
+.chat-ui .step-section:first-child { margin-top: 0; }
 .chat-ui .step-note { margin-top: 5px; color: var(--cu-soft); font-size: 14px; }
 
 /* Waiting with nothing to show yet, and the end of a stream of words. */

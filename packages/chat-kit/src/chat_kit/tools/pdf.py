@@ -41,10 +41,9 @@ _WARNING = (
 
 
 def _write(context: ToolContext, path: str, text: str | bytes):
-    """Every app-side write invalidates a warm sandbox's local workspace mirror."""
+    """Write into the bucket; the sandbox re-reads it on its next call (shared-tools 0022)."""
     data = text.encode("utf-8") if isinstance(text, str) else text
     workspace_files.upload(context.workspace_id, path, data)
-    context.refresh[:] = [True]
 
 
 def _discard_image(context: ToolContext, page: dict) -> None:

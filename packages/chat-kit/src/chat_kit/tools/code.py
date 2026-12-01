@@ -112,22 +112,6 @@ def _unavailable(exc: SandboxUnavailable) -> str:
     )
 
 
-def _payload(context: ToolContext, **fields) -> dict:
-    """
-    The fields every call to the sandbox carries, plus this call's own.
-
-    `refresh` is taken once per turn (see ToolContext). It tells the service to
-    re-read the workspace from GCS before running, which is what makes a file the
-    user uploaded this turn visible to an instance that is already warm - and
-    what stops that instance's next push, which mirrors deletions, from deleting
-    the upload again. See research/0026.
-    """
-    return {
-        "refresh": bool(context.refresh) and bool(context.refresh.pop()),
-        **fields,
-    }
-
-
 def _count_installs(result: dict, command: str) -> None:
     """
     Tally anything the command installed, without letting the tally break it.
@@ -156,7 +140,7 @@ def run_command(command: str, context: ToolContext, timeout: int | None = None) 
     try:
         result = call(
             "run",
-            _payload(context, command=command, timeout=allowed),
+            dict(command=command, timeout=allowed),
             timeout=allowed,
             workspace_id=context.workspace_id,
         )
@@ -203,7 +187,7 @@ def write_file(path: str, content: str, context: ToolContext) -> str:
     try:
         result = call(
             "write",
-            _payload(context, path=path, content=content),
+            dict(path=path, content=content),
             timeout=constants.SANDBOX_DEFAULT_TIMEOUT_SECONDS,
             workspace_id=context.workspace_id,
         )
@@ -220,7 +204,7 @@ def edit_file(path: str, old_string: str, new_string: str, context: ToolContext)
     try:
         result = call(
             "edit",
-            _payload(context, path=path, old_string=old_string, new_string=new_string),
+            dict(path=path, old_string=old_string, new_string=new_string),
             timeout=constants.SANDBOX_DEFAULT_TIMEOUT_SECONDS,
             workspace_id=context.workspace_id,
         )
@@ -237,7 +221,7 @@ def read_file(path: str, context: ToolContext, offset: int = 0, limit: int = 500
     try:
         result = call(
             "read",
-            _payload(context, path=path, offset=offset, limit=limit),
+            dict(path=path, offset=offset, limit=limit),
             timeout=constants.SANDBOX_DEFAULT_TIMEOUT_SECONDS,
             workspace_id=context.workspace_id,
         )
@@ -259,7 +243,7 @@ def list_files(context: ToolContext, path: str = "") -> str:
     try:
         result = call(
             "list",
-            _payload(context, path=path),
+            dict(path=path),
             timeout=constants.SANDBOX_DEFAULT_TIMEOUT_SECONDS,
             workspace_id=context.workspace_id,
         )

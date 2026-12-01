@@ -41,7 +41,8 @@
   <meta name="chat-ui-icons" content="{{ url_for('chat_ui', filename='icons.svg') }}">
   {% endif %}
   {% for name in css %}<link rel="stylesheet" href="{{ url_for('static', filename=name) }}">{% endfor %}
-  <link rel="icon" type="image/png" href="{{ url_for('static', filename='chat_icon.png') }}">
+  {# The app's own tab icon, or the kit's (shared-tools 0022 D2). #}
+  <link rel="icon" href="{{ app_config.icon or url_for('static', filename='chat_icon.png') }}">
   {# The app's name, which a script puts in the tab's title beside the chat's. #}
   <meta name="application-name" content="{{ app_config.name }}">
 {% endmacro %}

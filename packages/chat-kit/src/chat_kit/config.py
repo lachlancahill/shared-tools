@@ -120,6 +120,9 @@ class AppConfig:
     # 0013): fitness's session in progress, last session and next in the rotation. Given
     # the user's id; computed once per turn, so it is fixed for the turn's tool loop.
     status: Callable[[str], str] | None = None
+    # The address of the app's tab icon on the kit's pages, e.g. moving-house's
+    # "/house-static/favicon.svg" (shared-tools 0022 D2). "": the kit's chat icon.
+    icon: str = ""
     # "" lets each person choose light, dark or the system's on Settings; "light" or
     # "dark" fixes it (shared-tools 0013): fitness is dark only, used on a phone in a gym.
     theme: str = ""

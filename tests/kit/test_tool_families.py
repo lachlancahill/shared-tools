@@ -74,6 +74,14 @@ def test_nz_law_and_photo_reading_are_off_unless_an_app_offers_them(app_with):
         tool_groups.validate(["nz-law"], "sam")
 
 
+def test_a_group_that_is_offered_but_off_is_named_so_the_person_can_turn_it_on(app_with):
+    """A chat without NZ law hunted a site that blocks cloud servers (shared-tools 0022 D5)."""
+    app_with(tools=(*config.DEFAULT_TOOLS, config.NZ_LAW))
+
+    assert "New Zealand law - " in skills.index()
+    assert "New Zealand law - " not in skills.index(("nz-law",))
+
+
 def test_the_tool_lists_are_fixed_objects_per_app(app_with):
     """The cache needs the same list every time within an app, and the right one
     after the app changes."""

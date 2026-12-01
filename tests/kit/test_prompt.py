@@ -39,9 +39,8 @@ def test_an_empty_user_prompt_leaves_no_trailing_section():
     built = build_system_prompt("")
 
     assert "Your instructions" not in built
-    # The skills index is the last app section, so the prompt ends on its last
-    # line - whichever skill that is.
-    assert built.rstrip().endswith(skills.SKILLS[-1].summary)
+    # The skills index is the last app section, so the prompt ends on it.
+    assert built.rstrip().endswith(skills.index().rstrip())
 
 
 def test_the_layers_come_in_cache_order():

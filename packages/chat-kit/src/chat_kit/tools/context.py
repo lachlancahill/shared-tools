@@ -44,19 +44,6 @@ class ToolContext:
     # Mutable on a frozen dataclass, which is allowed and is the point: freezing
     # stops the identity being reassigned, not the queue being used.
     shared: list[dict] = field(default_factory=list)
-    # A one-shot token, taken by the first code tool call of the turn, which asks
-    # the sandbox to re-read the workspace from GCS before it runs.
-    #
-    # It is needed because the sandbox caches the workspace on local disk and
-    # only hydrates when the directory is absent - so a warm instance would never
-    # see a file the app staged there since, and its next push, which mirrors
-    # deletions, would delete that file from GCS. Once per turn rather than once
-    # per call because hydration is a real cost and everything after the first
-    # call is the model's own work, which the instance already has.
-    #
-    # A list for the same reason as `shared`: this dataclass is frozen, so a
-    # one-shot has to be something that can be emptied rather than reassigned.
-    refresh: list[bool] = field(default_factory=lambda: [True])
     # How many web_search calls this turn has left, as a one-element list for the
     # same frozen-dataclass reason. The cap stops a failed search from becoming
     # a self-inflicted rate-limit DoS of the next one (research/0028). Read and

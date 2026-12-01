@@ -192,48 +192,6 @@ def test_an_unconfigured_service_reaches_the_model_as_an_explanation(monkeypatch
 # --- Keeping a warm instance honest about the workspace ---
 
 
-def test_the_first_code_call_of_a_turn_refreshes_the_workspace():
-    """
-    The app now stages the user's uploaded files straight into the bucket, so the
-    sandbox is no longer the only writer. A warm instance never re-reads GCS on
-    its own, and its next push mirrors deletions - so without this the upload
-    would be invisible and then deleted. Once per turn, because everything after
-    the first call is the instance's own work. See research/0026.
-    """
-    payloads = []
-
-    def fake_call(endpoint, payload, *, timeout, workspace_id=None):
-        payloads.append(payload)
-        return {
-            "exit_code": 0,
-            "stdout": "",
-            "stderr": "",
-            "timed_out": False,
-            "entries": [],
-            "content": "",
-            "total_lines": 0,
-            "returned_lines": 0,
-            "offset": 0,
-        }
-
-    turn = ToolContext(user_id="u1", username="lachlan", conversation_id="c1")
-    with patch.object(code_tools, "call", side_effect=fake_call):
-        code_tools.run_command("ls", turn)
-        code_tools.list_files(turn)
-        code_tools.read_file("out.txt", turn)
-
-    assert [p["refresh"] for p in payloads] == [True, False, False]
-
-
-def test_each_turn_gets_its_own_refresh():
-    """The token is per ToolContext, and a ToolContext is built once per request."""
-    first = ToolContext(user_id="u1", username="lachlan", conversation_id="c1")
-    second = ToolContext(user_id="u1", username="lachlan", conversation_id="c1")
-    first.refresh.pop()
-
-    assert second.refresh == [True]
-
-
 # --- Workspace credentials (research/0052) ---
 #
 # The sandbox's service account holds no role on the bucket, so the token a call
