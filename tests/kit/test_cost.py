@@ -283,7 +283,9 @@ def test_output_ceilings_match_what_providers_allow():
         # Inside the 128,000 cap on both model pages; a 64,000 request completed on
         # each, 2026-11-18 (llm-catalogue 0011, 0012).
         "openai/gpt-6.2-sol": 64_000,
-        "openai/gpt-6.2-astra": 64_000,
+        "openai/gpt-6.2-astra": 64_000,  # replaced by 6.3 Astra 2026-12-13
+        # Accepted a 64,000 request, 2026-12-13 (llm-catalogue 0013).
+        "openai/gpt-6.3-astra": 64_000,
         "openai/gpt-5.6-luna": 64_000,
         "openai/gpt-5.5": 64_000,  # retired 2026-11-15
         "deepinfra/zai-org/GLM-5.2": 64_000,

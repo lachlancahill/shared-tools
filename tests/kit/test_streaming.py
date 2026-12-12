@@ -317,7 +317,7 @@ def test_a_usage_limit_says_to_switch_model_and_anything_else_to_retry():
     from chat_kit.llm.models import get_model
     from chat_kit.turn import failure_message
 
-    model = get_model("openai/gpt-6.2-astra")
+    model = get_model("openai/gpt-6.3-astra")
     request = httpx.Request("POST", "https://api.openai.com/v1/responses")
     plan_limit = openai.APIError(
         "The ChatGPT user has reached their Subscription Sharing usage limit",
@@ -330,7 +330,7 @@ def test_a_usage_limit_says_to_switch_model_and_anything_else_to_retry():
 
     for error in (plan_limit, rate_limit):
         assert failure_message(error, model) == (
-            "GPT-6.2 Astra is unavailable for a while (usage limit). Try another model."
+            "GPT-6.3 Astra is unavailable for a while (usage limit). Try another model."
         )
     assert failure_message(RuntimeError("boom"), model) == (
         "The model failed to respond. Please try again."

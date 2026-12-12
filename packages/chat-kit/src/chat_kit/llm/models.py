@@ -309,10 +309,12 @@ ALL_MODELS: tuple[ModelSpec, ...] = (
     #
     # 6.2 Astra and 6.2 Sol added 2026-11-18 (llm-catalogue 0011, 0012): the same
     # measured ladder as 6.1 Sol, so the same menu. Astra is the most capable and
-    # costs 4x Sol. 6.1 Sol stays: it is not deprecated.
+    # costs 4x Sol. 6.1 Sol stays: it is not deprecated. 6.3 Astra replaced 6.2
+    # Astra on 2026-12-13, at the same price and on the same ladder (llm-catalogue
+    # 0013).
     _from_catalogue(
-        "openai:gpt-6.2-astra",
-        "GPT-6.2 Astra",
+        "openai:gpt-6.3-astra",
+        "GPT-6.3 Astra",
         efforts=("low", "medium", "high", "xhigh", "max"),
         blurb="Careful reasoning over long documents",
         featured=True,
@@ -503,6 +505,8 @@ RETIRED_MODEL_SUCCESSORS = {
     # Retired 2026-11-15 as obsolete (research/0072); it was also the one OpenAI
     # model Lachlan's ChatGPT plan would not serve. Sol is the current flagship.
     "openai/gpt-5.5": "openai/gpt-6.1-sol",
+    # The same price and ladder, replaced 2026-12-13 (llm-catalogue 0013).
+    "openai/gpt-6.2-astra": "openai/gpt-6.3-astra",
 }
 
 
