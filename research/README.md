@@ -29,6 +29,7 @@ with the consumer; this index covers the reusable boundary.
 
 ## Debug notes
 
+- [2026-12-17 — A fresh sandbox build cannot start its browser](debug/2026-12-17-sandbox-rebuild-loses-the-browser.md) — `camoufox fetch` downloads an unpinned browser, and today's no longer matches the locked 0.5.5 library, so dashboard renders fail. Both chat sandboxes are back on the 2026-12-01 image by digest. **Do not rebuild the sandbox until the fetch is pinned.**
 - [2026-11-08 — The checker missed the Acts an answer was built on](debug/2026-11-08-checker-missed-ea-and-cpa.md) — `EA`, `CPA` and year-less Act names now resolve for answers and tools but not the graph, and "s 19, 12 jurors" no longer reads as a list. Tier A still is not truly "in force".
 - [2026-11-07 — NZ tools smoke-test review](debug/2026-11-07-nz-tools-smoke-review.md) — Hansen pinpoints return footnotes, bare conduct references pollute HCR edges, and year-bearing short conduct names fail; revoked notes are deliberate. Investigation only, fixes outstanding.
 - [2026-11-07 — A model hunted for a rule we do not hold](debug/2026-11-07-agent-hunting-old-rules.md) — 55 tool calls on `r 138`: the reader explains old numbering, and the skill says when to stop and to quote provisions as nested lists. Published in `febd5ee`, so ignore the "local and unpublished" line in the note; consumer rollout follows 0003, model effect not yet measured.
