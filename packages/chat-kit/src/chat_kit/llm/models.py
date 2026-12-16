@@ -503,8 +503,12 @@ RETIRED_MODEL_SUCCESSORS = {
     # stored effort the new ladder lacks (`low` on DeepInfra, `max` on Together)
     # drops to the blank position, `high`, in `llm.stream`.
     "deepinfra/deepseek-ai/DeepSeek-V4.1-Flash": "deepinfra/deepseek-ai/DeepSeek-V4.1-Flash-1214",
-    "deepinfra/deepseek-ai/DeepSeek-V4.1-Flash-1017": "deepinfra/deepseek-ai/DeepSeek-V4.1-Flash-1214",
-    "together/deepseek-ai/DeepSeek-V4.1-Flash-1017": "together/deepseek-ai/DeepSeek-V4.1-Flash-1214",
+    "deepinfra/deepseek-ai/DeepSeek-V4.1-Flash-1017": (
+        "deepinfra/deepseek-ai/DeepSeek-V4.1-Flash-1214"
+    ),
+    "together/deepseek-ai/DeepSeek-V4.1-Flash-1017": (
+        "together/deepseek-ai/DeepSeek-V4.1-Flash-1214"
+    ),
     # The next generation of the same tier (research/0058). A stored `none` on
     # Sol is dropped to the blank position by `llm.stream`, since 6.1 Sol has none.
     "openai/gpt-5.6-sol": "openai/gpt-6.1-sol",
