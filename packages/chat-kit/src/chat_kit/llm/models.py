@@ -397,9 +397,9 @@ ALL_MODELS: tuple[ModelSpec, ...] = (
         default_effort="max",
         blurb="Cheap, and sees images",
     ),
-    # Sending no effort turns thinking off on both DeepSeek checkpoints, so the
-    # blank position must send a level (research/0021, 0031). `high`, not the
-    # top, on Pro: it costs 30x Flash per token.
+    # Sending no effort turns thinking off on Pro, so the blank position must send
+    # a level (research/0021, 0031). `high`, not the top: it costs 30x Flash per
+    # token.
     _from_catalogue(
         "deepinfra:deepseek-ai/DeepSeek-V4-Pro-0813",
         "DeepSeek V4 Pro (0813)",
@@ -407,30 +407,33 @@ ALL_MODELS: tuple[ModelSpec, ...] = (
         default_effort="high",
         blurb="Larger DeepSeek, slower",
     ),
-    # The app's default model since 2026-10-18 (research/0050): the October
-    # checkpoint, which replaced the September one. Its whole measured ladder is
-    # on the menu, each level separated at five samples (llm-catalogue 0004). The
-    # checkpoint is in the name, as on Pro, so the menu says which one it calls.
+    # The app's default model: the December checkpoint since 2026-12-17, which
+    # replaced the October one (llm-catalogue 0014), as that replaced September's
+    # (research/0050). Its whole measured ladder is on the menu. Unlike earlier
+    # checkpoints, sending nothing thinks here, at about twice `high`; the blank
+    # position still sends `high`, so it costs what it did and thinks like the
+    # Together entry. The checkpoint is in the name, as on Pro, so the menu says
+    # which one it calls.
     _from_catalogue(
-        "deepinfra:deepseek-ai/DeepSeek-V4.1-Flash-1017",
-        "DeepSeek V4.1 Flash (1017)",
-        efforts=("none", "low", "high", "max"),
+        "deepinfra:deepseek-ai/DeepSeek-V4.1-Flash-1214",
+        "DeepSeek V4.1 Flash (1214)",
+        efforts=("none", "high", "max"),
         default_effort="high",
         blurb="Fast and very cheap",
         featured=True,
     ),
     # --- Together ---
-    # The same checkpoint on Together, added 2026-10-20 (research/0051) as the
-    # way round DeepInfra's dropped streams (llm-catalogue 0005). Measured on its
-    # own gateway (llm-catalogue 0006), and it differs from its twin: sending no
-    # effort leaves thinking *on* here, and `low` does not separate from `high`,
-    # so the menu is `none`/`high`/`max`. The blank position still sends `high`,
-    # so the two entries think alike when a conversation switches between them.
-    # Together reports no cost, so `ModelSpec.cost` prices every turn.
+    # The same checkpoint on Together, offered since 2026-10-20 (research/0051) as
+    # the way round DeepInfra's dropped streams (llm-catalogue 0005). Measured on
+    # its own gateway (llm-catalogue 0014), and its ladder differs from its twin's:
+    # neither `low` nor `max` separates from `high`, so the menu is `none`/`high`.
+    # The blank position sends `high`, so the two entries think alike when a
+    # conversation switches between them. Together reports no cost, so
+    # `ModelSpec.cost` prices every turn.
     _from_catalogue(
-        "together:deepseek-ai/DeepSeek-V4.1-Flash-1017",
-        "DeepSeek V4.1 Flash (1017, Together)",
-        efforts=("none", "high", "max"),
+        "together:deepseek-ai/DeepSeek-V4.1-Flash-1214",
+        "DeepSeek V4.1 Flash (1214, Together)",
+        efforts=("none", "high"),
         default_effort="high",
         blurb="The same model, another provider",
     ),
@@ -496,8 +499,12 @@ def title_model_id() -> str:
 RETIRED_MODEL_SUCCESSORS = {
     "anthropic/claude-opus-5": "anthropic/claude-opus-5-5",
     "anthropic/claude-sonnet-5": "anthropic/claude-sonnet-5-5",
-    # A newer checkpoint of the same model (research/0050).
-    "deepinfra/deepseek-ai/DeepSeek-V4.1-Flash": "deepinfra/deepseek-ai/DeepSeek-V4.1-Flash-1017",
+    # Newer checkpoints of the same model (research/0050, llm-catalogue 0014). A
+    # stored effort the new ladder lacks (`low` on DeepInfra, `max` on Together)
+    # drops to the blank position, `high`, in `llm.stream`.
+    "deepinfra/deepseek-ai/DeepSeek-V4.1-Flash": "deepinfra/deepseek-ai/DeepSeek-V4.1-Flash-1214",
+    "deepinfra/deepseek-ai/DeepSeek-V4.1-Flash-1017": "deepinfra/deepseek-ai/DeepSeek-V4.1-Flash-1214",
+    "together/deepseek-ai/DeepSeek-V4.1-Flash-1017": "together/deepseek-ai/DeepSeek-V4.1-Flash-1214",
     # The next generation of the same tier (research/0058). A stored `none` on
     # Sol is dropped to the blank position by `llm.stream`, since 6.1 Sol has none.
     "openai/gpt-5.6-sol": "openai/gpt-6.1-sol",

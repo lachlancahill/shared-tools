@@ -149,7 +149,7 @@ def test_every_registered_model_has_the_flag_decided():
     by_id = {m.id: m.supports_images for m in ALL_MODELS}
     assert by_id["anthropic/claude-sonnet-5-5"] is True
     assert by_id["deepinfra/zai-org/GLM-5.3-Flash"] is True
-    assert by_id["deepinfra/deepseek-ai/DeepSeek-V4.1-Flash-1017"] is True
+    assert by_id["deepinfra/deepseek-ai/DeepSeek-V4.1-Flash-1214"] is True
     assert by_id["deepinfra/zai-org/GLM-5.3"] is False
     assert by_id["deepinfra/deepseek-ai/DeepSeek-V4-Pro-0813"] is False
 

@@ -87,7 +87,15 @@ def test_a_model_still_registered_is_the_one_selected(client, selected_model):
         ("anthropic/claude-sonnet-5", "anthropic/claude-sonnet-5-5"),
         (
             "deepinfra/deepseek-ai/DeepSeek-V4.1-Flash",
+            "deepinfra/deepseek-ai/DeepSeek-V4.1-Flash-1214",
+        ),
+        (
             "deepinfra/deepseek-ai/DeepSeek-V4.1-Flash-1017",
+            "deepinfra/deepseek-ai/DeepSeek-V4.1-Flash-1214",
+        ),
+        (
+            "together/deepseek-ai/DeepSeek-V4.1-Flash-1017",
+            "together/deepseek-ai/DeepSeek-V4.1-Flash-1214",
         ),
     ],
 )

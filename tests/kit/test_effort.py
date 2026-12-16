@@ -51,11 +51,9 @@ def test_every_registered_effort_level_is_provider_appropriate():
 # ALL_MODELS - so the rule stays "none unless measured otherwise" and this set is
 # the record of what was measured.
 DEEPINFRA_MODELS_WITH_MEASURED_EFFORT = {
-    # 2026-10-18, llm-catalogue 0004's 5-sample sweep: sending no
-    # reasoning_effort produced 0 reasoning characters, and `none` 0, and
-    # `low`, `high` and `max` each sat wholly above the level below
-    # (research/0050).
-    "deepinfra/deepseek-ai/DeepSeek-V4.1-Flash-1017",
+    # 2026-12-17, llm-catalogue 0014's 5-sample sweep: `none` produced 0
+    # reasoning characters, and `max` sat above `high` on 25 of 25 pairs.
+    "deepinfra/deepseek-ai/DeepSeek-V4.1-Flash-1214",
     # 2026-08-22: sending no reasoning_effort produced 0 reasoning characters
     # every time, against ~20,000-43,000 at a thinking level. A 5-sample rerun
     # then separated `max` from `high` as well - see the test below.
@@ -95,32 +93,19 @@ def test_a_model_whose_unset_effort_means_no_thinking_declares_a_default():
     The blank "Default" position in the UI sends nothing.
 
     On almost every model that means "the provider's own default", which is the
-    sensible middle. On DeepSeek-V4.1-Flash it means *no reasoning at all* -
-    so without a declared default, the position most users leave alone would
-    silently be the weakest setting. It is also the app's default model
-    (research/0050), so this is the position most conversations run at. This
-    is the guard against it being dropped in a later edit.
+    sensible middle. On DeepSeek V4 Pro it means *no reasoning at all* - so
+    without a declared default, the position most users leave alone would
+    silently be the weakest setting. Every V4.1 Flash checkpoint before 1214 was
+    the same, and it was the app's default model (research/0050), which is why
+    this guard exists; 1214 thinks with nothing sent (llm-catalogue 0014), so Pro
+    is now the case it protects.
     """
-    model = MODELS_BY_ID.get("deepinfra/deepseek-ai/DeepSeek-V4.1-Flash-1017")
+    model = MODELS_BY_ID.get("deepinfra/deepseek-ai/DeepSeek-V4-Pro-0813")
     if model is None:
         pytest.skip("model not registered")
 
     assert model.default_effort == "high"
     assert model.default_effort in model.supported_efforts
-
-
-def test_deepseek_v4_1_flash_offers_only_the_levels_that_separated():
-    """
-    Off, then `low`, `high` and `max`, each wholly above the one below at five
-    samples a level (llm-catalogue 0004). The September checkpoint separated
-    only off from `high` at three samples (research/0037); nothing of its menu
-    is inherited (research/0050).
-    """
-    model = MODELS_BY_ID.get("deepinfra/deepseek-ai/DeepSeek-V4.1-Flash-1017")
-    if model is None:
-        pytest.skip("model not registered")
-
-    assert model.supported_efforts == ("none", "low", "high", "max")
 
 
 def test_deepseek_v4_pro_0813_offers_the_step_that_measured():
@@ -194,12 +179,12 @@ def test_glm_5_3_matches_the_flash_ladder():
     ("model_id", "effort"),
     [
         # `xhigh` is documented for this model elsewhere but is not on its
-        # measured ladder. It is also the case where dropping to "" would be
-        # wrong - "" is thinking *off* on this model - which is why the drop
-        # lands on `default_effort` (`high`). This case used Sonnet 4.6 (no
-        # `xhigh`) until it was removed on 2026-08-27, then the September
-        # checkpoint with `max` until research/0050.
-        ("deepinfra/deepseek-ai/DeepSeek-V4.1-Flash-1017", "xhigh"),
+        # measured ladder. Dropping to "" would also be wrong here - "" is
+        # thinking *off* on Pro - which is why the drop lands on `default_effort`
+        # (`high`). This case used Sonnet 4.6 (no `xhigh`) until it was removed on
+        # 2026-08-27, then the September Flash checkpoint with `max` until
+        # research/0050, then 1017 until it was replaced (llm-catalogue 0014).
+        ("deepinfra/deepseek-ai/DeepSeek-V4-Pro-0813", "xhigh"),
         # `none` is OpenAI's vocabulary, not Anthropic's.
         ("anthropic/claude-opus-5-5", "none"),
         # `max` is not on 5.6 Luna's ladder.

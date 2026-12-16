@@ -43,7 +43,7 @@ TEST_CONFIG = config.AppConfig(
         "at whatever length the question actually needs."
     ),
     model_ids=tuple(m.id for m in ALL_MODELS),
-    default_model_id="deepinfra/deepseek-ai/DeepSeek-V4.1-Flash-1017",
+    default_model_id="deepinfra/deepseek-ai/DeepSeek-V4.1-Flash-1214",
     title_model_id="openai/gpt-5.6-luna",
     # Every family, including the two groups that are off by default, so each is tested.
     tools=config.TOOL_FAMILIES,

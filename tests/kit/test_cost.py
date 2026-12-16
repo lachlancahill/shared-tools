@@ -300,9 +300,12 @@ def test_output_ceilings_match_what_providers_allow():
         # repo rule, not a measurement on this id. Retired 2026-10-18.
         "deepinfra/deepseek-ai/DeepSeek-V4.1-Flash": 64_000,
         # 64,000 sent on every call of llm-catalogue 0004's probe, 2026-10-18.
-        "deepinfra/deepseek-ai/DeepSeek-V4.1-Flash-1017": 64_000,
+        "deepinfra/deepseek-ai/DeepSeek-V4.1-Flash-1017": 64_000,  # replaced 2026-12-17
         # The house ceiling (0037); not in the suite until it set a Together key.
-        "together/deepseek-ai/DeepSeek-V4.1-Flash-1017": 64_000,
+        "together/deepseek-ai/DeepSeek-V4.1-Flash-1017": 64_000,  # replaced 2026-12-17
+        # 64,000 sent on every call of llm-catalogue 0014's probe, on both, 2026-12-17.
+        "deepinfra/deepseek-ai/DeepSeek-V4.1-Flash-1214": 64_000,
+        "together/deepseek-ai/DeepSeek-V4.1-Flash-1214": 64_000,
         # What the clinic app sent it on every request from 2026-09 (its research 0120).
         "together/zai-org/GLM-5.3": 32_768,
         "deepinfra/moonshotai/Kimi-K3": 64_000,
