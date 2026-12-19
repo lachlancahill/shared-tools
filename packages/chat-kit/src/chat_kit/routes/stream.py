@@ -79,8 +79,13 @@ def chat() -> Response:
     # takes effect on every existing conversation - see chat_kit/prompt.py.
     system_prompt = (payload.get("system_prompt") or "").strip()
     # "" means "this model's own default"; stream_completion drops anything the
-    # model does not accept rather than letting the provider 400.
-    effort = (payload.get("effort") or "").strip() or model.default_effort
+    # model does not accept rather than letting the provider 400. What the user
+    # chose is remembered as chosen, Default included, so a model whose default
+    # later changes opens on the new one.
+    chosen_effort = (payload.get("effort") or "").strip()
+    if chosen_effort not in model.supported_efforts:
+        chosen_effort = ""
+    effort = chosen_effort or model.default_effort
     # Which of the two fixed tool lists this conversation gets. Only ever the
     # model's own tools are affected; the toggle exists because the tool list
     # sits at the front of the cached prompt prefix, so a conversation that never
@@ -207,7 +212,7 @@ def chat() -> Response:
             code_enabled=code_enabled,
         )
 
-    user.remember_settings(temperature, system_prompt)
+    user.remember_settings(temperature, system_prompt, model.id, chosen_effort)
     if project is not None:
         projects.touch(user.id, project.id)
 

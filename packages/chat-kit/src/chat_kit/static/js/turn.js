@@ -11,6 +11,7 @@ import {
   clearAttachments,
   draftProblem,
   drawSettings,
+  rememberSentEffort,
   setDraft,
   setGenerating,
   setStopping,
@@ -147,6 +148,7 @@ function startTurn(sent, fields) {
   markLive(turnOf(sent));
   pin();
 
+  rememberSentEffort();
   const payload = {
     conversation_id: state.conversationId,
     model_id: settings.modelId,

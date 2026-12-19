@@ -213,6 +213,7 @@ class _FakeModel:
     supports_tools = True
     supports_images = False
     default_effort = ""
+    supported_efforts = ()
 
     @staticmethod
     def cost(prompt_tokens, completion_tokens, cached_prompt_tokens=0, cache_write_tokens=0):

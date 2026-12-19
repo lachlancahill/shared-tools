@@ -145,6 +145,17 @@ def test_every_setting_is_reached_from_the_composer(chat):
     assert payload["system_prompt"] == "Be brief."
 
 
+def test_a_model_opens_at_the_effort_last_used_on_it(chat):
+    """Each model keeps its own level: Opus's Max survives a turn on a model without it."""
+    chat.backend.efforts = {"anthropic/claude-opus-5-5": "max"}
+    chat.open()
+    chat.page.locator("#model-button").click()
+    chat.page.get_by_role("menuitemradio", name=re.compile("Opus")).click()
+    chat.page.keyboard.press("Escape")
+    chat.start()
+    assert chat.payload()["effort"] == "max"
+
+
 def test_a_project_chat_has_code_on_and_refuses_a_model_without_tools(chat):
     chat.backend.conversation(
         messages=[user("Hi"), answer("Hello")], project={"id": "p1", "name": "Tenancy"}

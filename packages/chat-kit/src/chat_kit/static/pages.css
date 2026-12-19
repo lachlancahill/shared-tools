@@ -236,11 +236,11 @@
   .decline-form .field { width: 270px; min-height: 34px; padding: 4px 10px; }
   .merge-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; color: var(--soft); }
   .merge-form .field { width: 130px; }
-  .add-suggestion { margin-bottom: 18px; padding: 13px 18px; }
-  .add-suggestion summary { color: var(--accent); }
-  .add-suggestion form { display: grid; gap: 4px; max-width: 560px; margin-top: 12px; }
-  .add-suggestion label { margin-top: 8px; color: var(--soft); font-size: 15px; }
-  .add-suggestion button { justify-self: start; margin-top: 12px; }
+  .add-form { margin-bottom: 18px; padding: 13px 18px; }
+  .add-form summary { color: var(--accent); }
+  .add-form form { display: grid; gap: 4px; max-width: 560px; margin-top: 12px; }
+  .add-form label { margin-top: 8px; color: var(--soft); font-size: 15px; }
+  .add-form button { justify-self: start; margin-top: 12px; }
 
   /* ------------------------------------------------------------------ narrow */
 

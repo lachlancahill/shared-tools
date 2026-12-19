@@ -38,6 +38,22 @@ SIGNUP_THROTTLE_KEY = "signup"
 TOO_MANY_ATTEMPTS = "Too many failed attempts. Try again later."
 
 
+def new_account_problems(username: str, password: str) -> list[str]:
+    """What stops an account being made with this name and password, if anything.
+
+    Shared by signup and the admin console, so an account made either way meets the
+    same rules.
+    """
+    problems = []
+    if not username:
+        problems.append("Username is required.")
+    if len(password) < MIN_PASSWORD_LENGTH:
+        problems.append(f"Password must be at least {MIN_PASSWORD_LENGTH} characters.")
+    if not problems and User.get_by_username(username):
+        problems.append("That username is taken.")
+    return problems
+
+
 def _safe_next_url(candidate: str | None) -> str:
     """
     Only follow a `next` parameter that points back at this site.
@@ -137,12 +153,8 @@ def signup():
         if not hmac.compare_digest(secret.encode(), expected.encode()):
             throttle.record_failure(SIGNUP_THROTTLE_KEY, SIGNUP_WINDOW_SECONDS)
             errors.append("Invalid secret key.")
-        if not username:
-            errors.append("Username is required.")
-        if len(password) < MIN_PASSWORD_LENGTH:
-            errors.append(f"Password must be at least {MIN_PASSWORD_LENGTH} characters.")
-        if not errors and User.get_by_username(username):
-            errors.append("That username is taken.")
+        else:
+            errors += new_account_problems(username, password)
 
         if errors:
             flash(" ".join(errors))

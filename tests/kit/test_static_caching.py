@@ -29,6 +29,7 @@ def logged_in(client):
         user.last_model_id = None
         user.last_temperature = None
         user.last_system_prompt = None
+        user.last_efforts = {}
         user.username = "lachlan"
         user.is_admin = False
         user.usage_cap = 10.0

@@ -82,6 +82,7 @@ class Backend:
         self.checks = {}
         self.model_id = TEST_CONFIG.default_model_id
         self.system_prompt = TEST_CONFIG.default_system_prompt
+        self.efforts = {}
         self.calls = []
         # Paths to leave unanswered until released: {path: [route]}.
         self.held = {}
@@ -144,6 +145,7 @@ class Backend:
                     "usage_percentage": 25,
                     "settings": {
                         "model_id": self.model_id,
+                        "efforts": self.efforts,
                         "temperature": 1,
                         "system_prompt": self.system_prompt,
                     },

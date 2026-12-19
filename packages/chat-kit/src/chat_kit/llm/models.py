@@ -311,11 +311,13 @@ ALL_MODELS: tuple[ModelSpec, ...] = (
     # measured ladder as 6.1 Sol, so the same menu. Astra is the most capable and
     # costs 4x Sol. 6.1 Sol stays: it is not deprecated. 6.3 Astra replaced 6.2
     # Astra on 2026-12-13, at the same price and on the same ladder (llm-catalogue
-    # 0013).
+    # 0013). Astra's blank position sends `low` (Lachlan, 2026-12-20): at 4x Sol's
+    # price, a heavier level is a choice made per chat, not the default.
     _from_catalogue(
         "openai:gpt-6.3-astra",
         "GPT-6.3 Astra",
         efforts=("low", "medium", "high", "xhigh", "max"),
+        default_effort="low",
         blurb="Careful reasoning over long documents",
         featured=True,
     ),

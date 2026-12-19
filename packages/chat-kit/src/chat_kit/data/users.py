@@ -33,6 +33,10 @@ class User(UserMixin):
         self.last_model_id: str | None = data.get("last_model_id")
         self.last_temperature: float | None = data.get("last_temperature")
         self.last_system_prompt: str | None = data.get("last_system_prompt")
+        # The effort last sent on each model, by model id: levels differ between
+        # models, so one remembered level would not fit the next model picked.
+        # "" is "Default", remembered like any level.
+        self.last_efforts: dict[str, str] = data.get("last_efforts") or {}
         # "About you": the user's own words, sent to every conversation they have
         # (prompt.build_system_prompt). Empty for anyone who has not written one.
         self.profile: str = data.get("profile", "")
@@ -152,14 +156,23 @@ class User(UserMixin):
         self.password_hash = password_hash
         get_db().collection(USERS).document(self.id).update({"password": password_hash})
 
-    def remember_settings(self, temperature: float, system_prompt: str) -> None:
-        """Remember the other settings on send. Only the picker remembers the model."""
+    def remember_settings(
+        self, temperature: float, system_prompt: str, model_id: str, effort: str
+    ) -> None:
+        """Remember the other settings on send. Only the picker remembers the model.
+
+        `effort` is the user's choice on `model_id`, "" for Default, so the next chat
+        on that model opens at the same level.
+        """
         self.last_temperature = temperature
         self.last_system_prompt = system_prompt
+        self.last_efforts = {**self.last_efforts, model_id: effort}
         get_db().collection(USERS).document(self.id).update(
             {
                 "last_temperature": temperature,
                 "last_system_prompt": system_prompt,
+                # The whole map, not a field path: model ids hold dots and slashes.
+                "last_efforts": self.last_efforts,
             }
         )
 

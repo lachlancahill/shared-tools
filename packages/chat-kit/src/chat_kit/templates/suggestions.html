@@ -8,7 +8,7 @@
 
   {# Something noticed outside a conversation goes on the same list, ranked
      against what the models logged, rather than in a note somewhere else. #}
-  <details class="add-suggestion card">
+  <details class="add-form card">
     <summary>Add a suggestion by hand</summary>
     <form method="post" action="{{ url_for('admin.add_suggestion') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

@@ -63,7 +63,19 @@ export function useNewChatSettings(defaults) {
 }
 
 export function useNewChatDefaults() {
-  useSettingsOf(newChatSettings);
+  useSettingsOf({ ...newChatSettings, effort: rememberedEffort(newChatSettings.model_id) });
+}
+
+/* The effort last sent on a model, "" (Default) for one never sent on. Levels differ
+   between models, so each model keeps its own. */
+const rememberedEffort = (modelId) => newChatSettings.efforts?.[modelId] ?? '';
+
+/** Note the effort a message is sent with, as the server does, for the next chat on its model. */
+export function rememberSentEffort() {
+  newChatSettings = {
+    ...newChatSettings,
+    efforts: { ...newChatSettings.efforts, [settings.modelId]: settings.effort },
+  };
 }
 
 /** Take a stored conversation's settings. */
@@ -90,7 +102,9 @@ async function chooseModel(id) {
   savingModel = true;
   newChatSettings = { ...newChatSettings, model_id: id };
   settings.modelId = id;
-  if (!selectedModel().efforts.includes(settings.effort)) settings.effort = '';
+  // A model picked opens at the effort last used on it.
+  const remembered = rememberedEffort(id);
+  settings.effort = selectedModel().efforts.includes(remembered) ? remembered : '';
   drawSettings();
   warnIfImagesAreInvisible();
   try {

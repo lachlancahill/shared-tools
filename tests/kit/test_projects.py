@@ -421,6 +421,7 @@ def test_the_chat_page_offers_projects_only_when_they_exist(signed_in, monkeypat
         user.last_model_id = None
         user.last_temperature = None
         user.last_system_prompt = None
+        user.last_efforts = {}
         user.is_admin = False
         user.usage_cap = 10.0
         user.estimated_cost = 0.0

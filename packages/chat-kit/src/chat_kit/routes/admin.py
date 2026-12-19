@@ -12,11 +12,14 @@ from functools import wraps
 
 from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
+from werkzeug.security import generate_password_hash
 
+from chat_kit import config
 from chat_kit.data import packages, suggestions, usage
 from chat_kit.data.users import User
 from chat_kit.llm import AVAILABLE_MODELS, get_model
 from chat_kit.llm.models import MODELS_BY_ID
+from chat_kit.routes.auth import MIN_PASSWORD_LENGTH, new_account_problems
 
 logger = logging.getLogger(__name__)
 
@@ -25,6 +28,9 @@ admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
 # A cap of 0 means "no cap" (see User.is_over_cap), so it is a valid value. The
 # ceiling is here only to catch a typo like a cap entered in cents.
 MAX_USAGE_CAP = 10_000.0
+
+# What a new account's cap starts at, the same as the signup page's.
+NEW_ACCOUNT_USAGE_CAP = 10.0
 
 # The ranges the usage chart offers, in days. The page opens on the first.
 USAGE_RANGES = (30, 7, 90, 365)
@@ -66,7 +72,59 @@ def index():
         # the model the user's next chat will actually open with - a retired id
         # falls back to the default rather than showing a name nothing offers.
         default_models={u.id: get_model(u.last_model_id or "").id for u in users},
+        # An app signed in through IAP makes each account on first sight and has no
+        # passwords, so there is nothing to create here.
+        password_sign_in=_password_sign_in(),
+        min_password_length=MIN_PASSWORD_LENGTH,
+        new_account_usage_cap=NEW_ACCOUNT_USAGE_CAP,
     )
+
+
+def _password_sign_in() -> bool:
+    return config.current().iap_allows is None
+
+
+def _usage_cap(username: str) -> float | None:
+    """The form's cap, or None with the reason flashed.
+
+    Parsing a form field is a real boundary: the browser's number input does not
+    stop a hand-written POST carrying "abc".
+    """
+    try:
+        usage_cap = float(request.form.get("usage_cap", ""))
+    except ValueError:
+        flash(f"Cap for {username} must be a number.")
+        return None
+    if not 0 <= usage_cap <= MAX_USAGE_CAP:
+        flash(f"Cap for {username} must be between 0 and {MAX_USAGE_CAP:.0f}.")
+        return None
+    return usage_cap
+
+
+@admin_bp.route("/users", methods=["POST"])
+@admin_required
+def create_account():
+    """Make an account for someone, without handing them the invite code.
+
+    The admin chooses the first password and passes it on; the person can change it
+    on their settings page.
+    """
+    if not _password_sign_in():
+        abort(404)
+    username = request.form.get("username", "").strip()
+    usage_cap = _usage_cap(username or "the new account")
+    if usage_cap is None:
+        return redirect(url_for("admin.index"))
+    password = request.form.get("password", "")
+    problems = new_account_problems(username, password)
+    if problems:
+        flash(" ".join(problems))
+        return redirect(url_for("admin.index"))
+
+    user = User.create(username, generate_password_hash(password), usage_cap)
+    logger.info("%s created an account for %s", current_user.username, user.username)
+    flash(f"Created {user.username} with a cap of ${usage_cap:.2f}. Pass the password on.")
+    return redirect(url_for("admin.index"))
 
 
 @admin_bp.route("/users/<user_id>/cap", methods=["POST"])
@@ -77,18 +135,9 @@ def set_usage_cap(user_id: str):
     if user is None:
         abort(404)
 
-    # Parsing a form field is a real boundary: the browser's number input does
-    # not stop a hand-written POST carrying "abc".
-    try:
-        usage_cap = float(request.form.get("usage_cap", ""))
-    except ValueError:
-        flash(f"Cap for {user.username} must be a number.")
+    usage_cap = _usage_cap(user.username)
+    if usage_cap is None:
         return redirect(url_for("admin.index"))
-
-    if not 0 <= usage_cap <= MAX_USAGE_CAP:
-        flash(f"Cap for {user.username} must be between 0 and {MAX_USAGE_CAP:.0f}.")
-        return redirect(url_for("admin.index"))
-
     user.set_usage_cap(usage_cap)
     flash(f"Cap for {user.username} set to ${usage_cap:.2f}.")
     return redirect(url_for("admin.index"))

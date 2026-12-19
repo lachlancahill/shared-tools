@@ -10,6 +10,7 @@ import re
 from unittest.mock import patch
 
 import pytest
+from werkzeug.security import check_password_hash
 
 from chat_kit.constants import ADMIN_USERNAME
 from chat_kit.data.users import User
@@ -21,6 +22,7 @@ def make_user(username: str, user_id: str = "u1") -> User:
 
 ADMIN_PATHS = [
     "/admin/",
+    "/admin/users",
     "/admin/users/u1/cap",
     "/admin/users/u1/model",
     "/admin/usage",
@@ -237,6 +239,46 @@ def test_the_users_page_shows_each_users_default_model_resolved(app):
 
 
 # --- Hand-entered suggestions ---
+
+
+def post_new_account(app, taken: bool = False, **form):
+    """Post the console's create-account form as the admin; return what was created."""
+    with (
+        patch("flask_login.utils._get_user", return_value=make_user(ADMIN_USERNAME, "admin-id")),
+        patch.object(User, "get_by_username", return_value=make_user("sam") if taken else None),
+        patch.object(User, "create", side_effect=lambda *a: make_user(a[0], "new")) as create,
+    ):
+        client = app.test_client()
+        with client.session_transaction() as session:
+            session["_csrf_token"] = "token"
+        response = client.post(
+            "/admin/users",
+            data={"username": "Sam ", "password": "long enough pw", "usage_cap": "5", **form},
+            headers={"X-CSRF-Token": "token"},
+        )
+    assert response.status_code == 302
+    return create
+
+
+def test_admin_can_create_an_account_with_a_hashed_password(app):
+    create = post_new_account(app)
+
+    username, password_hash, usage_cap = create.call_args.args
+    assert (username, usage_cap) == ("Sam", 5.0)
+    assert check_password_hash(password_hash, "long enough pw")
+
+
+@pytest.mark.parametrize(
+    "form",
+    [{"password": "short"}, {"username": ""}, {"usage_cap": "abc"}, {"usage_cap": "-1"}],
+)
+def test_an_account_the_rules_refuse_is_not_created(app, form):
+    """The console holds new accounts to signup's rules: no invite code is no lower bar."""
+    assert not post_new_account(app, **form).called
+
+
+def test_a_taken_username_is_not_created_again(app):
+    assert not post_new_account(app, taken=True).called
 
 
 def test_admin_can_record_a_suggestion_by_hand(app):

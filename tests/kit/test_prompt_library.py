@@ -91,6 +91,7 @@ def test_the_chat_page_offers_the_builtin_default_separately(client, app):
         last_model_id = None
         last_temperature = None
         last_system_prompt = "Only speak in haiku."
+        last_efforts = {}
         is_admin = False
         usage_cap = 5.0
         estimated_cost = 1.0

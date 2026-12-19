@@ -126,6 +126,9 @@ def _new_chat_settings(user: User | None) -> dict:
         # Resolved through get_model, not used raw: a user whose last model has
         # since been retired must open on its successor, or the default.
         "model_id": get_model((user.last_model_id if user else "") or "").id,
+        # The effort last sent on each model; the composer picks the one for the
+        # model a chat opens on, or is switched to.
+        "efforts": user.last_efforts if user else {},
         "temperature": constants.DEFAULT_TEMPERATURE if temperature is None else temperature,
         # What a new chat's prompt starts as; what "Default" restores is always the
         # built-in. They differ once a user has written their own.

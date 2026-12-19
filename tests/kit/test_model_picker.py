@@ -43,6 +43,7 @@ def selected_model():
             user.last_model_id = last_model_id
             user.last_temperature = None
             user.last_system_prompt = None
+            user.last_efforts = {}
             user.username = "lachlan"
             user.is_admin = False
             user.usage_cap = 10.0
@@ -123,6 +124,7 @@ def test_the_page_says_what_each_model_can_do(client):
         user.last_model_id = None
         user.last_temperature = None
         user.last_system_prompt = None
+        user.last_efforts = {}
         user.username = "lachlan"
         user.is_admin = False
         user.usage_cap = 10.0

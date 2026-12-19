@@ -9,6 +9,24 @@
     ${{ '%.2f'|format(total_spend) }} spent in total
   </p>
 
+  {% if password_sign_in %}
+    <details class="add-form card">
+      <summary>Create an account</summary>
+      <form method="post" action="{{ url_for('admin.create_account') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label for="new-username">Username</label>
+        <input class="field" id="new-username" name="username" autocomplete="off" required>
+        <label for="new-password">Password <span class="muted">(pass it on; they can change it in Settings)</span></label>
+        <input class="field" id="new-password" name="password" type="text" autocomplete="new-password"
+               required minlength="{{ min_password_length }}">
+        <label for="new-usage-cap">Usage cap (USD, 0 for none)</label>
+        <input class="field" id="new-usage-cap" name="usage_cap" type="number" step="0.01" min="0"
+               max="{{ max_usage_cap }}" value="{{ '%.2f'|format(new_account_usage_cap) }}" required>
+        <button type="submit" class="primary-button">Create</button>
+      </form>
+    </details>
+  {% endif %}
+
   {# One form per row: each cap is saved on its own, so a typo in one row cannot
      silently rewrite another. #}
   <div class="table-scroll card">
