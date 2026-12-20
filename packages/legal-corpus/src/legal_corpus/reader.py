@@ -307,6 +307,15 @@ def contents(corpus: Corpus, statute_id: str) -> str:
     return text[:READ_MAX_CHARS]
 
 
+def _as_at(corpus: Corpus) -> str:
+    """
+    " [as published on 21 December 2026]": how current the statutes are, which a
+    snapshot's own date does not say. Empty where the job records no date (Canada's).
+    """
+    on = corpus.legislation_as_at
+    return f" [as published on {on.day} {on:%B %Y}]" if on else ""
+
+
 def _not_held(corpus: Corpus, statute_id: str, section: str) -> str:
     """
     What to tell the model about a provision we do not hold.
@@ -318,7 +327,8 @@ def _not_held(corpus: Corpus, statute_id: str, section: str) -> str:
     An undotted High Court rule gets an explanation, because a bare "not found" sent a
     model on 55 tool calls looking for it (debug/2026-11-07-agent-hunting-old-rules.md).
     """
-    note = f"No {'r' if names_rules(statute_id) else 's'} {section} of {statute_id} in the corpus."
+    rule_or_section = "r" if names_rules(statute_id) else "s"
+    note = f"No {rule_or_section} {section} of {statute_id} in the corpus{_as_at(corpus)}."
     if statute_id == HIGH_COURT_RULES and "." not in section:
         note += (
             " Every current rule is numbered part.rule (e.g. r 8.4), so this is probably a"
@@ -344,7 +354,8 @@ def read_provision(corpus: Corpus, statute_id: str, section: str) -> ReadResult:
         head += f" ({unit['note']})"
     if unit["heading"]:
         head += f" — under '{unit['heading']}'"
-    lines = [head, unit["text"]]
+    # In the first line, which a long provision's cut never reaches.
+    lines = [head + _as_at(corpus), unit["text"]]
     returned = [unit["id"]]
 
     definitions = definitions_used(corpus, statute_id, section, unit["text"])

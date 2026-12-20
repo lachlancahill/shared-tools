@@ -54,6 +54,12 @@ def test_a_regulation_is_read_as_new_zealand_cites_one(nz_corpus, reference):
     assert "Invented current discovery text" in reader.read(nz_corpus, reference).text
 
 
+@pytest.mark.parametrize("reference", ["HCR r 8.4", "HCR r 8.99"])
+def test_legislation_says_how_current_it_is(nz_corpus, reference):
+    """A snapshot rebuilt weekly held statutes 11 weeks old, and nothing said so."""
+    assert "as published on 21 December 2026" in reader.read(nz_corpus, reference).text
+
+
 def test_mixed_corpora_remain_distinct_and_revoked_rules_are_badged(corpus, nz_corpus):
     answer = f"Oakes {OAKES} at para 69. Example {NZ_CASE} at [2]. HCR r 8.7."
     read = {f"{OAKES}#69", f"{NZ_CASE}#2"}

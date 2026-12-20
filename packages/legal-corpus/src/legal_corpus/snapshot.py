@@ -19,6 +19,7 @@ import logging
 import threading
 import time
 from dataclasses import dataclass, field
+from datetime import date
 
 import duckdb
 import lancedb
@@ -121,6 +122,10 @@ class Corpus:
         )
         with filesystem.open_input_stream(f"{snapshot_root}/manifest.json") as f:
             self.manifest = json.loads(f.read())
+        # The day the legislation was last level with its publisher's site, where the job
+        # records one (New Zealand's, refreshed apart from the weekly build).
+        refreshed = self.manifest.get("legislation", {}).get("refreshed_on")
+        self.legislation_as_at = date.fromisoformat(refreshed) if refreshed else None
         with filesystem.open_input_stream(f"{snapshot_root}/syllabus.json") as f:
             self.syllabus = _syllabus_index(json.loads(f.read()))
 

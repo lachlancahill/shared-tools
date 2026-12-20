@@ -57,6 +57,8 @@ it is known.
 - The answer checker still does not recognise `Evidence Regulations 2007, reg 5` (nor `, r 5`)
   as a citation, so it goes unmarked; `s 5 of the Evidence Regulations 2007` is checked.
   Teaching it would also change the ingest's citation graph, so it is left alone here.
-- **The Planning Act 2026 is missing** from the 2026-12-15 snapshot, as is any Natural
-  Environment Act, though 56 other Acts of 2026 are held. It is the RMA's successor, so an
-  RMA answer cannot be checked against it. For the ingest (legal-assistant), not this repo.
+- **The Planning Act 2026 was missing** from the 2026-12-15 snapshot: the legislation had
+  not been refreshed since 2026-10-01, and nothing said so. Refreshed on 2026-12-21
+  (legal-assistant debug/2026-12-21-legislation-not-refreshed.md). The skill's "as at the
+  snapshot" was wrong: statutes are as old as their last refresh. `nz_read` now gives that
+  date in each provision's first line, from the snapshot's manifest.

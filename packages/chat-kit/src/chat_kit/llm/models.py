@@ -332,7 +332,7 @@ ALL_MODELS: tuple[ModelSpec, ...] = (
         "openai:gpt-6.1-sol",
         "GPT-6.1 Sol",
         efforts=("low", "medium", "high", "xhigh", "max"),
-        blurb="The previous Sol",
+        blurb="Steady all-rounder",
     ),
     _from_catalogue(
         "openai:gpt-6.1-terra",

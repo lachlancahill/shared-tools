@@ -39,16 +39,9 @@ are in each app's `suggestions` collection. Verdicts are typed beside Declined
 - Nothing: every row is closed or declined (audit of 2026-12-20, debug/2026-12-20-*).
 
 **Legal**
-- Build `bY2pMvE6` (4 raises): marking an answer pasted into an ordinary chat.
-  `get_attempt` and `save_marking` refuse it as "not marking an attempt", so the mark is
-  given but never saved to mastery.
-- `GUDshFQL` (6, the top legal row): older Supreme Court of Canada readings have only
-  internal passage numbers, so no pinpoint can be checked. Find a source with the reports'
-  original page markers.
-- Merge `WuDnwhT5` into `fHLX3aCt` and decline both: textbook chapters and articles the
-  corpus cannot hold. Verdict: "Not held; upload the reading as a file."
-- GPT-6.1 Sol is legal's default, and the kit's blurb for it is "The previous Sol". Give
-  it words that do not read as outdated where it is the app's main model.
+- Nothing to build without Lachlan's call: see legal-assistant's research/README,
+  "Outstanding" (2026-12-21). `GUDshFQL` (pinpoints for older Supreme Court of Canada
+  readings) is the one row open.
 
 **Fitness**
 - Fix `fX7brfg8`: logging a set while the rest timer is still green leaves the timer
@@ -66,7 +59,6 @@ are in each app's `suggestions` collection. Verdicts are typed beside Declined
   first, because "the data does not have X" has usually been about the views. Rows
   `851f0128`, `a8e292a3`, `290566e1`, `a128d815`, `4c5c36ed`, `efde0989`, `d5298ae2`.
   `d5298ae2` (a Word or PDF letter to attach) may be a kit feature rather than the app's.
-- Set `AppConfig.icon` to its own tab icon (legal too): both still show chat's.
 - 0021's part (`persistence` on its Dash inputs) is still owed.
 
 **Moving-house**

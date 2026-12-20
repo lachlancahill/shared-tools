@@ -172,13 +172,13 @@ def unit(doc, number, text, *, section=None, title="R. v. Oakes", court="SCC", *
     )
 
 
-def publish(root, graph, units, syllabus=()):
+def publish(root, graph, units, syllabus=(), manifest=None):
     """Write precisely the reader's on-disk contract, with an exact small-vector index."""
     snap = root / "snapshots" / "test"
     snap.mkdir(parents=True)
     for name, schema in SCHEMAS.items():
         pq.write_table(pa.Table.from_pylist(graph.get(name, []), schema), snap / f"{name}.parquet")
-    (snap / "manifest.json").write_text("{}")
+    (snap / "manifest.json").write_text(json.dumps(manifest or {}))
     (snap / "syllabus.json").write_text(json.dumps(list(syllabus)))
     table = pa.Table.from_pylist(units)
     vectors = np.random.default_rng(0).standard_normal((len(units), 8)).astype(np.float32)
@@ -340,5 +340,6 @@ def nz_corpus(tmp_path_factory):
             (1, "8.7", "Rule 8.7: revoked, on 1 January 2026, by rule 39."),
         )
     ]
-    root = publish(tmp_path_factory.mktemp("nz-corpus"), graph, units)
+    manifest = {"legislation": {"refreshed_on": "2026-12-21"}}
+    root = publish(tmp_path_factory.mktemp("nz-corpus"), graph, units, manifest=manifest)
     return Corpus(replace(NEW_ZEALAND, corpus_uri=str(root)))

@@ -50,7 +50,9 @@ the version it holds; it is not a guarantee of the law as at today's date.
   (`Criminal Procedure Rules 2012`) lists its contents by number; then read the
   provision (`Criminal Procedure Rules 2012, r 4.1`; `Evidence Regulations 2007, reg 5`).
 - Do not fetch or browse legislation.govt.nz, NZLII or AustLII: they refuse this
-  app's servers. The held legislation is the PCO's own text, as at the snapshot.
+  app's servers. The held legislation is the PCO's own text, as published on the date
+  `nz_read` gives beside each provision's name. An Act or amendment later than that date is not
+  held: say so when the question may turn on one.
 - In an answer, `EA` and `CPA` mean only the Evidence Act 2006 and the Criminal
   Procedure Act 2011, and citations are checked as those. Write any other Act's name
   out in full, with its year the first time, or its citations go unchecked.
