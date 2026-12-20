@@ -15,8 +15,8 @@ appendix**: `../lachlancahill-com-chat/HANDOVER-chat-kit.md`.
 Every app is on kit `3637811` (GPT-6.3 Astra replaces 6.2 Astra, llm-catalogue 0013),
 deployed with traffic. Revisions are in llm-catalogue 0013's rollout table, and 0022's
 for the pin before it. Chat's testing deployment still has
-the old menus. The clinic app's traffic is pinned to a revision, so after its
-`deploy/deploy.sh`, move traffic by hand (`update-traffic --to-revisions`).
+the old menus. The clinic app's traffic follows its latest
+revision again (seen 2026-12-21).
 
 Shared infrastructure: project `shared-services-lc` (us-central1) runs `nz-law` (chat
 production, legal) and `nz-law-testing` (chat testing). `services/nz-law/README.md`.
@@ -43,23 +43,9 @@ are in each app's `suggestions` collection. Verdicts are typed beside Declined
   "Outstanding" (2026-12-21). `GUDshFQL` (pinpoints for older Supreme Court of Canada
   readings) is the one row open.
 
-**Fitness**
-- Fix `fX7brfg8`: logging a set while the rest timer is still green leaves the timer
-  showing the rest as overdue (red).
-- GPT-6.1 Terra (0022 D1) needs an OpenAI key in fitness's project, which it has never
-  had. Lachlan's call.
-- The `fitness-dev` database holds 2 stale rows. Ignore it or delete it.
-
-**The clinic app** (the last triage was its 0203)
-- `c7faf9c7` (planned): check that 0203's two-step deploy happened (its frames moved from
-  `NEW_FRAME_NAMES` to `FRAME_NAMES`), then close it.
-- `208ba4a8`: customer emails say "Anti-Wrinkle plan", not "injectable plan", for
-  neuromodulator plans only. One line in the prompt or the email skill.
-- The eleventh triage, in its own style: check each premise against the source system
-  first, because "the data does not have X" has usually been about the views. Rows
-  `851f0128`, `a8e292a3`, `290566e1`, `a128d815`, `4c5c36ed`, `efde0989`, `d5298ae2`.
-  `d5298ae2` (a Word or PDF letter to attach) may be a kit feature rather than the app's.
-- 0021's part (`persistence` on its Dash inputs) is still owed.
+**Fitness and the clinic app**
+- Written up for a session of their own on 2026-12-21, in the private file
+  `../lachlancahill-com-chat/HANDOVER-clinic-fitness.md`.
 
 **Moving-house**
 - Nothing in code. The household's plan still holds the model's old "shift each Bookings
