@@ -17,6 +17,7 @@ import logging
 
 from chat_kit.sandbox import SandboxUnavailable, call
 from chat_kit.tools.context import ToolContext
+from chat_kit.tools.nz_sites import held_instead
 from chat_kit.tools.sources import record_opened
 
 logger = logging.getLogger(__name__)
@@ -62,6 +63,10 @@ def browse(url: str, context: ToolContext) -> str:
     already rendered - or of a host that already refused the browser - is the
     most expensive wasted call there is.
     """
+    held = held_instead(url, context)
+    if held is not None:
+        return held
+
     remembered = context.web.recall("browse", url)
     if remembered is not None:
         return remembered

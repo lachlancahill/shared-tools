@@ -23,15 +23,17 @@ from legal_core.citations import (
 
 from legal_corpus.snapshot import Corpus
 
+# How a provision's number is introduced. "reg" is how New Zealand cites a regulation.
+_PROVISION_WORD = r"(?:ss?\.?|sections?|rr?\.?|rules?|regs?\.?|regulations?)"
 # "Criminal Code s 265(1)(a)", "Charter, s. 7", "RSC 1985, c C-46, section 265".
 _STATUTE_THEN_SECTION = re.compile(
-    r"^(?P<statute>.+?),?\s+(?:ss?\.?|sections?|rr?\.?|rules?)\s*"
+    rf"^(?P<statute>.+?),?\s+{_PROVISION_WORD}\s*"
     r"(?P<section>\d[\w.-]*(?:\([^)]{1,6}\))*)\s*$",
     re.I,
 )
 # "s. 12 of the Interpretation Act": the other order people write a provision in.
 _SECTION_OF_STATUTE = re.compile(
-    r"^(?:ss?\.?|sections?|rr?\.?|rules?)\s*"
+    rf"^{_PROVISION_WORD}\s*"
     r"(?P<section>\d[\w.-]*(?:\([^)]{1,6}\))*)\s+of\s+(?:the\s+)?(?P<statute>.+)$",
     re.I,
 )
@@ -102,8 +104,8 @@ def _by_name(corpus: Corpus, name: str, para: int | None, para_end: int | None) 
 def resolve_provision(corpus: Corpus, reference: str) -> ProvisionRef | None:
     """
     A provision from "s. 7 of the Charter", "Criminal Code s 265(1)(a)", "rule 3.4-10"
-    (the Model Code), "HCR r 5.17" or a bare "r 5.17" where the profile reads one
-    that way (research/0036).
+    (the Model Code), "Evidence Regulations 2007, reg 5", "HCR r 5.17" or a bare
+    "r 5.17" where the profile reads one that way (research/0036).
     """
     text = clean_text(reference.strip())
     rules = (
@@ -118,9 +120,11 @@ def resolve_provision(corpus: Corpus, reference: str) -> ProvisionRef | None:
     )
     if found:
         return ProvisionRef(found[0].statute, base_section(found[0].section), found[0].section)
-    shaped = _STATUTE_THEN_SECTION.match(text)
-    if shaped:
-        statute_id = corpus.statute_names.lookup(shaped.group("statute"))
+    # Both orders are tried: "reg 5 of the Evidence Regulations 2007" also has the first's
+    # shape, with the year as its section.
+    for pattern in (_STATUTE_THEN_SECTION, _SECTION_OF_STATUTE):
+        shaped = pattern.match(text)
+        statute_id = shaped and corpus.statute_names.lookup(shaped.group("statute"))
         if statute_id:
             section = re.sub(r"\s+", "", shaped.group("section"))
             return ProvisionRef(statute_id, base_section(section), section)

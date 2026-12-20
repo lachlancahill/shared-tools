@@ -69,6 +69,9 @@ there is no field to redact; add both when one exists.
 
 ### D5 — A tool group that is off, named so the person can turn it on
 
+*For NZ law, measured on 2026-12-20: the line alone was never passed on. The web tools now
+say it themselves (debug/2026-12-20-held-rules-read-as-not-held.md).*
+
 Chat's `30ea8aa0`: legislation.govt.nz blocks cloud servers, and a chat without NZ law
 hunted it anyway. Lachlan: it should still be allowed, but should prompt the user to turn
 the tool on — or perhaps simply be always on.

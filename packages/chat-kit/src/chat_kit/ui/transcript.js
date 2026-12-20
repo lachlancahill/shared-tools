@@ -38,10 +38,14 @@ export function createTranscript({ scroller, turns, jump }) {
     lastTop = scroller.scrollTop;
   }
 
-  // Shown only while a turn is streaming and the reader is away from it. Scrolled up
-  // in a finished conversation is just reading.
+  const atEnd = () =>
+    scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= REPIN_SLACK;
+
+  // Shown only while a turn is streaming, the reader is not following it, and its end is
+  // out of sight: an open fold in an answer that still fits leaves nowhere to jump to.
+  // Scrolled up in a finished conversation is just reading.
   function syncJump() {
-    jump.hidden = !(streaming && !pinned);
+    jump.hidden = !(streaming && !pinned && !atEnd());
   }
 
   /** Follow the end of the conversation from here on. */
@@ -118,6 +122,7 @@ export function createTranscript({ scroller, turns, jump }) {
   const holdEnd = new ResizeObserver(() => {
     lastChange = performance.now();
     if (pinned) scrollToEnd();
+    syncJump();
   });
   holdEnd.observe(turns);
   holdEnd.observe(scroller);
@@ -152,7 +157,7 @@ export function createTranscript({ scroller, turns, jump }) {
     // Asymmetric on purpose. Reaching the end re-pins, whoever caused it. Otherwise any
     // upward movement unpins, however small: it has to be believed at 5px or reading
     // the last screenful is impossible. Scrolling down without arriving changes nothing.
-    if (scroller.scrollHeight - top - scroller.clientHeight <= REPIN_SLACK) pinned = true;
+    if (atEnd()) pinned = true;
     else if (movedUp && readerMoved()) pinned = false;
     else if (pinned) scrollToEnd();
     syncJump();
@@ -160,13 +165,19 @@ export function createTranscript({ scroller, turns, jump }) {
 
   // Opening a fold is intent to read it, not to watch the stream, so it lets go of the
   // end - on the click, before the height changes - and then brings what opened into
-  // view. Only a press of a <summary> gets here, so a fold a redraw opened does not.
+  // view. Closing one that leaves the reader at the end is returning to the stream, and
+  // is said here because it may neither scroll the view nor change its height: the live
+  // turn's reserved room absorbs both. Only a press of a <summary> gets here, so a fold
+  // a redraw opened does not.
   scroller.addEventListener('click', (event) => {
     const details = event.target.closest('summary')?.parentElement;
-    if (!details || details.open) return;
-    pinned = false;
-    syncJump();
-    requestAnimationFrame(() => details.scrollIntoView({ block: 'nearest' }));
+    if (!details) return;
+    if (!details.open) pinned = false;
+    requestAnimationFrame(() => {
+      if (details.open) details.scrollIntoView({ block: 'nearest' });
+      else if (atEnd()) pinned = true;
+      syncJump();
+    });
   });
 
   jump.addEventListener('click', pin);

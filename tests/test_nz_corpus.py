@@ -39,6 +39,21 @@ def test_an_old_rule_number_tells_the_model_it_is_not_held_rather_than_just_miss
     assert "not held" not in reader.read(nz_corpus, "HCR r 8.99").text
 
 
+def test_a_wrong_number_or_a_bare_name_lists_what_the_instrument_holds(nz_corpus):
+    """Else a guessed number reads as the instrument not being held (chat 30ea8aa0)."""
+    for reference in ("HCR r 8.99", HIGH_COURT_RULES):
+        text = reader.read(nz_corpus, reference).text
+        assert f"{HIGH_COURT_RULES} is held: 2 provisions" in text
+        assert "8.4 to 8.7: Assaults" in text
+
+
+@pytest.mark.parametrize(
+    "reference", [f"{HIGH_COURT_RULES}, reg 8.4", f"regulation 8.4 of the {HIGH_COURT_RULES}"]
+)
+def test_a_regulation_is_read_as_new_zealand_cites_one(nz_corpus, reference):
+    assert "Invented current discovery text" in reader.read(nz_corpus, reference).text
+
+
 def test_mixed_corpora_remain_distinct_and_revoked_rules_are_badged(corpus, nz_corpus):
     answer = f"Oakes {OAKES} at para 69. Example {NZ_CASE} at [2]. HCR r 8.7."
     read = {f"{OAKES}#69", f"{NZ_CASE}#2"}

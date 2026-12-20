@@ -36,11 +36,7 @@ are in each app's `suggestions` collection. Verdicts are typed beside Declined
 (`/feedback/`), because a declined row without one tells the next model nothing.
 
 **Chat**
-- `30ea8aa0` (legislation.govt.nz blocks cloud servers; planned). 0022 D5 has the model
-  tell the person to turn NZ law on. Check that happen live in a chat without the group.
-  Then check whether the NZ law service holds the instruments the row names (the Criminal
-  Procedure Rules 2012, the High Court Rules before 2016). Close it, or narrow it to what
-  is missing.
+- Nothing: every row is closed or declined (audit of 2026-12-20, debug/2026-12-20-*).
 
 **Legal**
 - Build `bY2pMvE6` (4 raises): marking an answer pasted into an ordinary chat.

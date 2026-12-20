@@ -19,11 +19,13 @@ context" flag is exact: a pinpoint is read only if `read` returned it.
 import json
 import re
 from dataclasses import dataclass, field
+from itertools import groupby
 
 from legal_core.citations import base_section, names_rules
 from legal_core.nz import HIGH_COURT_RULES
 
 from legal_corpus.constants import (
+    CONTENTS_MAX_HEADINGS,
     DEFINITION_CHARS,
     PROVISION_DEFINITIONS_MAX,
     PROVISION_NEIGHBOURS,
@@ -87,6 +89,9 @@ def read(
                 f"s {section}'), and cite it that way in your answer: the answer checker cannot "
                 f"check a section of a title several Acts share.\n{listed}"
             )
+        statute_id = corpus.statute_names.lookup(reference)
+        if statute_id and corpus.statute(statute_id):
+            return ReadResult(contents(corpus, statute_id))
         return ReadResult(
             f"Nothing in the corpus matches {reference!r}. If it is a case, give its citation; "
             "if a provision, the statute and section (e.g. 'Criminal Code s 265')."
@@ -272,9 +277,43 @@ def read_case(
     return ReadResult("\n".join(lines), returned)
 
 
-def _not_held(statute_id: str, section: str) -> str:
+def contents(corpus: Corpus, statute_id: str) -> str:
+    """
+    What an instrument holds, by heading, so a model can find a provision in one whose
+    numbering it does not know. Most rules and regulations are not in the search
+    tables, so this is the only way in to them besides a provision's number.
+    """
+    rows = (
+        corpus.search_table.search()
+        .where(f"doc_id = {_quote(statute_id)} and kind = 'provision'")
+        .select(["number", "section", "heading"])
+        .limit(corpus.statute(statute_id)["section_count"])
+        .to_list()
+    )
+    rows.sort(key=lambda r: r["number"])
+
+    def runs(heading) -> list[str]:
+        lines = []
+        for title, run in groupby(rows, key=heading):
+            sections = [r["section"] for r in run]
+            span = sections[0] if len(sections) == 1 else f"{sections[0]} to {sections[-1]}"
+            lines.append(f"  {span}: {title or '(no heading)'}")
+        return lines
+
+    listed = runs(lambda r: r["heading"])
+    if len(listed) > CONTENTS_MAX_HEADINGS:
+        listed = runs(lambda r: (r["heading"] or "").split(" / ")[0])
+    text = "\n".join([f"{statute_id} is held: {len(rows)} provisions. Contents:", *listed])
+    return text[:READ_MAX_CHARS]
+
+
+def _not_held(corpus: Corpus, statute_id: str, section: str) -> str:
     """
     What to tell the model about a provision we do not hold.
+
+    The instrument's contents follow, when it is held: a guessed "r 39" of the Criminal
+    Procedure Rules 2012, which are numbered part.rule, was answered "not in the corpus"
+    and read as the Rules not being held at all (chat suggestion 30ea8aa0).
 
     An undotted High Court rule gets an explanation, because a bare "not found" sent a
     model on 55 tool calls looking for it (debug/2026-11-07-agent-hunting-old-rules.md).
@@ -287,6 +326,8 @@ def _not_held(statute_id: str, section: str) -> str:
             " will not find its text. Tell the user that, and find the current rule by its"
             " subject rather than by its old number."
         )
+    elif corpus.statute(statute_id):
+        note += f" {contents(corpus, statute_id)}"
     return note
 
 
@@ -294,7 +335,7 @@ def read_provision(corpus: Corpus, statute_id: str, section: str) -> ReadResult:
     unit = corpus.provision(statute_id, section)
     statute = corpus.statute(statute_id)
     if unit is None or statute is None:
-        return ReadResult(_not_held(statute_id, section))
+        return ReadResult(_not_held(corpus, statute_id, section))
     title = (
         statute["title"] if statute["title"] == statute_id else f"{statute['title']}, {statute_id}"
     )

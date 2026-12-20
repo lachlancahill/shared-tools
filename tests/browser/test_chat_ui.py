@@ -213,6 +213,56 @@ def test_scrolling_up_holds_and_returning_follows(page):
     assert page.evaluate(at_end)
 
 
+def test_the_jump_arrow_shows_only_while_the_end_is_out_of_sight(page):
+    """Opening and closing a fold is not leaving the stream (chat suggestion 0ce87750)."""
+    settled = "() => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 100)))"
+    page.evaluate(
+        """() => {
+          transcript.addTurn(ui.question('q'));
+          window.live = ui.liveAnswer();
+          transcript.addAnswer(live);
+          transcript.setStreaming(true);
+          transcript.pin();
+          ui.appendThinking(live, 'Considering.');
+          ui.appendText(live, 'Short.');
+        }"""
+    )
+    page.evaluate(settled)
+    jump, summary = page.locator("#jump"), page.locator(".activity > summary")
+    # All of a short answer is in view, its fold open or closed, so there is nowhere to jump.
+    for _ in range(2):
+        summary.click()
+        page.evaluate(settled)
+        assert jump.is_hidden()
+    # Closed again, the stream is followed again.
+    page.evaluate("() => ui.appendText(live, 'word word\\n\\n'.repeat(80))")
+    page.evaluate(settled)
+    assert jump.is_hidden()
+
+
+def test_an_open_fold_holds_its_place_as_the_answer_outgrows_the_screen(page):
+    page.evaluate(
+        """async () => {
+          transcript.addTurn(ui.question('q'));
+          window.live = ui.liveAnswer();
+          transcript.addAnswer(live);
+          transcript.setStreaming(true);
+          transcript.pin();
+          ui.appendThinking(live, 'Considering.');
+          ui.appendText(live, 'Short.');
+          await new Promise((r) => setTimeout(r, 100));
+        }"""
+    )
+    page.locator(".activity > summary").click()
+    page.wait_for_timeout(100)
+    top = "() => document.getElementById('scroller').scrollTop"
+    before = page.evaluate(top)
+    page.evaluate("() => ui.appendText(live, 'word word\\n\\n'.repeat(80))")
+    page.wait_for_timeout(300)
+    assert page.evaluate(top) == before
+    assert page.locator("#jump").is_visible()
+
+
 def test_a_new_question_sits_at_the_top(page):
     top = page.evaluate(
         """async () => {

@@ -10,6 +10,8 @@ then rendered 2,181 characters of real results to browse.
 
 import importlib
 
+import pytest
+
 import chat_kit.tools.fetch as fetch_tool
 from chat_kit.tools import ToolContext
 from chat_kit.tools.web_memory import WebMemory
@@ -129,3 +131,21 @@ def test_the_memory_does_not_outlive_the_turn(monkeypatch):
     fetch_tool.fetch_url("https://blocked.test/a", _context())
 
     assert len(service.calls) == 2
+
+
+@pytest.mark.parametrize(
+    ("groups", "said"),
+    [((), 'turning on "New Zealand law"'), (("nz-law",), "`nz_read`")],
+)
+def test_a_blocked_nz_law_site_points_to_the_held_text(monkeypatch, groups, said):
+    """Its bot check is a 202, which reads as no refusal, so the app must know the site."""
+    service = _Service()
+    monkeypatch.setattr(fetch_tool, "call", service)
+    monkeypatch.setattr(browse_tool, "call", service)
+    context = ToolContext(user_id="u", username="u", conversation_id="c", tool_groups=groups)
+
+    for tool in (fetch_tool.fetch_url, browse_tool.browse):
+        assert said in tool("https://www.legislation.govt.nz/act/public/1991/0069", context)
+    assert not service.calls
+    fetch_tool.fetch_url("https://notlegislation.govt.nz/", context)
+    assert service.calls == ["https://notlegislation.govt.nz/"]

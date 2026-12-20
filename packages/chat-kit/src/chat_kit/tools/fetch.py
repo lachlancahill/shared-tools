@@ -15,6 +15,7 @@ import logging
 
 from chat_kit.sandbox import SandboxUnavailable, call
 from chat_kit.tools.context import ToolContext
+from chat_kit.tools.nz_sites import held_instead
 from chat_kit.tools.sources import record_opened
 
 logger = logging.getLogger(__name__)
@@ -59,6 +60,10 @@ def fetch_url(url: str, context: ToolContext) -> str:
     already read this turn and a host that has already refused us both come back
     without a round trip through the tools service.
     """
+    held = held_instead(url, context)
+    if held is not None:
+        return held
+
     remembered = context.web.recall("fetch_url", url)
     if remembered is not None:
         return remembered

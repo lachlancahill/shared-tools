@@ -14,5 +14,7 @@ READ_MAX_CHARS = 12_000
 PROVISION_DEFINITIONS_MAX = 8
 DEFINITION_CHARS = 700
 CO_CITED_MAX = 15
+# An instrument's contents list: past this many headings, its Parts alone.
+CONTENTS_MAX_HEADINGS = 60
 # Neighbouring provisions stay under the same heading, at most this many either side.
 PROVISION_NEIGHBOURS = 12
