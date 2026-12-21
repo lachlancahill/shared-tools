@@ -118,7 +118,7 @@ export function createTranscript({ scroller, turns, jump }) {
   }
 
   // What holds a pinned view at the end, whatever changed the height: words arriving,
-  // a font loading, a turn coming on screen and turning out taller than its estimate.
+  // a font loading, a picture arriving.
   const holdEnd = new ResizeObserver(() => {
     lastChange = performance.now();
     if (pinned) scrollToEnd();

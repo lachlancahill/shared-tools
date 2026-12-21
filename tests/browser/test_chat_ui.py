@@ -358,3 +358,36 @@ def test_frames_split_anywhere_arrive_whole(page):
           return seen;
         }"""
     ) == [{"name": "a", "data": {"t": "ā"}}, {"name": "message", "data": {"t": 2}}]
+
+
+def test_scrolling_up_a_stored_chat_moves_the_words_by_the_scroll(page):
+    """Nothing above the view changes size as it comes into view (debug/2026-12-21).
+
+    Anchoring is off (following needs it off) and WebKit has none, so a turn laid out
+    late, above the reader, throws them up the chat by its growth.
+    """
+    steps = page.evaluate(
+        """async () => {
+          const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+          for (const [i, n] of [6, 40, 12, 120, 25, 70, 9].entries()) {
+            transcript.addTurn(ui.question(`question ${i}`));
+            transcript.addAnswer(ui.answer([{ type: 'text', text: `words of ${i}\\n\\n`.repeat(n) }]));
+          }
+          transcript.pin();
+          await new Promise((r) => setTimeout(r, 300));
+          const scroller = document.getElementById('scroller');
+          const blocks = [...document.querySelectorAll('.turn > *')];
+          const steps = [];
+          while (scroller.scrollTop > 0) {
+            const top = scroller.getBoundingClientRect().top;
+            const seen = blocks.find((b) => b.getBoundingClientRect().bottom > top + 1);
+            const [from, at] = [scroller.scrollTop, seen.getBoundingClientRect().top];
+            scroller.scrollTop -= 300;
+            await frames();
+            steps.push([from - scroller.scrollTop, seen.getBoundingClientRect().top - at]);
+          }
+          return steps;
+        }"""
+    )
+    assert [moved for scrolled, moved in steps if abs(moved - scrolled) > 1] == []
+    assert len(steps) > 20

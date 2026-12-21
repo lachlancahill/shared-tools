@@ -35,12 +35,12 @@
 /* --------------------------------------------------------------- transcript */
 
 /* The one scrolling element. `overflow-anchor` off because the browser's own anchoring
-   fights following the stream: it pins to a node still being written into. */
+   fights following the stream: it pins to a node still being written into. So nothing
+   above the reader may change size as it comes into view, and WebKit has no anchoring
+   anyway: every turn is laid out, never `content-visibility: auto` (debug/2026-12-21). */
 .chat-ui .messages { flex: 1; min-height: 0; overflow-y: auto; overflow-anchor: none; container-type: size; }
 .chat-ui .turns { max-width: 752px; margin: 0 auto; padding: 8px 16px 24px; }
 .chat-ui .turn { display: flex; flex-direction: column; gap: 18px; padding-bottom: 32px; }
-/* Off screen, a turn is not laid out. */
-.chat-ui .turn:not(:last-child) { content-visibility: auto; contain-intrinsic-size: auto 700px; }
 /* The question sits at the top and its answer grows into reserved space. */
 .chat-ui .turn.live { min-height: calc(100cqh - 32px); }
 .chat-ui .message { min-width: 0; margin: 0; }
