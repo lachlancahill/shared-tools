@@ -88,3 +88,11 @@ sequenceDiagram
   covers whatever users type, so an app holding sensitive data needs its own decision.
 - To offer it in an app: depend on `chat-kit[claude-plan]`, add `ANTHROPIC_API_KEY` and
   `CLAUDE_PLAN_TOKEN`, 2 GiB, and the models in `model_ids`.
+
+## Rollout
+
+- **Checked on Cloud Run (2026-12-22)**: chat's deployed image, run as a one-off job under the
+  app's own service account at 2 GiB (Python 3.13). Tools and a 50,000-character result were
+  right on both models. Five turns at once: four on the plan, the fifth on the key. Nothing
+  was left behind. Memory was not measured, only that it was enough.
+- **Chat, testing**: `lachlancahill-com-chat-testing-00259-6gf`. Production waits for a signed-in turn there.
