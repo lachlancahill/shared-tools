@@ -95,4 +95,5 @@ sequenceDiagram
   app's own service account at 2 GiB (Python 3.13). Tools and a 50,000-character result were
   right on both models. Five turns at once: four on the plan, the fifth on the key. Nothing
   was left behind. Memory was not measured, only that it was enough.
-- **Chat, testing**: `lachlancahill-com-chat-testing-00259-6gf`. Production waits for a signed-in turn there.
+- **Chat, testing and production (2026-12-22)**: a signed-in Opus 5.6 chat on testing, with about ten
+  searches and page reads, was paid for by the plan. Production followed the same day.
