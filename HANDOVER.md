@@ -10,10 +10,11 @@ billing ids or keys here or in any commit. The clinic app is "the clinic app" an
 people are "its staff". The names and paths this file leaves out are in the **private
 appendix**: `../lachlancahill-com-chat/HANDOVER-chat-kit.md`.
 
-## Where things stand (2026-12-13)
+## Where things stand (2026-12-22)
 
-Every app is on kit `3637811` (GPT-6.3 Astra replaces 6.2 Astra, llm-catalogue 0013),
-deployed with traffic. Revisions are in llm-catalogue 0013's rollout table, and 0022's
+Every app is on kit `2c66156` (scrolling up no longer skips a turn;
+debug/2026-12-21-scrolling-up-skips-a-turn.md has the revisions), deployed with traffic.
+Before that, every app was on kit `3637811` (GPT-6.3 Astra replaces 6.2 Astra, llm-catalogue 0013). Revisions are in llm-catalogue 0013's rollout table, and 0022's
 for the pin before it. Chat's testing deployment still has
 the old menus. The clinic app's traffic follows its latest
 revision again (seen 2026-12-21).

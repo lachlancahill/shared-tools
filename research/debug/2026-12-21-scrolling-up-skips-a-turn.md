@@ -70,7 +70,7 @@ Regression test: `test_scrolling_up_a_stored_chat_moves_the_words_by_the_scroll`
 (`tests/browser/test_chat_ui.py`), seven stored answers of 6 to 120 paragraphs scrolled up
 from the end in 300 px steps, asserting the words on screen move by exactly the scroll. It
 failed in Chromium and WebKit before the change and passes in both after. Every app pinned
-to the commit and deployed: see the rollout below.
+to the commit and deployed: see Rollout.
 
 Options measured:
 
@@ -95,3 +95,23 @@ was not measured here: its Playwright build was not installed.
   its estimate" already knew this happened. It was handled only for a reader at the end.
 - The reproduction is the regression test to keep: scroll a stored chat up and assert the
   words move by the scroll and no more.
+
+## Rollout
+Every shared-tools package at `2c66156` in every app on the kit, 2026-12-22. Fitness, moving-house
+and the clinic app came from `c5329f3`, so they also took 0023, the jump arrow and the NZ law
+dates, and llm-catalogue `2ece667`, which that kit needs.
+
+| App | Serving | Back to |
+|---|---|---|
+| Chat, testing | `lachlancahill-com-chat-testing-00256-n9p` | `-00255-qvw` |
+| Chat, production | `lachlancahill-com-chat-00091-pvf` (`-00090-vjx` is CI's build of the same merge) | `-00089-p4t` |
+| Legal | `legal-assistant-00034-5gq` | `-00033-gmr` |
+| Fitness | `fitness-00026-8xp` | `-00025-fdm` |
+| Moving-house | `moving-house-00055-rrl` | `-00054-xkl` |
+| The clinic app | `-00176-qsm` | `-00175-54p` |
+
+Checked: chat's served `chat-ui.css` no longer holds the rule, on testing and production.
+Fitness's suite was run without its Firestore emulator (no Java on the machine): the 39 tests
+that do not need it pass and the app builds. The other apps' suites pass. In WebKit,
+`tests/browser/kit/test_nav.py::test_a_fresh_host_page_restores_native_state_by_address`
+fails before this change and after it; it is not this change's.
