@@ -1,0 +1,17 @@
+[project]
+name = "claude-plan"
+version = "0.1.0"
+description = "Spend a Claude plan on Messages calls first, through Claude Code, and an API key when the plan cannot."
+requires-python = ">=3.13"
+dependencies = [
+    # Brings the Claude Code binary (about 310 MB), which is why chat-kit has this
+    # package as an extra rather than a dependency.
+    "claude-agent-sdk>=0.2.201",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/claude_plan"]

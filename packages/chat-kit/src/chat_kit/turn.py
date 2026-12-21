@@ -40,6 +40,7 @@ from chat_kit.llm import (
     ToolCall,
     ToolResult,
     Usage,
+    finish_turn,
     stream_completion,
 )
 from chat_kit.llm.models import ModelSpec
@@ -1091,3 +1092,5 @@ class Turn:
                     logger.warning(
                         "Could not clear live record for %s", self.conversation.id, exc_info=True
                     )
+            # Last, so that nothing about a provider's process can lose a paid answer.
+            finish_turn()

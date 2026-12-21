@@ -7,6 +7,7 @@ from collections.abc import Iterator
 from dataclasses import replace
 
 from chat_kit.llm import anthropic_client, openai_client, openai_responses_client
+from chat_kit.llm.anthropic_client import finish_turn
 from chat_kit.llm.base import (
     ChatMessage,
     ImageContent,
@@ -43,6 +44,7 @@ __all__ = [
     "Usage",
     "generate_title",
     "default_model_id",
+    "finish_turn",
     "get_model",
     "stream_completion",
 ]

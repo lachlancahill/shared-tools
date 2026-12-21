@@ -19,6 +19,7 @@ for _name, _value in {
     "FLASK_SECRET_KEY": "test-secret-key",
     "ACCOUNT_CREATION_SECRET": "test-invite-code",
     "ANTHROPIC_API_KEY": "test-anthropic-key",
+    "CLAUDE_PLAN_TOKEN": "test-claude-plan-token",
     "OPENAI_API_KEY": "test-openai-key",
     "DEEPINFRA_API_KEY": "test-deepinfra-key",
     "TOGETHER_API_KEY": "test-together-key",
@@ -88,3 +89,20 @@ def nobody_signed_in_to_the_plan(monkeypatch):
     from chat_kit.llm import plan
 
     monkeypatch.setattr(plan, "connection", lambda: Plan(_NoPlanConnection(), "any/where"))
+
+
+@pytest.fixture(autouse=True)
+def no_claude_plan(monkeypatch):
+    """Likewise for Claude calls and Lachlan's Claude plan (shared-tools research/0024)."""
+    from functools import lru_cache
+    from types import SimpleNamespace
+
+    from claude_plan.plan import PlanUnavailable
+
+    from chat_kit.llm import anthropic_client
+
+    def refuse(request):
+        raise PlanUnavailable("no plan in tests")
+
+    unsigned = SimpleNamespace(open=refuse, finish=lambda: None)
+    monkeypatch.setattr(anthropic_client, "_plan", lru_cache(lambda: unsigned))

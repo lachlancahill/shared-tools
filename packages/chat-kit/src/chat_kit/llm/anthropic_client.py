@@ -9,13 +9,14 @@ budget), and exact token counts including cache hits.
 
 from __future__ import annotations
 
+import json
 import logging
 from base64 import b64encode
 from collections.abc import Iterator
 from functools import lru_cache
 from typing import TYPE_CHECKING
 
-from chat_kit.constants import PROVIDER_API_KEYS
+from chat_kit.constants import CLAUDE_PLAN_TOKEN, PROVIDER_API_KEYS
 from chat_kit.lazy import load_anthropic
 from chat_kit.llm.base import (
     ChatMessage,
@@ -32,6 +33,7 @@ from chat_kit.llm.models import ModelSpec
 
 if TYPE_CHECKING:
     import anthropic
+    from claude_plan.plan import Plan
 
 logger = logging.getLogger(__name__)
 
@@ -53,6 +55,25 @@ def _client() -> anthropic.Anthropic:
     # first completion.
     anthropic = load_anthropic()
     return anthropic.Anthropic(api_key=PROVIDER_API_KEYS["anthropic"])
+
+
+@lru_cache(maxsize=1)
+def _plan() -> Plan:
+    """This process's use of Lachlan's Claude plan, made on the first Claude call."""
+    from claude_plan.plan import Plan
+
+    return Plan(CLAUDE_PLAN_TOKEN)
+
+
+def finish_turn() -> None:
+    """
+    Let go of the plan's process, if this turn ended with one waiting for tool results.
+
+    A turn that ends in an answer has closed it already; one stopped or failed while its
+    tools ran has not. Nothing to do in a process that has made no Claude call.
+    """
+    if _plan.cache_info().currsize:
+        _plan().finish()
 
 
 def _to_api_messages(messages: list[ChatMessage]) -> list[dict]:
@@ -160,7 +181,95 @@ def stream_completion(
     tools: tuple = (),
 ) -> Iterator[StreamEvent]:
     """
-    Stream one Anthropic completion, yielding deltas then a final Usage.
+    Stream one Anthropic completion: on Lachlan's plan where it can be, else on the API key.
+
+    Only a failure before the first words moves to the key (shared-tools research/0024).
+    """
+    if CLAUDE_PLAN_TOKEN:
+        from claude_plan.plan import PlanUnavailable
+
+        try:
+            events = _plan().open(
+                {
+                    "model": model.api_model_name,
+                    "system": system_prompt,
+                    "messages": _to_api_messages(messages),
+                    "tools": _to_api_tools(tools),
+                    "max_tokens": model.max_output_tokens,
+                    "effort": effort,
+                }
+            )
+        except PlanUnavailable as reason:
+            logger.info("Claude call to the API key: %s", reason)
+        else:
+            yield from _read_plan(model, events)
+            return
+    yield from _stream_on_key(model, system_prompt, messages, temperature, effort, tools)
+
+
+def _to_api_tools(tools: tuple) -> list[dict]:
+    return [
+        {"name": t.name, "description": t.description, "input_schema": t.parameters} for t in tools
+    ]
+
+
+def _read_plan(model: ModelSpec, events: Iterator[dict]) -> Iterator[StreamEvent]:
+    """
+    One plan response as our events. The plan's are the API's own, as plain dicts.
+
+    No ReasoningItems: the plan's process keeps its own signed thinking between tool
+    calls, and thinking signed for the plan's account is no use to the key's.
+    """
+    calls: dict[int, dict] = {}
+    prompt = read = write = output = 0
+
+    def usage() -> Usage:
+        return Usage(
+            prompt_tokens=prompt,
+            completion_tokens=output,
+            cached_prompt_tokens=read,
+            cache_write_tokens=write,
+            # Charged to the user at the API's price either way, as for OpenAI's plan.
+            plan_cost=model.cost(prompt, output, read, write),
+        )
+
+    for event in events:
+        if event["type"] == "message_start":
+            counts = event["message"]["usage"]
+            read = counts.get("cache_read_input_tokens") or 0
+            write = counts.get("cache_creation_input_tokens") or 0
+            prompt = counts["input_tokens"] + read + write
+            # At once, so a stopped answer still bills what it read.
+            yield usage()
+        elif event["type"] == "content_block_start":
+            if event["content_block"]["type"] == "tool_use":
+                calls[event["index"]] = {**event["content_block"], "json": ""}
+        elif event["type"] == "content_block_delta":
+            delta = event["delta"]
+            if delta["type"] == "text_delta":
+                yield TextDelta(delta["text"])
+            elif delta["type"] == "thinking_delta":
+                yield ThinkingDelta(delta["thinking"])
+            elif delta["type"] == "input_json_delta":
+                calls[event["index"]]["json"] += delta["partial_json"]
+        elif event["type"] == "message_delta":
+            output = event["usage"]["output_tokens"]
+
+    for call in calls.values():
+        yield ToolCall(id=call["id"], name=call["name"], arguments=json.loads(call["json"] or "{}"))
+    yield usage()
+
+
+def _stream_on_key(
+    model: ModelSpec,
+    system_prompt: str,
+    messages: list[ChatMessage],
+    temperature: float,
+    effort: str,
+    tools: tuple,
+) -> Iterator[StreamEvent]:
+    """
+    Stream one completion on the API key, yielding deltas then a final Usage.
 
     Thinking is requested with `display="summarized"` so the reasoning can be
     shown in the UI; the default omits the text entirely, which would render as
@@ -172,10 +281,7 @@ def stream_completion(
     kwargs: dict = {}
 
     if tools:
-        kwargs["tools"] = [
-            {"name": t.name, "description": t.description, "input_schema": t.parameters}
-            for t in tools
-        ]
+        kwargs["tools"] = _to_api_tools(tools)
 
     # Effort goes inside output_config, not at the top level. Omitting it leaves
     # the provider on its own default, which differs by model - `medium` on Opus

@@ -4,8 +4,9 @@ version = "0.1.0"
 description = "Shared legal citation parsers, a read-only legal corpus reader, the NZ law service and its client, a photo reader, ChatGPT plan access, and the chat kit every chat app is built on."
 requires-python = ">=3.13"
 dependencies = [
-    "chat-kit",
+    "chat-kit[claude-plan]",
     "chatgpt-plan",
+    "claude-plan",
     "legal-core",
     "legal-corpus",
     "nz-law",
@@ -17,6 +18,7 @@ dependencies = [
 members = [
     "packages/chat-kit",
     "packages/chatgpt-plan",
+    "packages/claude-plan",
     "packages/legal-core",
     "packages/legal-corpus",
     "packages/nz-law",
@@ -28,6 +30,7 @@ members = [
 chat-kit = { workspace = true }
 llm-catalogue = { git = "https://github.com/lachlancahill/llm-catalogue", branch = "main" }
 chatgpt-plan = { workspace = true }
+claude-plan = { workspace = true }
 legal-core = { workspace = true }
 legal-corpus = { workspace = true }
 nz-law = { workspace = true }

@@ -26,6 +26,11 @@ dependencies = [
     "photo-ocr",
 ]
 
+[project.optional-dependencies]
+# Claude on Lachlan's plan first (shared-tools research/0024). An extra because it brings
+# the 310 MB Claude Code binary, which an app that offers no Claude model has no use for.
+claude-plan = ["claude-plan"]
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"

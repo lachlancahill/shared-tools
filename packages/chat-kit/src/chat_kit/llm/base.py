@@ -126,9 +126,9 @@ class Usage:
     # authoritative number and beats anything computed from a price table that
     # can drift. None means "not reported - work it out from the tokens".
     provider_cost: float | None = None
-    # How much of the call's cost Lachlan's ChatGPT plan paid instead of the API
-    # key (research/0072): all of it or none, at the API's price. The user is
-    # charged the same either way; this only records who OpenAI billed.
+    # How much of the call's cost Lachlan's ChatGPT or Claude plan paid instead of
+    # the API key (research/0072, shared-tools 0024): all of it or none, at the API's
+    # price. The user is charged the same either way; this only records who was billed.
     plan_cost: float = 0.0
 
 

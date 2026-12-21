@@ -17,6 +17,8 @@ Python libraries, and the chat kit every chat app is built on:
 - **services/nz-law**: the NZ law service. It holds the New Zealand corpus for every app,
   on Cloud Run in the `shared-services-lc` project, and answers the tools, the citation
   check and the reader pages over HTTP ([its README](services/nz-law/README.md)).
+- **claude-plan**: spends a Claude plan before an Anthropic API key, through Claude Code
+  ([research/0024](research/0024-claude-plan.md)).
 - **photo-ocr**: reads the text in phone photos of printed pages, and packages a
   non-default agent tool. It is the only package that calls a model itself
   ([research/0004](research/0004-photo-ocr.md)).

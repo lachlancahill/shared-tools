@@ -131,6 +131,10 @@ PROVIDER_API_KEYS = {
     "together": _secret("TOGETHER_API_KEY", required=False),
 }
 
+# Lachlan's Claude plan, from `claude setup-token` (shared-tools research/0024). Tried before
+# the Anthropic key, which stays required: the plan has limits and the key takes over.
+CLAUDE_PLAN_TOKEN = _secret("CLAUDE_PLAN_TOKEN", required=False)
+
 # The web search provider's key. Search used to run through a self-hosted
 # SearXNG sidecar and needed no key at all; every engine it proxied is now
 # blocked or CAPTCHA'd from GCP egress, so web_search calls the Brave Search API
