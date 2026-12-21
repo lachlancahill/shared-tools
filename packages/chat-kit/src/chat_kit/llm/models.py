@@ -279,16 +279,16 @@ def _from_catalogue(
 # models an app offers is the app's (AppConfig.model_ids). Each is explained where made:
 ALL_MODELS: tuple[ModelSpec, ...] = (
     # --- Anthropic ---
-    # Opus 5.5 with no effort runs at `medium`, not the `high` Opus 5 ran at.
-    # The blank "Default" position sends `high` so that moving from Opus 5 does
-    # not quietly make every unset conversation think less. Sonnet 5.5's unset
-    # is already `high`, so it sends nothing. 128,000 is Anthropic's own cap, and
+    # Opus 5.6 replaced 5.5 on 2026-12-22 at the same price (llm-catalogue 0015).
+    # Its blank "Default" position sends `low` (Lachlan, 2026-12-22): a heavier
+    # level is chosen per chat, as on Astra. Unset would be `medium`. Sonnet 5.5's
+    # unset is `high`, and it sends nothing. 128,000 is Anthropic's own cap, and
     # this app has always used all of it on Claude.
     _from_catalogue(
-        "anthropic:claude-opus-5-5",
-        "Claude Opus 5.5",
+        "anthropic:claude-opus-5-6",
+        "Claude Opus 5.6",
         efforts=("low", "medium", "high", "xhigh", "max"),
-        default_effort="high",
+        default_effort="low",
         max_output_tokens=128_000,
         blurb="Hardest work and long drafts",
         featured=True,
@@ -499,7 +499,8 @@ def title_model_id() -> str:
 # successor belongs here; anything else retired falls back to the default as
 # before.
 RETIRED_MODEL_SUCCESSORS = {
-    "anthropic/claude-opus-5": "anthropic/claude-opus-5-5",
+    "anthropic/claude-opus-5": "anthropic/claude-opus-5-6",
+    "anthropic/claude-opus-5-5": "anthropic/claude-opus-5-6",
     "anthropic/claude-sonnet-5": "anthropic/claude-sonnet-5-5",
     # Newer checkpoints of the same model (research/0050, llm-catalogue 0014). A
     # stored effort the new ladder lacks (`low` on DeepInfra, `max` on Together)

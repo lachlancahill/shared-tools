@@ -14,7 +14,7 @@ from chat_kit.llm.models import MODELS_BY_ID, Provider, get_model
 
 
 def test_cost_uses_separate_prompt_and_completion_rates():
-    model = get_model("anthropic/claude-opus-5-5")  # $4 / $20 per million
+    model = get_model("anthropic/claude-opus-5-6")  # $4 / $20 per million
 
     cost = model.cost(prompt_tokens=1_000_000, completion_tokens=1_000_000)
 
@@ -99,7 +99,7 @@ def test_openai_models_have_tools_over_the_responses_api():
         if model.provider is Provider.OPENAI:
             assert model.uses_responses_api, model.id
             assert model.supports_tools is True, model.id
-    assert MODELS_BY_ID["anthropic/claude-opus-5-5"].supports_tools is True
+    assert MODELS_BY_ID["anthropic/claude-opus-5-6"].supports_tools is True
     assert MODELS_BY_ID["deepinfra/XiaomiMiMo/MiMo-V2.6-Pro"].supports_tools is True
 
 
@@ -170,7 +170,7 @@ def test_unknown_model_falls_back_to_default():
 
 def test_reasoning_models_are_marked_as_rejecting_temperature():
     """
-    Opus 5.5 and Sonnet 5.5 return a 400 if sent a temperature.
+    Opus 5.6 and Sonnet 5.5 return a 400 if sent a temperature.
 
     The flag drives both the request builder and the UI, so if it were wrong
     every request to those models would fail.
@@ -181,7 +181,7 @@ def test_reasoning_models_are_marked_as_rejecting_temperature():
     That is exactly how this test failed after Haiku 4.5 was removed - the error
     named Haiku but the object under test was Sonnet.
     """
-    assert MODELS_BY_ID["anthropic/claude-opus-5-5"].supports_temperature is False
+    assert MODELS_BY_ID["anthropic/claude-opus-5-6"].supports_temperature is False
     assert MODELS_BY_ID["anthropic/claude-sonnet-5-5"].supports_temperature is False
     # A counterexample, so this cannot pass just by everything being False. The
     # DeepInfra models run no adaptive thinking and do accept a temperature.
@@ -270,7 +270,8 @@ def test_output_ceilings_match_what_providers_allow():
     expected = {
         "anthropic/claude-fable-5": 128_000,  # retired 2026-08-27
         "anthropic/claude-opus-5": 128_000,  # retired 2026-10-15
-        "anthropic/claude-opus-5-5": 128_000,
+        "anthropic/claude-opus-5-5": 128_000,  # retired 2026-12-22
+        "anthropic/claude-opus-5-6": 128_000,
         "anthropic/claude-opus-4-8": 128_000,  # retired 2026-08-27
         "anthropic/claude-sonnet-5": 128_000,  # retired 2026-10-15
         "anthropic/claude-sonnet-5-5": 128_000,

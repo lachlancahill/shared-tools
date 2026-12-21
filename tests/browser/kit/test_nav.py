@@ -275,7 +275,7 @@ def test_assistant_returns_to_the_chat_and_its_draft_and_model(browser, house_ur
     page.goto(saved_chat)
     expect(page.locator("#chat-title")).to_have_text("First chat")
     expect(page.locator("#account-name")).to_have_text(USER["username"])
-    model = "anthropic/claude-opus-5-5"
+    model = "anthropic/claude-opus-5-6"
     page.locator("#model-button").click()
     page.locator(f'[data-model="{model}"]').click()
     chat.box.fill("Draft for the stored chat")

@@ -139,7 +139,7 @@ def test_every_setting_is_reached_from_the_composer(chat):
     expect(chat.page.locator("#prompt-chip")).to_contain_text("Terse")
     chat.start()
     payload = chat.payload()
-    assert payload["model_id"] == "anthropic/claude-opus-5-5"
+    assert payload["model_id"] == "anthropic/claude-opus-5-6"
     assert payload["effort"] == "max"
     assert payload["code_enabled"] is True
     assert payload["system_prompt"] == "Be brief."
@@ -147,7 +147,7 @@ def test_every_setting_is_reached_from_the_composer(chat):
 
 def test_a_model_opens_at_the_effort_last_used_on_it(chat):
     """Each model keeps its own level: Opus's Max survives a turn on a model without it."""
-    chat.backend.efforts = {"anthropic/claude-opus-5-5": "max"}
+    chat.backend.efforts = {"anthropic/claude-opus-5-6": "max"}
     chat.open()
     chat.page.locator("#model-button").click()
     chat.page.get_by_role("menuitemradio", name=re.compile("Opus")).click()

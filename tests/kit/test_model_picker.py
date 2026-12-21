@@ -18,7 +18,7 @@ import pytest
 from tests.kit.conftest import TEST_CONFIG
 from tests.kit.test_live_turn import make_conversation, make_user, signed_in_client
 
-MODEL = "anthropic/claude-opus-5-5"
+MODEL = "anthropic/claude-opus-5-6"
 
 SETTINGS = re.compile(r'<script type="application/json" id="settings-data">(.*?)</script>', re.S)
 
@@ -78,13 +78,14 @@ def test_a_retired_last_model_opens_on_the_default(client, selected_model, last_
 
 
 def test_a_model_still_registered_is_the_one_selected(client, selected_model):
-    assert selected_model(client, "anthropic/claude-opus-5-5") == "anthropic/claude-opus-5-5"
+    assert selected_model(client, "anthropic/claude-opus-5-6") == "anthropic/claude-opus-5-6"
 
 
 @pytest.mark.parametrize(
     ("retired", "successor"),
     [
-        ("anthropic/claude-opus-5", "anthropic/claude-opus-5-5"),
+        ("anthropic/claude-opus-5", "anthropic/claude-opus-5-6"),
+        ("anthropic/claude-opus-5-5", "anthropic/claude-opus-5-6"),
         ("anthropic/claude-sonnet-5", "anthropic/claude-sonnet-5-5"),
         (
             "deepinfra/deepseek-ai/DeepSeek-V4.1-Flash",
@@ -144,7 +145,7 @@ def test_the_page_says_what_each_model_can_do(client):
         # Retired 2026-10-27 (research/0058).
         ("openai/gpt-5.6-sol", "openai/gpt-6.1-sol"),
         ("openai/gpt-5.6-terra", "openai/gpt-6.1-terra"),
-        ("anthropic/claude-opus-5", "anthropic/claude-opus-5-5"),
+        ("anthropic/claude-opus-5", "anthropic/claude-opus-5-6"),
         # No successor, so the default.
         ("deepinfra/deepseek-ai/DeepSeek-V4-Pro", TEST_CONFIG.default_model_id),
     ],

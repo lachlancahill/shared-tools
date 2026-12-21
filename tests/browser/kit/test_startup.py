@@ -10,7 +10,7 @@ from tests.browser.kit.test_turns import LONG, answer, user
 
 def test_typing_is_open_before_the_settings_and_sending_is_not(chat, backend):
     """A message sent early would go out with the wrong model and prompt."""
-    backend.model_id = "anthropic/claude-opus-5-5"
+    backend.model_id = "anthropic/claude-opus-5-6"
     backend.held["/api/bootstrap"] = []
     chat.page.goto(chat.base)
     chat.box.fill("Hello")
@@ -21,14 +21,14 @@ def test_typing_is_open_before_the_settings_and_sending_is_not(chat, backend):
     expect(chat.page.locator("#account-name")).to_have_text(USER["username"])
     chat.box.press("Enter")
     chat.wait_for_turn()
-    assert chat.payload()["model_id"] == "anthropic/claude-opus-5-5"
+    assert chat.payload()["model_id"] == "anthropic/claude-opus-5-6"
 
 
 def test_a_chat_that_opens_first_keeps_its_own_settings(chat, backend):
     backend.conversation(
         messages=[user("Hi"), answer("Hello")], model_id="anthropic/claude-sonnet-5-5"
     )
-    backend.model_id = "anthropic/claude-opus-5-5"
+    backend.model_id = "anthropic/claude-opus-5-6"
     backend.held["/api/bootstrap"] = []
     chat.page.goto(f"{chat.base}/?c={CONVERSATION}")
     expect(chat.answers).to_have_count(1)

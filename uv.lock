@@ -1036,7 +1036,7 @@ requires-dist = [
 [[package]]
 name = "llm-catalogue"
 version = "0.1.0"
-source = { git = "https://github.com/lachlancahill/llm-catalogue?branch=main#0a142b4571dd665ec8293da98854601c35993006" }
+source = { git = "https://github.com/lachlancahill/llm-catalogue?branch=main#3faa6dbc501d7b3af7a4c6f0bf6ef2aba26498d4" }
 
 [[package]]
 name = "lxml"

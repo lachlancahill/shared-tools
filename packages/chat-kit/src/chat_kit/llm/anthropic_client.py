@@ -35,6 +35,9 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+# The beta that `block_binding` in the thinking settings needs.
+THINKING_BINDING_BETA = "thinking-binding-controls-2026-08-01"
+
 # The ceiling now comes from the model (ModelSpec.max_output_tokens), because it
 # is a per-model limit and a shared constant could only ever be the smallest
 # one. Streaming means a long response risks no HTTP timeout, and the model stops
@@ -176,10 +179,10 @@ def stream_completion(
 
     # Effort goes inside output_config, not at the top level. Omitting it leaves
     # the provider on its own default, which differs by model - `medium` on Opus
-    # 5.5, `high` on Sonnet 5.5 (the catalogue's `unset_effort`). An empty value
+    # 5.6, `high` on Sonnet 5.5 (the catalogue's `unset_effort`). An empty value
     # sends nothing rather than guessing; a model whose own default is not what
     # the blank position should mean sets `default_effort` in the registry, as
-    # Opus 5.5 does.
+    # Opus 5.6 does.
     if effort:
         kwargs["output_config"] = {"effort": effort}
 
@@ -189,7 +192,16 @@ def stream_completion(
         kwargs["temperature"] = temperature
 
     if model.supports_thinking:
-        kwargs["thinking"] = {"type": "adaptive", "display": "summarized"}
+        # Signed thinking is tied to the messages before it, and a long turn trims
+        # its oldest tool results (turn._trim_tool_output). Opus 5.6 answers that
+        # with a 400, losing the turn. `drop_block` makes the API leave out the
+        # thinking the edit invalidated and carry on (llm-catalogue 0015, D4).
+        kwargs["thinking"] = {
+            "type": "adaptive",
+            "display": "summarized",
+            "block_binding": {"prefix_mismatch_behavior": "drop_block"},
+        }
+        kwargs["extra_headers"] = {"anthropic-beta": THINKING_BINDING_BETA}
 
     with _client().messages.stream(
         model=model.api_model_name,

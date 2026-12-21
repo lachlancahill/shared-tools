@@ -154,7 +154,7 @@ def test_the_context_check_counts_replayed_calls_and_results():
     turns = to_context(ANSWER, "m1", CODE)
     assert sum(message_chars(t) for t in turns) > len(ANSWER["content"]) + 100
 
-    model = get_model("anthropic/claude-opus-5-5")
+    model = get_model("anthropic/claude-opus-5-6")
     room_chars = context_room(model) * constants.CHARS_PER_TOKEN_ESTIMATE
     huge = {
         **ANSWER,

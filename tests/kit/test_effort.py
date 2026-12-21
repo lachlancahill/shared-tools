@@ -186,7 +186,7 @@ def test_glm_5_3_matches_the_flash_ladder():
         # research/0050, then 1017 until it was replaced (llm-catalogue 0014).
         ("deepinfra/deepseek-ai/DeepSeek-V4-Pro-0813", "xhigh"),
         # `none` is OpenAI's vocabulary, not Anthropic's.
-        ("anthropic/claude-opus-5-5", "none"),
+        ("anthropic/claude-opus-5-6", "none"),
         # `max` is not on 5.6 Luna's ladder.
         ("openai/gpt-5.6-luna", "max"),
         # `none` is on Terra's 6.1 ladder but not Sol's - a 400 there.
@@ -198,7 +198,7 @@ def test_glm_5_3_matches_the_flash_ladder():
         # `low`/`high`/`max` ladder, so a stored one must be dropped.
         ("deepinfra/zai-org/GLM-5.3-Flash", "none"),
         # Not a level on any provider.
-        ("anthropic/claude-opus-5-5", "ludicrous"),
+        ("anthropic/claude-opus-5-6", "ludicrous"),
     ],
 )
 def test_unsupported_effort_is_dropped_not_sent(model_id, effort):
@@ -229,7 +229,7 @@ def test_unsupported_effort_is_dropped_not_sent(model_id, effort):
 
 
 def test_supported_effort_is_passed_through():
-    model = spec("anthropic/claude-opus-5-5")
+    model = spec("anthropic/claude-opus-5-6")
     with patch("chat_kit.llm.anthropic_client.stream_completion") as client:
         stream_completion(model, "sys", [], 0.0, "xhigh")
 
@@ -243,13 +243,30 @@ def test_anthropic_nests_effort_under_output_config():
     with patch.object(anthropic_client, "_client") as factory:
         list(
             anthropic_client.stream_completion(
-                spec("anthropic/claude-opus-5-5"), "s", [], 0.0, "max"
+                spec("anthropic/claude-opus-5-6"), "s", [], 0.0, "max"
             )
         )
         kwargs = factory.return_value.messages.stream.call_args.kwargs
 
     assert kwargs["output_config"] == {"effort": "max"}
     assert "effort" not in kwargs
+
+
+def test_anthropic_survives_history_trimmed_inside_a_turn():
+    """
+    Without `drop_block` and its beta header, Opus 5.6 answers 400 once a long turn
+    trims an old tool result in front of signed thinking (llm-catalogue 0015).
+    """
+    from chat_kit.llm import anthropic_client
+
+    with patch.object(anthropic_client, "_client") as factory:
+        list(
+            anthropic_client.stream_completion(spec("anthropic/claude-opus-5-6"), "s", [], 0.0, "")
+        )
+        kwargs = factory.return_value.messages.stream.call_args.kwargs
+
+    assert kwargs["thinking"]["block_binding"] == {"prefix_mismatch_behavior": "drop_block"}
+    assert "thinking-binding-controls" in kwargs["extra_headers"]["anthropic-beta"]
 
 
 def test_chat_completions_sends_flat_reasoning_effort():
@@ -287,7 +304,7 @@ def test_unset_effort_sends_no_parameter():
 
     with patch.object(anthropic_client, "_client") as factory:
         list(
-            anthropic_client.stream_completion(spec("anthropic/claude-opus-5-5"), "s", [], 0.0, "")
+            anthropic_client.stream_completion(spec("anthropic/claude-opus-5-6"), "s", [], 0.0, "")
         )
         assert "output_config" not in factory.return_value.messages.stream.call_args.kwargs
 
