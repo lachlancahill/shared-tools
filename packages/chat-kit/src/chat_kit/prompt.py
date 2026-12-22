@@ -112,9 +112,12 @@ WORKING = """\
 
 # Only for an app that offers the web tools (config.WEB). Their failure modes are not
 # guessable, which is why they are here rather than in a skill (research/0018).
-WEB_TOOLS = """\
+WEB_TOOLS = f"""\
 You have web search and page fetch. Use them without asking permission.
 
+- `web_search` has a separate limit of {constants.MAX_SEARCHES_PER_TURN} searches per turn.
+  Prioritise primary sources for claims you still need to check. Read known
+  URLs directly with `fetch_url` or `browse`; neither uses a search.
 - Search when the answer depends on anything after your training cutoff, on
   current facts, on prices, versions, people's current roles, or on any specific
   claim you would otherwise be reconstructing from memory. Being fairly sure is

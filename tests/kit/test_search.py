@@ -8,7 +8,7 @@ the difference between a miss becoming a differently phrased query and becoming
 a self-inflicted rate limit.
 """
 
-from chat_kit import constants
+from chat_kit import config, constants, prompt
 from chat_kit.llm.base import ToolCall
 from chat_kit.tools import ToolContext, run_tool, search
 
@@ -120,24 +120,42 @@ def test_empty_results_stay_a_no_results_answer(monkeypatch):
     result = search.web_search("q", ToolContext(user_id="u1", username="l", conversation_id="c"))
 
     assert "No results found" in result
+    assert "remaining this turn: 19." in result
 
 
 # --- The per-turn cap ---
 
 
+def test_only_web_apps_are_told_about_the_separate_search_limit():
+    assert "20 searches per turn" in prompt.preamble([config.WEB])
+    assert "20 searches per turn" not in prompt.preamble([])
+
+
 def test_the_per_turn_budget_runs_out_and_tells_the_model_what_to_do(monkeypatch):
-    _stub_brave(monkeypatch, _brave_response(("T", "https://t.test", "D")))
+    captured = _stub_brave(monkeypatch, _brave_response(("T", "https://t.test", "D")))
+    turn = ToolContext(user_id="u1", username="tester", conversation_id="c")
 
-    turn = ToolContext(user_id="u1", username="lachlan", conversation_id="c")
-    turn.searches_remaining[0] = 1
+    for remaining in reversed(range(20)):
+        result = search.web_search("example", turn)
+        assert f"remaining this turn: {remaining}." in result
+        if remaining == 5:
+            assert "primary-source" in result
+            assert "fetch_url" in result
 
-    first = search.web_search("one", turn)
-    second = search.web_search("two", turn)
-    assert turn.charges == [constants.USD_PER_WEB_SEARCH]
+    assert "https://t.test" in result
+    assert len(turn.sources) == 20
+    captured.clear()
+    rejected = search.web_search("extra", turn)
+    assert not captured
+    assert turn.charges == [constants.USD_PER_WEB_SEARCH] * 20
+    assert turn.searches_remaining == [0]
+    for message in (result, rejected):
+        assert "Do not call web_search again" in message
+        assert "fetch_url" in message
+        assert "could not verify" in message
 
-    assert "Search results" in first
-    assert "budget" in second
-    assert "call web_search again" in second
+    fresh = ToolContext(user_id="u1", username="tester", conversation_id="c")
+    assert "remaining this turn: 19." in search.web_search("example", fresh)
 
 
 def test_the_cap_reaches_the_model_through_dispatch(monkeypatch):
@@ -151,9 +169,3 @@ def test_the_cap_reaches_the_model_through_dispatch(monkeypatch):
 
     assert "budget" in result.content
     assert "call web_search again" in result.content
-
-
-def test_each_turn_starts_with_the_full_budget():
-    turn = ToolContext(user_id="u1", username="lachlan", conversation_id="c")
-
-    assert turn.searches_remaining == [constants.MAX_SEARCHES_PER_TURN]

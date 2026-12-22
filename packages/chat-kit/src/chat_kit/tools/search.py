@@ -44,6 +44,23 @@ REQUEST_TIMEOUT_SECONDS = 15.0
 # How many results are handed to the model. Beyond roughly this many the
 # snippets stop adding information and start adding prompt cost.
 MAX_RESULTS = 8
+LOW_SEARCHES = 5
+
+
+def _search_budget(remaining: int) -> str:
+    count = f"Web searches remaining this turn: {remaining}."
+    if remaining == 0:
+        return (
+            f"{count} Search budget exhausted. Do not call web_search again. "
+            "You can still read known URLs with fetch_url or browse. "
+            "Say what you could not verify."
+        )
+    if remaining <= LOW_SEARCHES:
+        return (
+            f"{count} Prioritise unresolved primary-source checks. "
+            "Read known URLs directly with fetch_url or browse."
+        )
+    return count
 
 
 def web_search(query: str, context: ToolContext) -> str:
@@ -62,14 +79,7 @@ def web_search(query: str, context: ToolContext) -> str:
         return context.fail("Error: no search API key is configured, so search is unavailable.")
 
     if context.searches_remaining[0] <= 0:
-        # A real search budget, not an error - the message tells the model what
-        # to do instead, which is the difference between ending the research
-        # and starting a retry loop that hammers the provider.
-        return context.fail(
-            f"You have used this turn's budget of {constants.MAX_SEARCHES_PER_TURN} searches. "
-            "Do not call web_search again - answer from what you have, or fetch a specific "
-            "page whose URL you already know."
-        )
+        return context.fail(_search_budget(0))
     context.searches_remaining[0] -= 1
     context.charges.append(constants.USD_PER_WEB_SEARCH)
 
@@ -94,12 +104,13 @@ def web_search(query: str, context: ToolContext) -> str:
 
     results = (response.json().get("web") or {}).get("results") or []
     results = results[:MAX_RESULTS]
+    budget = _search_budget(context.searches_remaining[0])
 
     if not results:
         # Expected to be the signal that search has stopped working for us, so
         # it is logged at WARNING rather than swallowed into a friendly message.
         logger.warning("Search returned no results for %r", query)
-        return f"No results found for {query!r}."
+        return f"{budget}\nNo results found for {query!r}."
 
     logger.info("Search for %r returned %d results", query, len(results))
 
@@ -117,4 +128,4 @@ def web_search(query: str, context: ToolContext) -> str:
         snippet = (result.get("description") or "").strip()
         lines.append(f"{title}\n{url}\n{snippet}" if snippet else f"{title}\n{url}")
 
-    return f"Search results for {query!r}:\n\n" + "\n\n".join(lines)
+    return f"{budget}\nSearch results for {query!r}:\n\n" + "\n\n".join(lines)

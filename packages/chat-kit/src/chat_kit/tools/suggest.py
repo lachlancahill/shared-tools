@@ -101,9 +101,7 @@ def search_suggestions(query: str = "", *, context) -> str:
     found = suggestions.search(query)
     if not found:
         if not query:
-            return (
-                "Nothing is open, planned or declined. Use log_suggestion for a new problem."
-            )
+            return "Nothing is open, planned or declined. Use log_suggestion for a new problem."
         return (
             f"Nothing matching {query!r}. There may still be a related one - call "
             "search_suggestions with no query to see them all."

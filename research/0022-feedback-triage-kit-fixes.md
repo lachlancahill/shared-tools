@@ -55,6 +55,12 @@ to resolve one.
 | 20 | ✅ | ✅ still a cap | ✅ | Brave is well under a cent a search |
 | No cap | ✅ | ❌ | ❌ | The cap exists for a failed search hammered again |
 
+2026-12-22: The web preamble distinguishes this cap from the general tool budget.
+Results count down even on a miss. With five searches left, the model gets a
+reminder to prioritise primary sources while it can still find them. The last
+result already explains how to keep reading pages and flag unverified claims,
+without needing a rejected call.
+
 ### D4 — A step shows what was asked, then what came back
 
 Moving-house's `b9388079`: an expanded step showed only the result, so a feedback note or a
