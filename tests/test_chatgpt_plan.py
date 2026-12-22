@@ -9,6 +9,7 @@ its function once, which is all the lease needs to be read against.
 """
 
 import dataclasses
+import json
 import time
 
 import httpx
@@ -348,3 +349,83 @@ def test_a_normal_stream_yields_every_event_the_first_included(monkeypatch):
 
     events, on_plan = connection.open_responses({}, _Client("api stream"), 10)
     assert on_plan and [event.type for event in events] == types
+
+
+# --- forward_responses: the same choice, for a proxy that passes bytes through ---------------
+
+
+def _sse(*types: str) -> bytes:
+    return b"".join(
+        f"event: {type}\ndata: {json.dumps({'type': type})}\n\n".encode() for type in types
+    )
+
+
+class _OpenAI:
+    """api.openai.com as an httpx transport: who asked, and what each bearer gets back."""
+
+    def __init__(self, plan_answer: httpx.Response, key_answer: httpx.Response):
+        self.answers = {"Bearer plan": plan_answer, "Bearer key": key_answer}
+        self.asked: list[str] = []
+        self.sessions: list[str | None] = []
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        bearer = request.headers["authorization"]
+        self.asked.append(bearer.removeprefix("Bearer "))
+        self.sessions.append(request.headers.get("session_id"))
+        assert request.content == b'{"stream": true}'
+        return self.answers[bearer]
+
+
+def _forward(openai_side: _OpenAI, connection: plan.Plan) -> tuple[plan.Forwarded, bytes]:
+    client = httpx.Client(transport=httpx.MockTransport(openai_side))
+    forwarded = connection.forward_responses(b'{"stream": true}', "key", client)
+    return forwarded, b"".join(forwarded.chunks)
+
+
+def test_forwarding_passes_the_plans_stream_through_byte_for_byte():
+    stream = _sse("response.created", "response.output_text.delta", "response.completed")
+    openai_side = _OpenAI(httpx.Response(200, content=stream), httpx.Response(500))
+    connection, _ = _connection(_credentials(time.time() + 3600, token="plan"))
+
+    forwarded, body = _forward(openai_side, connection)
+    assert (forwarded.on_plan, forwarded.status, body) == (True, 200, stream)
+    assert openai_side.asked == ["plan"] and openai_side.sessions[0]
+
+
+def test_forwarding_falls_back_on_a_usage_limit_before_the_first_words():
+    limit = _sse("response.created", "response.output_item.added") + (
+        b'event: error\ndata: {"type": "error", "message": "usage limit"}\n\n'
+    )
+    answer = _sse("response.output_text.delta")
+    openai_side = _OpenAI(httpx.Response(200, content=limit), httpx.Response(200, content=answer))
+    connection, _ = _connection(_credentials(time.time() + 3600, token="plan"))
+
+    forwarded, body = _forward(openai_side, connection)
+    assert (forwarded.on_plan, body) == (False, answer)
+    # Rested: the next call goes straight to the key.
+    _forward(openai_side, connection)
+    assert openai_side.asked == ["plan", "key", "key"]
+
+
+def test_forwarding_a_refused_request_does_not_rest_the_plan():
+    openai_side = _OpenAI(
+        httpx.Response(400, json={"error": "model_not_supported"}),
+        httpx.Response(200, content=_sse("response.completed")),
+    )
+    connection, _ = _connection(_credentials(time.time() + 3600, token="plan"))
+
+    assert not _forward(openai_side, connection)[0].on_plan
+    _forward(openai_side, connection)
+    assert openai_side.asked == ["plan", "key", "plan", "key"]
+
+
+def test_forwarding_with_no_connection_uses_the_key():
+    openai_side = _OpenAI(httpx.Response(500), httpx.Response(429, json={"error": "slow down"}))
+    forwarded, body = _forward(openai_side, plan.Plan(_Database(), "any/where"))
+    # The key's own answer, refusals included, is the caller's to pass on.
+    assert (forwarded.on_plan, forwarded.status, json.loads(body)) == (
+        False,
+        429,
+        {"error": "slow down"},
+    )
+    assert openai_side.asked == ["key"]

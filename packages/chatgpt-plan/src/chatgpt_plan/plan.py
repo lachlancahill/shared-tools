@@ -45,6 +45,7 @@ import logging
 import secrets
 import time
 import uuid
+from collections.abc import Callable, Iterator
 from typing import TYPE_CHECKING
 from urllib.parse import urlencode
 
@@ -399,6 +400,124 @@ class Plan:
                 self.pause(error)
         return api_client.responses.create(**request, timeout=timeout), False
 
+    def forward_responses(self, body: bytes, api_key: str, client: httpx.Client) -> Forwarded:
+        """`open_responses` for a proxy: the request and the stream as bytes, untouched.
+
+        A proxy that passes another program's Responses calls through (personal-agent's
+        `openai-plan` service, its research/0075) has the request as JSON bytes and must hand
+        the reader exactly the bytes OpenAI sent, so it cannot go through the SDK's event
+        objects. The choice is `open_responses`' own: the plan first; the API key when it
+        cannot be asked, or refuses before the stream's first words; a 400 does not rest the
+        plan. `body` must ask for a stream. `client` carries the caller's timeouts.
+        """
+        token = self.access_token()
+        if token is not None:
+            forwarded = self._forward_on_plan(body, token, client)
+            if forwarded is not None:
+                return forwarded
+        response = client.send(_responses_request(client, body, api_key, {}), stream=True)
+        return Forwarded(
+            response.status_code,
+            response.headers.get("content-type", ""),
+            response.iter_bytes(),
+            False,
+            response.close,
+        )
+
+    def _forward_on_plan(self, body: bytes, token: str, client: httpx.Client) -> Forwarded | None:
+        """The call on the plan, or None (the reason logged) when the key should take it."""
+        headers = {"session_id": self._session_id}
+        try:
+            response = client.send(_responses_request(client, body, token, headers), stream=True)
+        except httpx.HTTPError as error:  # boundary: no answer from the plan; the key can try
+            self.pause(error)
+            return None
+        if response.status_code != 200:
+            refusal = f"HTTP {response.status_code}: {response.read().decode(errors='replace')}"
+            response.close()
+            if response.status_code == 400:
+                logger.warning("ChatGPT plan refused a request; the API key takes it. %s", refusal)
+            else:
+                self.pause(RuntimeError(refusal))
+            return None
+        chunks = response.iter_bytes()
+        try:
+            read, failure = _read_sse_to_first_output(chunks)
+        except httpx.HTTPError as error:  # boundary: the stream broke before any words
+            response.close()
+            self.pause(error)
+            return None
+        if failure is not None:
+            response.close()
+            self.pause(_FailedBeforeOutput(failure))
+            return None
+        content_type = response.headers.get("content-type", "")
+        return Forwarded(200, content_type, _replay(read, chunks), True, response.close)
+
+
+@dataclasses.dataclass(frozen=True)
+class Forwarded:
+    """A Responses call opened by `forward_responses`: what to pass back, and who paid."""
+
+    status: int
+    content_type: str
+    # The response body as OpenAI sent it. Read to the end, or call `close`.
+    chunks: Iterator[bytes]
+    on_plan: bool
+    close: Callable[[], None]
+
+
+def _responses_request(
+    client: httpx.Client, body: bytes, bearer: str, headers: dict[str, str]
+) -> httpx.Request:
+    return client.build_request(
+        "POST",
+        f"{RESOURCE}/responses",
+        content=body,
+        headers={
+            "authorization": f"Bearer {bearer}",
+            "content-type": "application/json",
+            "accept": "text/event-stream",
+            **headers,
+        },
+    )
+
+
+def _ends_the_wait(event_type: str) -> bool:
+    """Whether an event is the stream's first words, or the plan failing it (see below)."""
+    return event_type.endswith(".delta") or event_type in FAILURE_EVENTS
+
+
+def _read_sse_to_first_output(chunks: Iterator[bytes]) -> tuple[list[bytes], str | None]:
+    """`_read_to_first_output` on the wire: chunks read, and the failure event's JSON if any.
+
+    Server-sent events are separated by a blank line; each event's `data:` line is the JSON
+    whose `type` the SDK reads. The chunks are kept exactly as they came.
+    """
+    read: list[bytes] = []
+    pending = b""
+    for chunk in chunks:
+        read.append(chunk)
+        pending += chunk
+        *complete, pending = pending.replace(b"\r\n", b"\n").split(b"\n\n")
+        for block in complete:
+            event = _sse_data(block)
+            event_type = event.get("type", "") if isinstance(event, dict) else ""
+            if event_type in FAILURE_EVENTS:
+                return read, json.dumps(event)
+            if _ends_the_wait(event_type):
+                return read, None
+    return read, None
+
+
+def _sse_data(block: bytes) -> object:
+    """The JSON in one event's `data:` lines, or None for a comment or `[DONE]`."""
+    data = b"\n".join(line[5:].strip() for line in block.split(b"\n") if line.startswith(b"data:"))
+    try:
+        return json.loads(data) if data else None
+    except json.JSONDecodeError:
+        return None
+
 
 class _FailedBeforeOutput(RuntimeError):
     """The plan accepted the call and then failed it before producing anything."""
@@ -422,7 +541,7 @@ def _read_to_first_output(events) -> list:
     read = []
     for event in events:
         read.append(event)
-        if event.type.endswith(".delta") or event.type in FAILURE_EVENTS:
+        if _ends_the_wait(event.type):
             break
     return read
 
