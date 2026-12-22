@@ -16,9 +16,12 @@ KEPT = 100
 class Refusal(Protocol):
     """Both plan packages' `Refusal`."""
 
-    kind: str
-    detail: str
-    until: float
+    @property
+    def kind(self) -> str: ...
+    @property
+    def detail(self) -> str: ...
+    @property
+    def until(self) -> float: ...
 
 
 class Refusals:
@@ -47,3 +50,7 @@ class Refusals:
         """Oldest first."""
         with self._lock:
             return [dict(kept) for kept in self._kept]
+
+    def outline(self) -> list[dict]:
+        """`listed` without whose call it was or what was said, for a caller who may not know."""
+        return [{key: kept[key] for key in ("id", "at", "kind", "until")} for kept in self.listed()]
