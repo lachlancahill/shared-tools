@@ -49,8 +49,8 @@ Claude Code only starts from a question. Tried on the plan (Opus 5.6, `low`):
 
 About a second each. Neither is documented, so the parsers raise on a shape they do not know. The new
 package, `plan-usage`, holds the readers, the headroom sum and the ranking. **How close to a limit is
-too close is each app's own rule**, so it holds no thresholds. `auto-feedback-triage` still has its
-own copy of the older probes.
+too close is each app's own rule**, so it holds no thresholds. `auto-feedback-triage` had its
+own copy of the older probes until the evening of 22 Dec.
 
 ### D4 — What a refusal says
 
@@ -64,6 +64,15 @@ Both plans now give a `Refusal`: a `kind`, the vendor's words, and when to ask a
 
 `plan_usage.refusals` keeps a proxy's recent ones, once a session.
 Anything unrecognised is a `problem`, so a new kind of failure is reported rather than guessed at.
+
+### D5 — How usage is shown
+
+| Option | One wording everywhere | Chosen | Why / why not |
+|---|---|---|---|
+| Each app words it | ❌ | ❌ | Two apps had three wordings within a day |
+| **`plan_usage.display.usage_text`** | ✅ | ✅ | Plain text and short lines, so any chat can send it. The app gives the plan's name and the timezone |
+
+It compares the week's use with the time gone: use divided by time is the share of "expected", an even spend.
 
 ## Checked live (2026-12-22)
 

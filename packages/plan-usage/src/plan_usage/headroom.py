@@ -20,8 +20,12 @@ def weekly_headroom(weekly: Window, now: datetime) -> float:
     week nobody has started has none to lose yet. Rounded, so that float error cannot fail a
     reading that is exactly on a threshold.
     """
-    elapsed = 0.0 if weekly.resets_at is None else 1 - (weekly.resets_at - now) / WEEK
-    return round(elapsed - weekly.used, 6)
+    return round(week_elapsed(weekly, now) - weekly.used, 6)
+
+
+def week_elapsed(weekly: Window, now: datetime) -> float:
+    """How much of the plan's week is gone, as a fraction. None of a week nobody has started."""
+    return 0.0 if weekly.resets_at is None else 1 - (weekly.resets_at - now) / WEEK
 
 
 def most_headroom(usage: dict[str, Usage], now: datetime) -> str | None:
