@@ -12,6 +12,7 @@ dependencies = [
     "nz-law",
     "nz-law-service",
     "photo-ocr",
+    "plan-usage",
 ]
 
 [tool.uv.workspace]
@@ -23,6 +24,7 @@ members = [
     "packages/legal-corpus",
     "packages/nz-law",
     "packages/photo-ocr",
+    "packages/plan-usage",
     "services/nz-law",
 ]
 
@@ -36,6 +38,7 @@ legal-corpus = { workspace = true }
 nz-law = { workspace = true }
 nz-law-service = { workspace = true }
 photo-ocr = { workspace = true }
+plan-usage = { workspace = true }
 
 [dependency-groups]
 dev = [

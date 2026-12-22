@@ -19,6 +19,7 @@ members = [
     "nz-law",
     "nz-law-service",
     "photo-ocr",
+    "plan-usage",
     "shared-tools",
 ]
 
@@ -1588,6 +1589,11 @@ wheels = [
 ]
 
 [[package]]
+name = "plan-usage"
+version = "0.1.0"
+source = { editable = "packages/plan-usage" }
+
+[[package]]
 name = "playwright"
 version = "1.65.2"
 source = { registry = "https://pypi.org/simple" }
@@ -2108,6 +2114,7 @@ dependencies = [
     { name = "nz-law" },
     { name = "nz-law-service" },
     { name = "photo-ocr" },
+    { name = "plan-usage" },
 ]
 
 [package.dev-dependencies]
@@ -2131,6 +2138,7 @@ requires-dist = [
     { name = "nz-law", editable = "packages/nz-law" },
     { name = "nz-law-service", editable = "services/nz-law" },
     { name = "photo-ocr", editable = "packages/photo-ocr" },
+    { name = "plan-usage", editable = "packages/plan-usage" },
 ]
 
 [package.metadata.requires-dev]

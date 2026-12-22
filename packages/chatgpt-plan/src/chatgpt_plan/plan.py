@@ -114,6 +114,17 @@ class Authorization:
     verifier: str
 
 
+@dataclasses.dataclass(frozen=True)
+class Refusal:
+    """The plan said no, and what kind of no, for a proxy that tells somebody (0025)."""
+
+    # "limit": the allowance is used up. "overloaded": OpenAI's servers are struggling.
+    # "problem": anything else, which may need a person, such as a sign-in that has lapsed.
+    kind: str
+    detail: str
+    until: float  # Unix time the plan is worth asking again
+
+
 class Refused(RuntimeError):
     """OpenAI's token endpoint said no, as opposed to not answering."""
 
@@ -245,7 +256,8 @@ class Plan:
         self._database = database
         self._document = database.document(document_path)
         self._cached: Credentials | None = None
-        self._paused_until = 0.0
+        # Why the plan is not taking calls: resting after a refusal, or not signed in.
+        self._refusal: Refusal | None = None
         # One id for everything this process sends. The plan routes requests that share it
         # to one prompt cache; measured, it works across interleaved conversations, so it
         # does not need to be per conversation.
@@ -299,16 +311,20 @@ class Plan:
         mid-refresh; or a refresh that did not get an answer, which the next call tries again.
         """
         now = time.time()
-        if now < self._paused_until:
+        if self._refusal is not None and now < self._refusal.until:
             return None
+        self._refusal = None
         if self._cached is not None and not self._cached.expired(now):
             return self._cached.access_token
 
         data = self.read()
         if data is None:
+            self._refusal = Refusal("problem", "not signed in; run the sign-in", now)
             logger.warning("No ChatGPT plan connection; run the sign-in.")
             return None
         if data.get("broken"):
+            detail = f"the connection is broken ({data['broken']}); run the sign-in"
+            self._refusal = Refusal("problem", detail, now)
             logger.warning(
                 "The ChatGPT plan connection is broken (%s); run the sign-in.", data["broken"]
             )
@@ -331,6 +347,8 @@ class Plan:
                 error,
             )
             self._mark_broken(str(error))
+            detail = f"the refresh was refused ({error}); run the sign-in"
+            self._refusal = Refusal("problem", detail, now)
             return None
         except httpx.HTTPError:  # boundary: no answer is not a refusal; try again later
             logger.warning("ChatGPT plan refresh got no answer; using the API key.", exc_info=True)
@@ -340,7 +358,7 @@ class Plan:
 
     def pause(self, error: Exception) -> None:
         """Rest the plan after it refused a call, so the next calls go straight to the key."""
-        self._paused_until = time.time() + PAUSE_SECONDS
+        self._refusal = Refusal(_kind(str(error)), str(error), time.time() + PAUSE_SECONDS)
         logger.warning(
             "ChatGPT plan refused a call; the API key takes OpenAI calls for %d minutes. %s",
             PAUSE_SECONDS // 60,
@@ -422,6 +440,7 @@ class Plan:
             response.iter_bytes(),
             False,
             response.close,
+            self._refusal,
         )
 
     def _forward_on_plan(self, body: bytes, token: str, client: httpx.Client) -> Forwarded | None:
@@ -437,6 +456,7 @@ class Plan:
             response.close()
             if response.status_code == 400:
                 logger.warning("ChatGPT plan refused a request; the API key takes it. %s", refusal)
+                self._refusal = Refusal("problem", refusal, time.time())
             else:
                 self.pause(RuntimeError(refusal))
             return None
@@ -465,6 +485,19 @@ class Forwarded:
     chunks: Iterator[bytes]
     on_plan: bool
     close: Callable[[], None]
+    # Why the plan did not take it, or None when it did or was not refused (another process
+    # was mid-refresh).
+    refusal: Refusal | None = None
+
+
+def _kind(error: str) -> str:
+    """The kind of refusal, from OpenAI's own words. Unknown ones are a "problem"."""
+    words = error.lower()
+    if "usage limit" in words or "usage_limit" in words:
+        return "limit"
+    if "overloaded" in words or "service_unavailable" in words:
+        return "overloaded"
+    return "problem"
 
 
 def _responses_request(

@@ -14,6 +14,8 @@ that one response's stream events, as the API would.
   model calls some, the response ends and the process stays up. The next request carries
   the results, the handlers return them, and the model carries on. One process per turn
   keeps the prompt cache; starting afresh for each call re-sent the whole tool history.
+* **Turns** are named by an app that runs them. A proxy only sees requests, so it names none,
+  and its waiting processes are no more than a cache (research/0025).
 * None of Claude Code's own tools, settings or memory are loaded.
 """
 
@@ -25,7 +27,8 @@ import shutil
 import tempfile
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Hashable, Iterator
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
@@ -59,10 +62,38 @@ REST_SECONDS = 600
 MAX_RESULT_CHARS = 500_000
 # The longest an app's tool may run, in milliseconds.
 TOOL_TIMEOUT_MS = 1_800_000
+# How long a process nobody's turn owns may wait for tool results. Most tools take seconds;
+# after this the next request starts again from its history, which costs a cold prompt cache.
+UNOWNED_WAIT_SECONDS = 900
+# What to ask when a history ends in tool results and no process is waiting for them. Claude
+# Code only starts from a question.
+CARRY_ON = "Continue."
+# Claude Code's words for trouble at Anthropic's end.
+OVERLOADED = {"server_error", "overloaded"}
+
+
+@dataclass(frozen=True)
+class Refusal:
+    """The plan said no, and what kind of no, for an app that tells somebody (research/0025)."""
+
+    # "limit": the allowance is used up. "overloaded": Anthropic's servers are struggling.
+    # "problem": anything else, which may need a person, such as a token that has lapsed.
+    kind: str
+    detail: str
+    until: float  # Unix time the plan is worth asking again
 
 
 class PlanUnavailable(Exception):
-    """The plan could not take this call, and nothing has been shown: use the API key."""
+    """
+    The plan could not take this call, and nothing has been shown: use the API key.
+
+    `refusal` is None when the plan was never asked: too many turns at once, or a turn that
+    has already moved to the key.
+    """
+
+    def __init__(self, reason: str, refusal: Refusal | None = None):
+        super().__init__(reason)
+        self.refusal = refusal
 
 
 class _Failure:
@@ -79,27 +110,36 @@ class Plan:
         self._token = token
         self._lock = threading.Lock()
         self._sessions: set[_Session] = set()
-        # Model to when it may be asked again. By model because some limits are.
-        self._resting: dict[str, float] = {}
+        # Model to the refusal it is resting after. By model because some limits are.
+        self._resting: dict[str, Refusal] = {}
         # The Agent SDK is async and the apps are not, so its sessions share one loop.
         self._loop = asyncio.new_event_loop()
         threading.Thread(target=self._loop.run_forever, name="claude-plan", daemon=True).start()
 
-    def open(self, request: dict) -> Iterator[dict]:
+    def open(self, request: dict, turn: Hashable | None = None) -> Iterator[dict]:
         """
         One response's raw stream events, `message_start` to `message_stop`.
 
         `request` has `model`, `system`, `messages`, `tools`, `max_tokens` and `effort`
         ("" for the model's own), with messages and tools in the Messages API's shape.
 
+        `turn` names the app's turn. A new question then closes whatever that turn left open,
+        and tool results with no process waiting for them are PlanUnavailable, because the
+        turn has moved to the API key. Call `finish` with the same name when the turn ends.
+
+        Without one (a proxy, which cannot tell whose request this is) a new question closes
+        nothing. A process waiting for results closes after UNOWNED_WAIT_SECONDS, or when its
+        place is needed, and results that find none start a new one from the history.
+
         Raises PlanUnavailable for any failure before the first words. A later one is a
         RuntimeError from the iterator, because the reader has already seen part of it.
         """
         model = request["model"]
-        if time.time() < self._resting.get(model, 0):
-            raise PlanUnavailable(f"{model} is resting")
+        resting = self._resting.get(model)
+        if resting is not None and time.time() < resting.until:
+            raise PlanUnavailable(f"{model} is resting", resting)
 
-        session = self._session_for(request)
+        session = self._session_for(request, turn)
         events = session.response()
         opening = []
         try:
@@ -109,47 +149,91 @@ class Plan:
                     break
         except _SessionError as error:
             self._drop(session)
-            self._rest(model, session, error)
-            raise PlanUnavailable(str(error)) from error
+            raise PlanUnavailable(str(error), self._refused(model, session, error)) from error
         return self._rest_of(session, opening, events)
 
-    def finish(self) -> None:
+    def finish(self, turn: Hashable) -> None:
         """
-        End whatever this thread's turn still has open. Call it when a turn ends.
+        End whatever this turn still has open. Call it when a turn ends.
 
-        By thread, because an app runs a turn from start to end in one. A turn can be
-        stopped before it has recorded the calls a session is waiting on, so looking a
-        session up by its calls would miss that one and leave its process running.
+        By name, because a turn can be stopped before it has recorded the calls a session is
+        waiting on, so looking a session up by its calls would miss that one and leave its
+        process running.
         """
-        thread = threading.get_ident()
         with self._lock:
-            mine = [s for s in self._sessions if s.thread == thread]
+            mine = [s for s in self._sessions if s.turn == turn]
         for session in mine:
             self._drop(session)
 
-    def _session_for(self, request: dict) -> "_Session":
+    def _session_for(self, request: dict, turn: Hashable | None) -> "_Session":
         """The live session these tool results answer, or a new one for a new question."""
         last = request["messages"][-1]
         results = _blocks([last], "tool_result")
-        if results:
-            ids = {r["tool_use_id"] for r in results}
-            with self._lock:
-                session = next((s for s in self._sessions if s.pending == ids), None)
-            if session is None:
+        # Words beside the results are a follow-up, which a waiting process cannot be told.
+        if results and len(results) == len(last["content"]):
+            session = self._claim(request, {r["tool_use_id"] for r in results}, turn)
+            if session is not None:
+                session.answer(results)
+                return session
+            if turn is not None:
                 # The turn began on the key, or moved to it. It stays there.
                 raise PlanUnavailable("no session is waiting for these tool results")
-            session.answer(results)
-            return session
 
-        # A follow-up typed mid-turn is a new question over a longer history.
-        self.finish()
+        if turn is not None:
+            # A follow-up typed mid-turn is a new question over a longer history.
+            self.finish(turn)
+        session = _Session(_as_question(request), self._token, turn, len(request["messages"]))
+        evicted = None
         with self._lock:
             if len(self._sessions) >= MAX_SESSIONS:
-                raise PlanUnavailable("too many turns are on the plan already")
-            session = _Session(request, self._token)
+                evicted = self._longest_unowned_wait()
+                if evicted is None:
+                    raise PlanUnavailable("too many turns are on the plan already")
+                self._sessions.discard(evicted)
             self._sessions.add(session)
+        if evicted is not None:
+            evicted.close()
         session.start(self._loop)
         return session
+
+    def _claim(self, request: dict, ids: set[str], turn: Hashable | None) -> "_Session | None":
+        """
+        The session waiting for exactly these results, no longer counted as waiting.
+
+        An unowned one must also have seen the rest of this history: a caller that has shortened
+        it since (compaction) would otherwise be answered from the long version.
+        """
+        length = len(request["messages"])
+        with self._lock:
+            for session in self._sessions:
+                same_history = turn is not None or session.length + 2 == length
+                if session.pending == ids and session.turn == turn and same_history:
+                    session.length = length
+                    session.waiting_since = None
+                    return session
+        return None
+
+    def _longest_unowned_wait(self) -> "_Session | None":
+        """Whose place may be taken. Called with the lock held."""
+        waiting = [s for s in self._sessions if s.turn is None and s.waiting_since is not None]
+        return min(waiting, key=lambda s: s.waiting_since, default=None)
+
+    def _wait_for_results(self, session: "_Session") -> None:
+        """Keep a session while its tools run; an unowned one only for so long."""
+        since = time.monotonic()
+        with self._lock:
+            session.waiting_since = since
+        if session.turn is None:
+            self._loop.call_soon_threadsafe(
+                self._loop.call_later, UNOWNED_WAIT_SECONDS, self._expire, session, since
+            )
+
+    def _expire(self, session: "_Session", since: float) -> None:
+        with self._lock:
+            if session not in self._sessions or session.waiting_since != since:
+                return
+            self._sessions.discard(session)
+        session.close()
 
     def _rest_of(self, session: "_Session", opening: list[dict], events) -> Iterator[dict]:
         try:
@@ -160,7 +244,9 @@ class Plan:
         finally:
             # Kept only while tools run. A Stop closes this generator part-way, and the
             # process has to go with it.
-            if not session.pending:
+            if session.pending:
+                self._wait_for_results(session)
+            else:
                 self._drop(session)
 
     def _drop(self, session: "_Session") -> None:
@@ -168,15 +254,22 @@ class Plan:
             self._sessions.discard(session)
         session.close()
 
-    def _rest(self, model: str, session: "_Session", error: "_SessionError") -> None:
+    def _refused(self, model: str, session: "_Session", error: "_SessionError") -> Refusal:
+        """What went wrong, resting the model if asking again soon would only repeat it."""
+        now = time.time()
         if error.kind == "rate_limit":
-            self._resting[model] = session.resets_at or time.time() + REST_SECONDS
+            refusal = Refusal("limit", str(error), session.resets_at or now + REST_SECONDS)
             logger.info("Claude plan limit reached for %s; using the API key", model)
         elif error.kind == "authentication_failed":
-            self._resting[model] = time.time() + REST_SECONDS
+            refusal = Refusal("problem", str(error), now + REST_SECONDS)
             logger.error("The Claude plan token was refused; make a new one (research/0024)")
         else:
+            # About this call, as far as anyone knows, so the next one may ask.
+            kind = "overloaded" if error.kind in OVERLOADED else "problem"
             logger.warning("Claude plan could not take a call to %s: %s", model, error)
+            return Refusal(kind, str(error), now)
+        self._resting[model] = refusal
+        return refusal
 
 
 class _SessionError(Exception):
@@ -188,9 +281,12 @@ class _SessionError(Exception):
 class _Session:
     """One Claude Code process, for one turn."""
 
-    def __init__(self, request: dict, token: str):
-        self.thread = threading.get_ident()
+    def __init__(self, request: dict, token: str, turn: Hashable | None, length: int):
+        self.turn = turn
+        # How many messages the caller's history had at its last request.
+        self.length = length
         self.pending: set[str] = set()
+        self.waiting_since: float | None = None
         self.resets_at: float | None = None
         self._request = request
         self._token = token
@@ -426,6 +522,22 @@ def transcript(messages: list[dict], session_id: str, model: str) -> list[dict]:
             }
         )
     return entries
+
+
+def _as_question(request: dict) -> dict:
+    """
+    The request with any tool results in its last message moved into the history.
+
+    Asked with results in the question itself, Claude Code does not see them, and the model
+    calls the tool again (research/0025).
+    """
+    *history, last = request["messages"]
+    results = _blocks([last], "tool_result")
+    if not results:
+        return request
+    words = [block for block in last["content"] if block["type"] != "tool_result"]
+    question = {"role": "user", "content": words or CARRY_ON}
+    return {**request, "messages": [*history, {"role": "user", "content": results}, question]}
 
 
 def _blocks(messages: list[dict], kind: str) -> list[dict]:

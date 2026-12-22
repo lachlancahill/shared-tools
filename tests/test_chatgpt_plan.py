@@ -402,8 +402,9 @@ def test_forwarding_falls_back_on_a_usage_limit_before_the_first_words():
 
     forwarded, body = _forward(openai_side, connection)
     assert (forwarded.on_plan, body) == (False, answer)
-    # Rested: the next call goes straight to the key.
-    _forward(openai_side, connection)
+    assert forwarded.refusal is not None and forwarded.refusal.kind == "limit"
+    # Rested: the next call goes straight to the key, for the same reason.
+    assert _forward(openai_side, connection)[0].refusal == forwarded.refusal
     assert openai_side.asked == ["plan", "key", "key"]
 
 
@@ -414,7 +415,8 @@ def test_forwarding_a_refused_request_does_not_rest_the_plan():
     )
     connection, _ = _connection(_credentials(time.time() + 3600, token="plan"))
 
-    assert not _forward(openai_side, connection)[0].on_plan
+    refusal = _forward(openai_side, connection)[0].refusal
+    assert refusal is not None and refusal.kind == "problem"
     _forward(openai_side, connection)
     assert openai_side.asked == ["plan", "key", "plan", "key"]
 
@@ -429,3 +431,18 @@ def test_forwarding_with_no_connection_uses_the_key():
         {"error": "slow down"},
     )
     assert openai_side.asked == ["key"]
+
+
+@pytest.mark.parametrize(
+    ("words", "kind"),
+    [
+        ("The ChatGPT user has reached their Subscription Sharing usage limit", "limit"),
+        ('{"type": "service_unavailable_error", "code": "server_is_overloaded"}', "overloaded"),
+        ("HTTP 403: this workspace may not share its plan", "problem"),
+    ],
+)
+def test_a_refusals_kind_is_read_from_openais_words(words, kind):
+    connection, _ = _connection(_credentials(time.time() + 3600, token="plan"))
+    connection.pause(RuntimeError(words))
+    assert connection.access_token() is None
+    assert connection._refusal is not None and connection._refusal.kind == kind

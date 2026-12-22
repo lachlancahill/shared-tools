@@ -42,7 +42,7 @@ def _ask():
 
 def test_a_plan_answer_is_costed_at_the_apis_price_and_credited_to_the_plan(monkeypatch):
     monkeypatch.setattr(
-        anthropic_client, "_plan", lambda: MagicMock(open=lambda request: iter(EVENTS))
+        anthropic_client, "_plan", lambda: MagicMock(open=lambda request, turn: iter(EVENTS))
     )
     model, stream = _ask()
     events = list(stream)

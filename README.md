@@ -19,6 +19,8 @@ Python libraries, and the chat kit every chat app is built on:
   check and the reader pages over HTTP ([its README](services/nz-law/README.md)).
 - **claude-plan**: spends a Claude plan before an Anthropic API key, through Claude Code
   ([research/0024](research/0024-claude-plan.md)).
+- **plan-usage**: how much of a Claude and a ChatGPT plan is used, and which has more to spare
+  ([research/0025](research/0025-plans-behind-a-proxy-and-their-usage.md)). No dependencies.
 - **photo-ocr**: reads the text in phone photos of printed pages, and packages a
   non-default agent tool. It is the only package that calls a model itself
   ([research/0004](research/0004-photo-ocr.md)).

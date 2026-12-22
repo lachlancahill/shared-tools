@@ -101,8 +101,8 @@ def no_claude_plan(monkeypatch):
 
     from chat_kit.llm import anthropic_client
 
-    def refuse(request):
+    def refuse(request, turn):
         raise PlanUnavailable("no plan in tests")
 
-    unsigned = SimpleNamespace(open=refuse, finish=lambda: None)
+    unsigned = SimpleNamespace(open=refuse, finish=lambda turn: None)
     monkeypatch.setattr(anthropic_client, "_plan", lru_cache(lambda: unsigned))

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import logging
+import threading
 from base64 import b64encode
 from collections.abc import Iterator
 from functools import lru_cache
@@ -71,9 +72,11 @@ def finish_turn() -> None:
 
     A turn that ends in an answer has closed it already; one stopped or failed while its
     tools ran has not. Nothing to do in a process that has made no Claude call.
+
+    The turn's name is its thread, because the kit runs a turn from start to end in one.
     """
     if _plan.cache_info().currsize:
-        _plan().finish()
+        _plan().finish(threading.get_ident())
 
 
 def _to_api_messages(messages: list[ChatMessage]) -> list[dict]:
@@ -197,7 +200,8 @@ def stream_completion(
                     "tools": _to_api_tools(tools),
                     "max_tokens": model.max_output_tokens,
                     "effort": effort,
-                }
+                },
+                turn=threading.get_ident(),
             )
         except PlanUnavailable as reason:
             logger.info("Claude call to the API key: %s", reason)
